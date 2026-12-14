@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pi.Alert · Netzwerkansicht – Konzeptvorschau</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#25313e;background:#f4f6f9;font-size:14px}
+    *{box-sizing:border-box}body{margin:0}.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+    .sidebar{grid-row:1 / span 2;background:#343a40;color:#c4cbd2}.brand{height:56px;background:#fff;color:#282d32;display:flex;align-items:center;justify-content:center;font-size:21px;letter-spacing:-.04em}.brand strong{font-weight:750}.system{margin:12px 20px 18px;padding-bottom:14px;border-bottom:1px solid #50565c;font-size:13px;line-height:1.65}.system .dot{width:9px;height:9px;display:inline-block;border-radius:50%;background:#23a56a;margin-right:9px}.nav-caption{padding:8px 20px;color:#a5abb1;text-transform:uppercase;font-size:12px}.nav-item{display:flex;align-items:center;gap:14px;margin:2px 8px;padding:10px 16px;border-radius:7px;color:#c6cbd0;text-decoration:none}.nav-item.active{background:#485158;color:#fff;box-shadow:inset 3px 0 #0d6efd}.nav-item svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .topbar{height:56px;background:#fff;box-shadow:0 1px 3px #17212b12;display:flex;align-items:center;justify-content:space-between;padding:0 26px;grid-column:2}.topbar .menu{font-size:21px;color:#5b636b}.topbar .host{font-size:13px;color:#44505d}.topbar .host strong{color:#1e2730}
+    main{grid-column:2;padding:24px 26px 34px;min-width:0}.page-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:19px}.eyebrow{color:#728091;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.09em}h1{font-size:27px;font-weight:500;line-height:1.2;margin:5px 0 0}.sample{color:#657383;margin:4px 0 0}.manage{border:0;border-radius:6px;background:#22a35a;color:#fff;padding:10px 16px;font-weight:600;white-space:nowrap}
+    .toolbar,.panel{background:#fff;border:1px solid #dce1e6;border-radius:7px;box-shadow:0 2px 5px #17212b0c}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;margin-bottom:16px;flex-wrap:wrap}.view-switch{display:inline-flex;border:1px solid #cbd4dd;border-radius:7px;overflow:hidden}.view-switch button{border:0;background:#fff;color:#405065;padding:9px 19px;cursor:pointer;font:inherit}.view-switch button+button{border-left:1px solid #cbd4dd}.view-switch button.active{background:#0d6efd;color:#fff}.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.controls label{color:#637181}.controls select,.controls input{border:1px solid #cbd4dd;border-radius:5px;background:#fff;padding:8px 10px;font:inherit;color:#273642}.controls input{width:190px}.controls input::placeholder{color:#8d9aa7}
+    .panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;border-bottom:1px solid #e2e6ea}.panel-heading h2{font-size:18px;font-weight:600;margin:0}.panel-heading p{margin:4px 0 0;color:#68788a;font-size:13px}.legend{display:flex;align-items:center;gap:15px;flex-wrap:wrap;color:#647383;font-size:12px}.legend span{white-space:nowrap}.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.online{background:#16a566}.offline{background:#dc3545}.infrastructure{background:#2f74cf}
+    .canvas-wrap{position:relative;background-color:#fbfcfe;background-image:radial-gradient(#dbe4ef 1px,transparent 1px);background-size:20px 20px;overflow:auto}.canvas-actions{position:absolute;z-index:2;right:17px;top:15px;display:flex;gap:6px}.canvas-actions button{border:1px solid #d4dde7;background:#fff;border-radius:5px;box-shadow:0 1px 3px #00000014;min-width:33px;height:33px;cursor:pointer;color:#435369;font:inherit}.canvas-actions button:hover{border-color:#0d6efd;color:#0d6efd}#graph{display:block;width:100%;min-width:1020px;height:540px}.edge{fill:none;stroke:#94adca;stroke-width:2.2}.edge.manual{stroke-dasharray:6 5;stroke:#a4aeba}.edge-label rect{fill:#fff;stroke:#d8e1eb}.edge-label text{font-size:11px;fill:#63748a;font-weight:600}.graph-node{cursor:pointer}.graph-node rect.body{fill:#fff;stroke:#cbd8e5;stroke-width:1.2}.graph-node.infra-node rect.body{fill:#f8fbff;stroke:#aac5e8}.graph-node.root-node rect.body{fill:#0d6efd;stroke:#0d6efd}.graph-node.selected rect.body{stroke:#0d6efd;stroke-width:2.5}.graph-node:not(.root-node):hover rect.body{stroke:#0d6efd}.graph-node .name{font-size:15px;font-weight:650;fill:#233345}.graph-node .sub{font-size:11px;fill:#758598}.graph-node.root-node .name,.graph-node.root-node .sub{fill:#fff}.graph-node .monogram{font-size:10px;font-weight:800;fill:#fff}.graph-node.dim{opacity:.25}.graph-node:focus-visible rect.body{stroke:#0d6efd;stroke-width:3}
+    .detail{border-top:1px solid #e2e6ea;padding:13px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.detail-main{display:flex;align-items:center;gap:11px}.detail-icon{display:grid;place-items:center;width:37px;height:37px;border-radius:9px;background:#e8f2ff;color:#1d67b6;font-weight:800}.detail-title{font-weight:700}.detail-meta{color:#6d7c8d;font-size:12px;margin-top:2px}.detail-hint{font-size:12px;color:#798797}.unassigned{margin-top:14px;padding:12px 16px;background:#fff;border:1px solid #dce1e6;border-radius:7px;color:#5d6d7d}.unassigned strong{color:#34475a}.unassigned .pill{display:inline-block;margin-left:9px;padding:4px 9px;background:#f0f3f7;border-radius:100px;color:#516174;font-size:12px}
+    .table-view{padding:16px 18px 20px;overflow:auto}.table-view table{border-collapse:collapse;width:100%;min-width:640px}.table-view th,.table-view td{text-align:left;border-bottom:1px solid #e1e5ea;padding:10px 12px}.table-view th{color:#536477;background:#f4f6f9}.table-view tr:hover td{background:#f8fbff}.state-pill{font-weight:650}.state-pill.up{color:#118352}.state-pill.down{color:#c9303e}.hidden{display:none!important}.footnote{color:#7b8794;font-size:12px;margin:12px 2px 0}
+    @media(max-width:980px){.app{grid-template-columns:1fr}.sidebar{display:none}.topbar,main{grid-column:1}main{padding:20px 14px}.page-head{align-items:flex-start}.panel-heading{align-items:flex-start;flex-direction:column}.controls input{width:150px}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" aria-label="Vorschau der Pi.Alert-Navigation">
+    <div class="brand">Pi.<strong>Alert</strong></div>
+    <div class="system"><div><span class="dot"></span>Aktiv</div><div>◴ &nbsp;Last: 0.42 0.38 0.35</div><div>▦ &nbsp;Arbeitsspeicher: 41 %</div></div>
+    <div class="nav-caption">Hauptfunktionen</div>
+    <a class="nav-item" href="#"><svg viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="11" rx="1"/><path d="M7 17h6M10 14v3"/></svg>Geräte</a>
+    <a class="nav-item active" href="#"><svg viewBox="0 0 20 20"><circle cx="4" cy="10" r="2"/><circle cx="16" cy="4" r="2"/><circle cx="16" cy="16" r="2"/><path d="M6 9l8-4M6 11l8 4"/></svg>Netzwerk</a>
+    <a class="nav-item" href="#"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M2 10h16M10 2a14 14 0 0 1 0 16M10 2a14 14 0 0 0 0 16"/></svg>Web Services</a>
+    <a class="nav-item" href="#"><svg viewBox="0 0 20 20"><circle cx="8" cy="8" r="5"/><path d="M12 12l5 5"/></svg>ICMP Monitoring</a>
+  </aside>
+  <header class="topbar"><span class="menu" aria-hidden="true">≡</span><span class="host"><strong>Pi.Alert</strong> · Konzeptvorschau</span></header>
+  <main>
+    <div class="page-head"><div><div class="eyebrow">Konzeptvorschau · Beispieldaten</div><h1>Netzwerk</h1><p class="sample">Eine zusätzliche grafische Ansicht neben der bestehenden Tabelle</p></div><button class="manage" type="button" title="In der Vorschau ohne Funktion">+ Verwalten</button></div>
+    <div class="toolbar"><div class="view-switch" role="group" aria-label="Netzwerkansicht"><button type="button" id="tableButton" aria-pressed="false">Tabelle</button><button type="button" id="graphButton" class="active" aria-pressed="true">Grafik</button></div><div class="controls"><label for="networkSelect">Netzwerk</label><select id="networkSelect"><option value="home">Heimnetz</option><option value="guest">Gastnetz</option></select><input id="search" type="search" placeholder="Gerät suchen…" aria-label="Gerät suchen"></div></div>
+    <section class="panel" aria-label="Netzwerkdarstellung"><div class="panel-heading"><div><h2 id="graphTitle">Heimnetz</h2><p id="graphSubtitle">Konfigurierte Beziehungen · Infrastruktur und Geräte</p></div><div class="legend"><span><i class="infrastructure"></i>Infrastruktur</span><span><i class="online"></i>Online</span><span><i class="offline"></i>Offline</span></div></div>
+      <div id="graphView"><div class="canvas-wrap"><div class="canvas-actions" aria-label="Grafiksteuerung"><button type="button" id="zoomOut" title="Verkleinern">−</button><button type="button" id="zoomIn" title="Vergrößern">+</button><button type="button" id="fit" title="Alles einpassen">⤢</button></div><svg id="graph" viewBox="0 0 1080 540" role="img" aria-label="Beispiel einer hierarchischen Netzwerkansicht"></svg></div><div class="detail"><div class="detail-main"><span class="detail-icon" id="detailIcon">R</span><div><div class="detail-title" id="detailTitle">Router</div><div class="detail-meta" id="detailMeta">192.0.2.1 · Online · Infrastruktur</div></div></div><span class="detail-hint">Knoten anklicken, um Details anzuzeigen</span></div></div>
+      <div id="tableView" class="table-view hidden"><table><thead><tr><th>Infrastruktur</th><th>Port</th><th>Gerät</th><th>IP-Adresse</th><th>Status</th></tr></thead><tbody id="tableBody"></tbody></table></div>
+    </section>
+    <div class="unassigned"><strong>Nicht zugeordnet</strong><span class="pill">Smart Plug</span><span class="pill">Testgerät</span></div>
+    <p class="footnote">Interaktive Designvorschau. Namen und IP-Adressen sind Beispieldaten; Schaltflächen führen keine Pi.Alert-Aktionen aus.</p>
+  </main>
+</div>
+<script>
+(() => {
+  'use strict';
+  const diagrams = {
+    home: {
+      title: 'Heimnetz',
+      nodes: [
+        {id:'home',name:'Heimnetz',sub:'Netzwerkgruppe',tag:'N',kind:'root',x:38,y:230},
+        {id:'router',name:'Router',sub:'192.0.2.1',tag:'R',kind:'infra',state:'online',x:270,y:230},
+        {id:'switch',name:'Switch Büro',sub:'16 Ports',tag:'SW',kind:'infra',state:'online',x:510,y:100},
+        {id:'ap',name:'WLAN Erdgeschoss',sub:'6 Clients',tag:'AP',kind:'infra',state:'online',x:510,y:365},
+        {id:'nas',name:'NAS',sub:'192.0.2.30',tag:'NAS',kind:'device',state:'online',x:800,y:22},
+        {id:'printer',name:'Drucker',sub:'192.0.2.45',tag:'DR',kind:'device',state:'offline',x:800,y:105},
+        {id:'desktop',name:'Arbeitsplatz',sub:'192.0.2.61',tag:'PC',kind:'device',state:'online',x:800,y:188},
+        {id:'laptop',name:'Notebook',sub:'192.0.2.72',tag:'NB',kind:'device',state:'online',x:800,y:307},
+        {id:'phone',name:'Smartphone',sub:'192.0.2.73',tag:'PH',kind:'device',state:'online',x:800,y:390},
+        {id:'tv',name:'Smart TV',sub:'192.0.2.81',tag:'TV',kind:'device',state:'offline',x:800,y:473}
+      ],
+      edges: [
+        {from:'home',to:'router',port:''},{from:'router',to:'switch',port:'Port 1'},
+        {from:'router',to:'ap',port:'Port 4'},{from:'switch',to:'nas',port:'Port 2'},
+        {from:'switch',to:'printer',port:'Port 5'},{from:'switch',to:'desktop',port:'Port 7'},
+        {from:'ap',to:'laptop',port:'WLAN'},{from:'ap',to:'phone',port:'WLAN'},
+        {from:'ap',to:'tv',port:'WLAN'}
+      ]
+    },
+    guest: {
+      title: 'Gastnetz',
+      nodes: [
+        {id:'guest',name:'Gastnetz',sub:'Netzwerkgruppe',tag:'N',kind:'root',x:38,y:230},
+        {id:'guest-ap',name:'WLAN Gäste',sub:'192.0.2.200',tag:'AP',kind:'infra',state:'online',x:345,y:230},
+        {id:'tablet',name:'Tablet',sub:'192.0.2.211',tag:'TB',kind:'device',state:'online',x:780,y:135},
+        {id:'guest-phone',name:'Gäste-Smartphone',sub:'192.0.2.212',tag:'PH',kind:'device',state:'online',x:780,y:325}
+      ],
+      edges: [{from:'guest',to:'guest-ap',port:''},{from:'guest-ap',to:'tablet',port:'WLAN'},{from:'guest-ap',to:'guest-phone',port:'WLAN'}]
+    }
+  };
+  const svg = document.getElementById('graph');
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const create = (tag, attributes = {}) => { const node = document.createElementNS(svgNS, tag); Object.entries(attributes).forEach(([key,value]) => node.setAttribute(key,String(value))); return node; };
+  let group = 'home'; let selected = 'router'; let zoom = 1;
+  const byId = id => document.getElementById(id);
+  function detail(node) {
+    selected = node.id;
+    byId('detailIcon').textContent = node.tag;
+    byId('detailTitle').textContent = node.name;
+    byId('detailMeta').textContent = [node.sub,node.state === 'online' ? 'Online' : node.state === 'offline' ? 'Offline' : '',node.kind === 'infra' ? 'Infrastruktur' : node.kind === 'root' ? 'Netzwerkgruppe' : 'Gerät'].filter(Boolean).join(' · ');
+    svg.querySelectorAll('.graph-node').forEach(element => element.classList.toggle('selected',element.dataset.id === node.id));
+  }
+  function render() {
+    const data = diagrams[group]; const nodes = Object.fromEntries(data.nodes.map(node => [node.id,node]));
+    svg.replaceChildren(); byId('graphTitle').textContent = data.title;
+    byId('graphSubtitle').textContent = `${data.nodes.length - 1} Knoten · ${data.edges.length} Verbindungen · Beispieldaten`;
+    const edgeLayer = create('g'); svg.append(edgeLayer);
+    for (const edge of data.edges) {
+      const from = nodes[edge.from]; const to = nodes[edge.to];
+      const x1 = from.x + 180; const y1 = from.y + 31; const x2 = to.x; const y2 = to.y + 31;
+      edgeLayer.append(create('path',{class:'edge',d:`M ${x1} ${y1} C ${x1 + 67} ${y1}, ${x2 - 67} ${y2}, ${x2} ${y2}`}));
+      if (edge.port) { const mx = (x1 + x2) / 2; const my = (y1 + y2) / 2; const label = create('g',{class:'edge-label'}); const width = edge.port.length * 6 + 14; label.append(create('rect',{x:mx-width/2,y:my-10,width,height:19,rx:9})); const text = create('text',{x:mx,y:my+3,'text-anchor':'middle'}); text.textContent=edge.port; label.append(text); edgeLayer.append(label); }
+    }
+    const nodeLayer = create('g'); svg.append(nodeLayer);
+    const query = byId('search').value.trim().toLocaleLowerCase('de');
+    for (const node of data.nodes) {
+      const g = create('g',{class:`graph-node ${node.kind === 'root' ? 'root-node' : node.kind === 'infra' ? 'infra-node' : ''} ${node.id === selected ? 'selected' : ''} ${query && !node.name.toLocaleLowerCase('de').includes(query) ? 'dim' : ''}`.trim(),role:'button',tabindex:'0','aria-label':`${node.name}, ${node.sub}`});
+      g.dataset.id=node.id;
+      g.append(create('rect',{class:'body',x:node.x,y:node.y,width:180,height:62,rx:11,filter:'url(#softShadow)'}));
+      g.append(create('rect',{x:node.x+12,y:node.y+14,width:35,height:35,rx:9,fill:node.kind === 'root' ? '#fff3' : node.kind === 'infra' ? '#2f74cf' : '#8297ad'}));
+      const icon=create('text',{class:'monogram',x:node.x+29.5,y:node.y+36,'text-anchor':'middle'}); icon.textContent=node.tag; g.append(icon);
+      const name=create('text',{class:'name',x:node.x+57,y:node.y+29}); name.textContent=node.name.length>12?node.name.slice(0,9)+'…':node.name; g.append(name);
+      const sub=create('text',{class:'sub',x:node.x+57,y:node.y+47}); sub.textContent=node.sub; g.append(sub);
+      if(node.state)g.append(create('circle',{cx:node.x+168,cy:node.y+10,r:4,fill:node.state==='online'?'#16a566':'#dc3545'}));
+      g.addEventListener('click',()=>detail(node));g.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();detail(node);}});
+      nodeLayer.append(g);
+    }
+    const defs=create('defs');const filter=create('filter',{id:'softShadow',x:'-20%',y:'-30%',width:'150%',height:'170%'});filter.append(create('feDropShadow',{dx:0,dy:2,stdDeviation:2,'flood-color':'#17324f','flood-opacity':'.11'}));defs.append(filter);svg.prepend(defs);
+    detail(nodes[selected] || data.nodes[0]);
+    const body = byId('tableBody'); body.replaceChildren();
+    for (const edge of data.edges.filter(item => nodes[item.to].kind === 'device')) {
+      const tr=document.createElement('tr');const node=nodes[edge.to];const parent=nodes[edge.from];
+      for(const value of [parent.name,edge.port,node.name,node.sub,node.state === 'online' ? 'Online' : 'Offline']){const td=document.createElement('td');td.textContent=value;if(value==='Online'||value==='Offline')td.className='state-pill '+(value==='Online'?'up':'down');tr.append(td);}body.append(tr);
+    }
+  }
+  function view(which) { const graph=which==='graph';byId('graphView').classList.toggle('hidden',!graph);byId('tableView').classList.toggle('hidden',graph);byId('graphButton').classList.toggle('active',graph);byId('tableButton').classList.toggle('active',!graph);byId('graphButton').setAttribute('aria-pressed',String(graph));byId('tableButton').setAttribute('aria-pressed',String(!graph)); }
+  byId('graphButton').addEventListener('click',()=>view('graph'));byId('tableButton').addEventListener('click',()=>view('table'));
+  byId('networkSelect').addEventListener('change',event=>{group=event.target.value;selected=diagrams[group].nodes[1].id;render();});
+  byId('search').addEventListener('input',render);
+  function setZoom(value){zoom=Math.max(.8,Math.min(1.6,value));svg.style.width=`${Math.round(zoom*100)}%`;}
+  byId('zoomIn').addEventListener('click',()=>setZoom(zoom+.2));byId('zoomOut').addEventListener('click',()=>setZoom(zoom-.2));byId('fit').addEventListener('click',()=>setZoom(1));
+  render();
+})();
+</script>
+</body>
+</html>

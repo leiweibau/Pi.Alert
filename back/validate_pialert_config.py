@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate a Pi.Alert Python configuration without executing it."""
+"""Validate Pi.Alert configuration data, including raw passwords, without execution."""
 from __future__ import print_function
 
 import argparse

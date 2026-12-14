@@ -8,16 +8,20 @@ import json
 import os
 import re
 import sys
-import warnings
 
 from config_validation import (
     DEPRECATED_KEYS,
     MASKED_SECRET_KEYS,
     MAX_CONFIG_BYTES,
     OPTIONAL_DEFAULTS,
+    RAW_PASSWORD_KEYS,
     ConfigValidationError,
     build_arpscan_arguments,
     load_pialert_config_source,
+    parse_config_source,
+    raw_password_mode,
+    config_source_lines,
+    config_value_literal,
     validate_loaded_config,
 )
 
@@ -37,12 +41,7 @@ def read_source(path):
 
 
 def _assignment_nodes(source, path='<configuration>'):
-    try:
-        with warnings.catch_warnings():
-            warnings.simplefilter('ignore', SyntaxWarning)
-            tree = ast.parse(source, filename=path, mode='exec')
-    except SyntaxError as exc:
-        raise ConfigValidationError('configuration file has invalid syntax') from exc
+    tree = parse_config_source(source, path)
     result = {}
     for statement in tree.body:
         if (isinstance(statement, ast.Assign) and len(statement.targets) == 1 and
@@ -54,7 +53,7 @@ def _assignment_nodes(source, path='<configuration>'):
 def _byte_line_offsets(source):
     offsets = []
     total = 0
-    for line in source.splitlines(keepends=True):
+    for line in config_source_lines(source):
         offsets.append(total)
         total += len(line.encode('utf-8'))
     if not offsets or source.endswith(('\n', '\r')):
@@ -87,7 +86,7 @@ def _replace_byte_spans(source, replacements):
 
 def _standalone_statement_line_span(source, statement):
     """Return complete byte-aligned lines for a standalone assignment."""
-    lines = source.splitlines(keepends=True)
+    lines = config_source_lines(source)
     try:
         first_line = lines[statement.lineno - 1]
         last_line = lines[statement.end_lineno - 1]
@@ -99,7 +98,7 @@ def _standalone_statement_line_span(source, statement):
     if first_prefix.strip() or (last_suffix.strip() and
                                 not last_suffix.lstrip().startswith('#')):
         raise ConfigValidationError(
-            'duplicate SCAN_SUBNETS assignments must use separate lines')
+            '%s assignments must use separate lines' % statement.targets[0].id)
 
     offsets = _byte_line_offsets(source)
     start = offsets[statement.lineno - 1]
@@ -116,12 +115,7 @@ def normalize_editor_scan_subnets(source, path='<editor>'):
     This is intentionally an editor-only compatibility rule. The normal
     configuration loader remains strict and rejects duplicate assignments.
     """
-    try:
-        with warnings.catch_warnings():
-            warnings.simplefilter('ignore', SyntaxWarning)
-            tree = ast.parse(source, filename=path, mode='exec')
-    except SyntaxError as exc:
-        raise ConfigValidationError('configuration file has invalid syntax') from exc
+    tree = parse_config_source(source, path)
 
     assignments = []
     for statement in tree.body:
@@ -175,7 +169,52 @@ def mask_secret(value):
     return value[0] + ('*' * (len(value) - 2)) + value[-1]
 
 
+def convert_passwords_to_raw(source, path='<configuration>'):
+    """Convert decoded legacy passwords once, preserving values and comments."""
+    if raw_password_mode(source):
+        return source
+    values, nodes = _editor_values(source, path)
+    lines = config_source_lines(source)
+    offsets = _byte_line_offsets(source)
+    replacements = []
+    newline = '\r\n' if '\r\n' in source else '\n'
+    for key in RAW_PASSWORD_KEYS:
+        if key not in nodes:
+            continue
+        node = nodes[key]
+        first = lines[node.lineno - 1]
+        last = lines[node.end_lineno - 1]
+        before = first.encode('utf-8')[:node.col_offset].decode('utf-8')
+        after = last.encode('utf-8')[node.end_col_offset:].decode('utf-8')
+        if before.strip() or (after.strip() and not after.lstrip().startswith('#')):
+            raise ConfigValidationError('%s must use a separate line for password migration' % key)
+        ending = '\r\n' if last.endswith('\r\n') else '\n' if last.endswith('\n') else ''
+        comment = after.strip()
+        prefix = first.partition('=')[0] + '='
+        replacement = ((before + comment + newline) if comment else '')
+        wrapped = first.partition('=')[2].startswith(" '")
+        replacement += prefix + config_value_literal(key, values[key], True, wrapped) + ending
+        start = offsets[node.lineno - 1]
+        end = offsets[node.end_lineno] if node.end_lineno < len(offsets) else len(source.encode('utf-8'))
+        replacements.append((start, end, replacement))
+    if 'CONFIG_PASSWORDS_RAW' in nodes:
+        start, end = _node_byte_span(source, nodes['CONFIG_PASSWORDS_RAW'].value)
+        replacements.append((start, end, 'True'))
+    converted = _replace_byte_spans(source, replacements)
+    if 'CONFIG_PASSWORDS_RAW' not in nodes:
+        converted = 'CONFIG_PASSWORDS_RAW = True' + newline + converted
+    converted = ("# Service passwords: use KEY=password or KEY = 'password' without escaping." + newline +
+                 "# Only the single space and outer quotes in the second form are removed." + newline + converted)
+    # Never install a conversion that changes any decoded credential or setting.
+    converted_values = load_pialert_config_source(converted, path, validate=False)
+    expected = dict(values, CONFIG_PASSWORDS_RAW=True)
+    if converted_values != expected:
+        raise ConfigValidationError('password migration changed configuration values')
+    return converted
+
+
 def mask_config_source(source, path='<configuration>'):
+    source = convert_passwords_to_raw(source, path)
     values, nodes = _editor_values(source, path)
     replacements = []
     for key in MASKED_SECRET_KEYS:
@@ -183,7 +222,8 @@ def mask_config_source(source, path='<configuration>'):
         if not isinstance(value, str) or value == '' or key not in nodes:
             continue
         start, end = _node_byte_span(source, nodes[key].value)
-        replacements.append((start, end, repr(mask_secret(value))))
+        wrapped = getattr(nodes[key].value, 'pialert_password_wrapped', False)
+        replacements.append((start, end, config_value_literal(key, mask_secret(value), True, wrapped)))
     return _replace_byte_spans(source, replacements)
 
 
@@ -196,6 +236,39 @@ def _remove_deprecated_assignments(source):
     return pattern.sub('', source)
 
 
+_SATELLITE_AUTH_KEYS = (
+    'SATELLITE_HTTP_BASIC_AUTH_ACTIVE',
+    'SATELLITE_HTTP_BASIC_AUTH_PASSWORD',
+    'SATELLITE_HTTP_BASIC_AUTH_USER',
+)
+
+
+def _place_satellite_auth(source, nodes):
+    """Keep the original assignments, including literal passwords and comments."""
+    url = nodes.get('SATELLITE_PROXY_URL')
+    if url is None:
+        return source  # The validator reports the missing required URL setting.
+    lines = config_source_lines(source)
+    newline = '\r\n' if lines[url.end_lineno - 1].endswith('\r\n') else '\n'
+    block = []
+    for key in _SATELLITE_AUTH_KEYS:
+        node = nodes.get(key)
+        if node is None:
+            block.append('{} = {!r}'.format(key, OPTIONAL_DEFAULTS[key]))
+            continue
+        _standalone_statement_line_span(source, node)
+        start, end = node.lineno - 1, node.end_lineno
+        block.append(''.join(lines[start:end]).rstrip('\r\n'))
+        lines[start:end] = [''] * (end - start)
+
+    # Keep line indexes stable even when keys originally precede the URL.
+    lines.insert(url.end_lineno, newline.join(block) + newline)
+    if not lines[url.end_lineno - 1].endswith('\n'):
+        lines[url.end_lineno - 1] += newline
+    result = ''.join(lines)
+    return result if source.endswith('\n') else result.rstrip('\r\n')
+
+
 def prepare_editor_candidate(submitted_source, backup_source,
                              expected_pialert_path,
                              submitted_path='<editor>', backup_path='<backup>'):
@@ -204,6 +277,7 @@ def prepare_editor_candidate(submitted_source, backup_source,
 
     submitted_source, removed_scan_assignments = normalize_editor_scan_subnets(
         submitted_source, submitted_path)
+    submitted_source = convert_passwords_to_raw(submitted_source, submitted_path)
     submitted_values, submitted_nodes = _editor_values(
         submitted_source, submitted_path)
     replacements = []
@@ -220,21 +294,24 @@ def prepare_editor_candidate(submitted_source, backup_source,
         if isinstance(restored_values.get(key), str):
             start, end = _node_byte_span(
                 submitted_source, submitted_nodes[key].value)
-            replacements.append((start, end, repr(restored_values[key])))
+            wrapped = getattr(submitted_nodes[key].value, 'pialert_password_wrapped', False)
+            replacements.append((start, end, config_value_literal(key, restored_values[key], True, wrapped)))
         if restored_values.get(key) != old_value:
             changed_secrets.append(key)
 
     candidate = _replace_byte_spans(submitted_source, replacements)
     candidate = _remove_deprecated_assignments(candidate)
 
-    present_keys = set(_assignment_nodes(candidate, submitted_path))
-    missing_optional = sorted(set(OPTIONAL_DEFAULTS) - present_keys)
+    nodes = _assignment_nodes(candidate, submitted_path)
+    candidate = _place_satellite_auth(candidate, nodes)
+    missing_optional = sorted(set(OPTIONAL_DEFAULTS).difference(nodes, _SATELLITE_AUTH_KEYS))
     if missing_optional:
         if candidate and not candidate.endswith('\n'):
             candidate += '\n'
         candidate += '\n# Settings added by the Pi.Alert configuration editor\n'
         for key in missing_optional:
-            candidate += '{} = {!r}\n'.format(key, OPTIONAL_DEFAULTS[key])
+            separator = '=' if key in RAW_PASSWORD_KEYS else ' = '
+            candidate += '{}{}{}\n'.format(key, separator, config_value_literal(key, OPTIONAL_DEFAULTS[key], True))
 
     if len(candidate.encode('utf-8')) > MAX_CONFIG_BYTES:
         raise ConfigValidationError('configuration file is too large')

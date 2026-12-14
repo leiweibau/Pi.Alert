@@ -3,6 +3,40 @@
 In this configuration file many functions of Pi.Alert can be set according to the personal wishes. Since the possibilities are various, 
 I would like to give a short explanation to the individual points.
 
+### Passwords: the same text in the Web editor and the shell
+
+With `CONFIG_PASSWORDS_RAW = True`, paste a single-line service password
+directly after `=` or use exactly one space and an outer pair of single quotes.
+Neither form needs escaping. For example, `SMTP_PASS = 'abc''` sets the
+password to `abc'`. Only the space and the first and last quotes are removed.
+Quotes inside the password, backslashes, `#`, `=`, Unicode and spaces are literal.
+The closing quote must be the last character on the line. Without that exact
+wrapper, every character after `=` is included. Put comments on separate lines.
+Both `SMTP_PASS=` and `SMTP_PASS = ''` set an empty password.
+
+```text
+CONFIG_PASSWORDS_RAW = True
+SMTP_PASS=p@ss'"\word#=$!
+REPORT_MQTT_PASSWORD = 'another\password''
+SATELLITE_HTTP_BASIC_AUTH_PASSWORD=
+```
+
+This applies to `SMTP_PASS`, `REPORT_MQTT_PASSWORD`, `NTFY_PASSWORD`,
+`DDNS_PASSWORD`, `PIHOLE6_PASSWORD`, `FRITZBOX_PASS`, `MIKROTIK_PASS`,
+`UNIFI_PASS`, `OPENWRT_PASS`, `ASUSWRT_PASS`, `ADGUARD_PASSWORD` and
+`SATELLITE_HTTP_BASIC_AUTH_PASSWORD`. Other string settings, including API tokens,
+user names and the **hashed** `PIALERT_WEB_PASSWORD`, use their existing quoted
+syntax. Actual line breaks and NUL bytes cannot be included in a password.
+
+Existing files without the format setting remain readable using their legacy
+syntax. The updater and Web editor convert decoded password values to the new
+format, preserving credentials and moving inline comments onto separate lines.
+Do not merely toggle the setting on an old file: use the updater, save through
+the Web editor, or run `install/migrate_pialert_config.py` against a backed-up
+configuration. Old backups remain readable. The Web editor continues to mask
+stored passwords; an unchanged mask preserves the current password. To replace
+a password, replace the masked text, keeping the outer quotes if present.
+
 #### :eight_spoked_asterisk: General Settings
 
 | Option               | Description |
@@ -351,7 +385,7 @@ continue. The configuration validator does not test API connectivity or credenti
 | ADGUARD_IP               | IP address or host name of the AdGuard Home instance.                                                                                                                                     |
 | ADGUARD_PORT             | Port used by the AdGuard web interface and API.                                                                                                                                           |
 | ADGUARD_USER             | User name used to authenticate with the AdGuard web interface.                                                                                                                            |
-| ADGUARD_PASSWORD         | Password for the AdGuard web interface. If you enter a password with `\` in the GUI, `pialert.conf` may show `\\`. This is expected and preserves the correct value.                     |
+| ADGUARD_PASSWORD         | Password for the AdGuard web interface. With `CONFIG_PASSWORDS_RAW = True`, paste it directly after `=` without quotes or escaping. |
 | ADGUARD_SSL              | Set to True for https or False for http.                                                                                                                                                   |
 | ADGUARD_QUERY_MINUTES    | Query time window, in minutes, that is used to mark AdGuard lease entries as active.                                                                                                      |
 | ADGUARD_ACTIVITY_MINUTES | Retention time, in minutes, for entries in the AdGuard activity table before they are removed as inactive.                                                                                |
@@ -363,6 +397,13 @@ continue. The configuration validator does not test API connectivity or credenti
 |----------------------|-----------------------------------------------------------------------------------------------------------------------------------|
 | SATELLITE_PROXY_MODE | Activates/deactivates the support of an external API to which the satellites send their data. If this function is deactivated, Pi.Alert only uses scan events that were sent directly to this instance. |
 | SATELLITE_PROXY_URL  | URL of the Pi.Alert Satellite Proxy API that receives scan data from satellite instances.   |
+| SATELLITE_HTTP_BASIC_AUTH_ACTIVE | Send HTTP Basic credentials when downloading satellite scans from `SATELLITE_PROXY_URL`. Defaults to `False`. |
+| SATELLITE_HTTP_BASIC_AUTH_USER | HTTP Basic user name for the proxy web server, entered as a quoted string. Required when authentication is active; a colon is not allowed. |
+| SATELLITE_HTTP_BASIC_AUTH_PASSWORD | HTTP Basic password for the proxy web server. With `CONFIG_PASSWORDS_RAW = True`, paste it directly after `=` without quotes or escaping. |
+
+The Basic Auth credentials are sent as UTF-8, matching the Satellite. They are
+separate from each satellite's token and encryption password. See
+[the proxy authentication example](SATELLITES.md#http-basic-authentication).
 
 
 #### :eight_spoked_asterisk: Maintenance Tasks

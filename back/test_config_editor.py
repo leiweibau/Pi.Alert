@@ -8,11 +8,19 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from config_editor import mask_config_source, mask_secret, prepare_editor_candidate
-from config_validation import ConfigValidationError, load_pialert_config_source
+from config_validation import (ConfigValidationError, RAW_PASSWORD_KEYS,
+                               load_pialert_config_source, parse_config_source)
 
 
 ROOT = Path(__file__).resolve().parent.parent
 EXAMPLE = (ROOT / 'config' / 'pialert.example.conf').read_text(encoding='utf-8')
+# Keep the historical tests on legacy input; raw-format coverage lives in
+# test_raw_passwords.py. Both must remain readable after an update.
+_example_values = load_pialert_config_source(EXAMPLE)
+for _key in RAW_PASSWORD_KEYS:
+    EXAMPLE = re.sub(r'^' + _key + r'[ \t]*=.*$',
+                     lambda _match: _key + ' = ' + repr(_example_values[_key]), EXAMPLE, flags=re.MULTILINE)
+EXAMPLE = EXAMPLE.replace('CONFIG_PASSWORDS_RAW = True', 'CONFIG_PASSWORDS_RAW = False')
 
 
 def replace_assignment(source, key, literal):
@@ -82,7 +90,7 @@ class ConfigEditorTests(unittest.TestCase):
             source, expected_pialert_path=str(ROOT))
         candidate_values = load_pialert_config_source(
             candidate, expected_pialert_path=str(ROOT))
-        self.assertEqual(candidate_values, original_values)
+        self.assertEqual(candidate_values, dict(original_values, CONFIG_PASSWORDS_RAW=True))
         self.assertIn('# retained inline comment', candidate)
         self.assertIn('\r\n', candidate)
         self.assertEqual(metadata['key_count'], len(original_values))
@@ -219,7 +227,7 @@ class ConfigEditorTests(unittest.TestCase):
         values = load_pialert_config_source(
             candidate, expected_pialert_path=str(ROOT))
         active_assignments = [
-            statement for statement in ast.parse(candidate).body
+            statement for statement in parse_config_source(candidate).body
             if (isinstance(statement, ast.Assign) and
                 isinstance(statement.targets[0], ast.Name) and
                 statement.targets[0].id == 'SCAN_SUBNETS')

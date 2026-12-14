@@ -637,8 +637,8 @@ class ConfigValidationTests(unittest.TestCase):
         finally:
             Path(path).unlink()
 
-    def test_secret_values_must_be_strings(self):
-        source = CONFIG.read_text()
+    def test_legacy_secret_values_must_be_strings(self):
+        source = '\n'.join(default_assignment_lines().values())
         for literal in ('True', '123', 'None', '[]'):
             candidate, count = re.subn(
                 r'^SMTP_PASS\s*=.*$', 'SMTP_PASS = ' + literal, source,

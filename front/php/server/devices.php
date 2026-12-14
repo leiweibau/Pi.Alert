@@ -33,6 +33,7 @@ require 'language_switch.php';
 require '../language/' . $pia_lang_selected . '.php';
 require_once __DIR__ . '/../entity-actions.php';
 require_once __DIR__ . '/logical_devices_lib.php';
+require_once __DIR__ . '/device_mac.php';
 
 // Action selector
 // Set maximum execution time to 15 seconds
@@ -43,7 +44,7 @@ OpenDB();
 OpenDB_Tools();
 
 pialert_dispatch_action([
-    'getDeviceData', 'getNetworkNodes', 'ListInactiveHosts',
+    'getDeviceData', 'getNetworkNodes', 'ListInactiveHosts', 'previewInvalidMACs',
     'getDevicesTotals', 'getDevicesList', 'getDevicesListCalendar',
     'getOwners', 'getDeviceTypes', 'getGroups', 'getLocations',
     'getLinkSpeed', 'getConnectionType', 'getSpeedtestResults'
@@ -74,6 +75,12 @@ if (isset($GLOBALS["pialert_request"]['action']) && !empty($GLOBALS["pialert_req
         } catch (Throwable $error) {
             ob_end_clean();
             error_log('Pi.Alert device mutation failed: '.$error->getMessage());
+            if ($action === 'deleteAllWithEmptyMACs') {
+                $stale = $error instanceof DomainException && $error->getMessage() === 'stale_preview';
+                http_response_code($stale ? 409 : 500);
+                echo $pia_lang[$stale ? 'MT_Tool_del_empty_macs_changed' : 'V4_Request_Failed'];
+                exit;
+            }
             http_response_code($error instanceof InvalidArgumentException ? 400 : ($error instanceof OutOfBoundsException ? 404 : 500));
             echo $pia_lang['BE_Dev_DBTools_UpdDevError'];
         }
@@ -87,7 +94,7 @@ if (isset($GLOBALS["pialert_request"]['action']) && !empty($GLOBALS["pialert_req
 		break;
 	case 'getNetworkNodes':getNetworkNodes();
 		break;
-	case 'deleteAllWithEmptyMACs':deleteAllWithEmptyMACs();
+	case 'previewInvalidMACs':previewInvalidMACs();
 		break;
 	case 'deleteAllDevices':deleteAllDevices();
 		break;
@@ -606,9 +613,7 @@ function setDeviceData() {
     global $db, $pia_lang;
     $request = $GLOBALS['pialert_request'];
     $mac = $request['mac'] ?? '';
-    if (!is_string($mac) || $mac === '' || strlen($mac)>128) throw new InvalidArgumentException('invalid_input');
-    $internetDevice = $mac === 'Internet' || preg_match('/^Internet - [A-Za-z0-9_-]+$/D', $mac);
-    if (!filter_var(str_replace('-', ':', $mac), FILTER_VALIDATE_MAC) && !$internetDevice) throw new InvalidArgumentException('invalid_input');
+    if (!valid_device_id($mac)) throw new InvalidArgumentException('invalid_input');
     $before = logical_execute($db, 'SELECT * FROM Devices WHERE dev_MAC=:mac', array(':mac'=>$mac))->fetchArray(SQLITE3_ASSOC);
     if (!$before) throw new OutOfBoundsException('not_found');
     $keys = array('name'=>'dev_Name','owner'=>'dev_Owner','type'=>'dev_DeviceType','vendor'=>'dev_Vendor',
@@ -648,27 +653,44 @@ function deleteDevice() {
 	else { logServerConsole('Device delete failed: ' . $db->lastErrorMsg()); echo $pia_lang['BE_Dev_DBTools_DelDevError_a']; logical_logging('a_020', $_SERVER['REMOTE_ADDR'], 'LogStr_0005', '', $mac); }
 }
 
-//  Delete all devices with empty MAC addresses
-function deleteAllWithEmptyMACs() {
-	global $db;
-	global $pia_lang;
-
-	// sql
-	$sql = 'DELETE FROM Devices WHERE dev_MAC=""';
-	$result = $db->query($sql);
-
-	if ($result == TRUE) {
-		echo $pia_lang['BE_Dev_DBTools_DelDev_b'];
-		// Logging
-		if ($db->changes()>0) logical_logging('a_010', $_SERVER['REMOTE_ADDR'], 'LogStr_0016', '', '');
-	} else {
-		echo $pia_lang['BE_Dev_DBTools_DelDevError_b'] . "\n\n$sql \n\n" . $db->lastErrorMsg();
-		// Logging
-		logical_logging('a_010', $_SERVER['REMOTE_ADDR'], 'LogStr_0017', '', '');
-	}
+function macCleanupSummary(array $counts): string {
+    global $pia_lang;
+    return $pia_lang['NAV_Devices'].' '.$counts['Devices'].' · '.
+           $pia_lang['NAV_Events'].' '.$counts['Events'].' · '.
+           $pia_lang['EVE_Shortcut_Sessions'].' '.$counts['Sessions'];
 }
 
-//  Delete all devices with empty MAC addresses
+function previewInvalidMACs() {
+    global $db;
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    $db->enableExceptions(true);
+    $db->exec('BEGIN');
+    try {
+        $preview = mac_cleanup_preview($db);
+        $db->exec('COMMIT');
+        $preview['summary'] = macCleanupSummary($preview['counts']);
+        echo json_encode($preview);
+    } catch (Throwable $error) {
+        $db->exec('ROLLBACK');
+        error_log('Pi.Alert MAC preview failed: '.$error->getMessage());
+        http_response_code(500);
+        echo '{}';
+    }
+}
+
+// Retain the existing POST action and transaction, now requiring a matching preview.
+function deleteAllWithEmptyMACs() {
+    global $db, $pia_lang;
+    $counts = mac_cleanup_delete($db, $GLOBALS['pialert_request']['fingerprint'] ?? null);
+    $summary = macCleanupSummary($counts);
+    if (array_sum($counts)) {
+        logical_logging('a_010', $_SERVER['REMOTE_ADDR'] ?? 'web', 'LogStr_0016', '', $summary);
+    }
+    echo $pia_lang['V4_Done'].' · '.$summary;
+}
+
+// Delete unknown devices
 function deleteUnknownDevices() {
 	global $db;
 	global $pia_lang;

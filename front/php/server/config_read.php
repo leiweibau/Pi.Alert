@@ -30,6 +30,21 @@ function pialert_config_decode_string(string $literal): string {
 
 function pialert_config_value_from_source(string $contents, string $name) {
     if (!preg_match('/^[A-Z][A-Z0-9_]*$/D', $name)) return false;
+    $rawPasswords = array('SMTP_PASS', 'REPORT_MQTT_PASSWORD', 'NTFY_PASSWORD',
+        'DDNS_PASSWORD', 'PIHOLE6_PASSWORD', 'FRITZBOX_PASS', 'MIKROTIK_PASS',
+        'UNIFI_PASS', 'OPENWRT_PASS', 'ASUSWRT_PASS', 'ADGUARD_PASSWORD',
+        'SATELLITE_HTTP_BASIC_AUTH_PASSWORD');
+    if (in_array($name, $rawPasswords, true) &&
+            pialert_config_value_from_source($contents, 'CONFIG_PASSWORDS_RAW') === true) {
+        $pattern = '~^[\t ]*' . preg_quote($name, '~') . '[\t ]*=([^\r\n]*)\r?$~m';
+        if (preg_match($pattern, $contents, $rawMatch) !== 1) return false;
+        $value = $rawMatch[1];
+        // Match the exact wrapper in config_validation.is_wrapped_password.
+        if (strlen($value) >= 3 && str_starts_with($value, " '") && str_ends_with($value, "'")) {
+            return substr($value, 2, -1);
+        }
+        return $value;
+    }
     $quoted = <<<'REGEX'
 (?:'(?:\\[^\r\n]|[^'\\\r\n])*'|"(?:\\[^\r\n]|[^"\\\r\n])*")
 REGEX;

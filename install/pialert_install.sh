@@ -410,7 +410,7 @@ configure_pialert() {
   set_pialert_parameter DDNS_ACTIVE     "$DDNS_ACTIVE"
   set_pialert_parameter DDNS_DOMAIN     "'$DDNS_DOMAIN'"
   set_pialert_parameter DDNS_USER       "'$DDNS_USER'"
-  set_pialert_parameter DDNS_PASSWORD   "'$DDNS_PASSWORD'"
+  set_pialert_parameter DDNS_PASSWORD   "$DDNS_PASSWORD"
   set_pialert_parameter DDNS_UPDATE_URL "'$DDNS_UPDATE_URL'"
 }
 
@@ -418,6 +418,15 @@ configure_pialert() {
 # Set Pi.Alert parameter
 # ------------------------------------------------------------------------------
 set_pialert_parameter() {
+  if [ "$1" = "DDNS_PASSWORD" ]; then
+    # Migration has enabled raw passwords. Escape only sed's replacement
+    # syntax; the resulting configuration contains the exact input bytes.
+    local password_replacement
+    password_replacement=$(printf '%s' "$2" | sed -e 's/\\/\\\\/g' -e 's/[&|]/\\&/g')
+    sudo sed -i -E "/^[[:space:]]*$1[[:space:]]*=/s|=.*|= '$password_replacement'|" \
+      "$PIALERT_HOME/config/pialert.conf" 2>&1 >> "$LOG"
+    return
+  fi
   if [ "$2" = "false" ] ; then
     VALUE="False"
   elif [ "$2" = "true" ] ; then

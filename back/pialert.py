@@ -2756,18 +2756,30 @@ def process_satellites(satellite_list):
 def get_satellite_proxy_scans(satellite_list):
     SAVE_DIR = PIALERT_PATH + "/front/satellites/"
     received_results = 0
+    request_options = {'verify': False}  # Accept insecure SSL connections
+    if SATELLITE_HTTP_BASIC_AUTH_ACTIVE:
+        # Match the Satellite's UTF-8 credentials, including non-Latin-1 text.
+        request_options['auth'] = (
+            SATELLITE_HTTP_BASIC_AUTH_USER.encode('utf-8'),
+            SATELLITE_HTTP_BASIC_AUTH_PASSWORD.encode('utf-8'),
+        )
 
     for token, password in satellite_list.items():
-        url = f"{SATELLITE_PROXY_URL}?mode=get&token={token}"
         try:
             requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
-            response = requests.get(url, verify=False)  # Accept insecure SSL connections
+            response = requests.get(
+                SATELLITE_PROXY_URL, params={'mode': 'get', 'token': token},
+                **request_options)
             if response.status_code == 200:
                 received_results += 1
                 file_name = f"encrypted_{token}"
                 save_path = os.path.join(SAVE_DIR, file_name)
                 with open(save_path, 'wb') as file:
                     file.write(response.content)
+            elif response.status_code in (401, 403):
+                print_log(
+                    f"        Proxy access denied (HTTP {response.status_code}); "
+                    "check HTTP Basic authentication and proxy permissions")
 
         except requests.exceptions.SSLError:
             pass

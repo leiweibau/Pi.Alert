@@ -41,11 +41,44 @@ as the value for the variable "SATELLITE_MASTER_URL" according to the example ab
 ```
 # Satellite Configuration
 # -----------------------
-SATELLITE_PROXY_MODE = False
-SATELLITE_PROXY_URL = ''
+SATELLITES_ACTIVE = True
+SATELLITE_PROXY_MODE = True
+SATELLITE_PROXY_URL = 'https://example.com/pialert_proxy/api/satellite.php'
 ```
-In the configuration file of the satellite ("config/satellite.conf"), the variable "SATELLITE_PROXY_MODE" must be set to "True". The URL of the proxy is entered
+In Pi.Alert's configuration file ("config/pialert.conf"), the variable "SATELLITE_PROXY_MODE" must be set to "True". The full URL of the proxy endpoint is entered
 as the value for the variable "SATELLITE_PROXY_URL" according to your environment.
+
+#### HTTP Basic Authentication
+
+If the proxy web server requires HTTP Basic Authentication, configure credentials
+for both the Satellite's upload and Pi.Alert's download. The user must have access
+to the proxy endpoint. These web-server credentials do not replace the satellite
+token or the encryption password.
+
+In Pi.Alert's `config/pialert.conf`, after migration to the
+[raw password format](PIALERT_CONF.md#passwords-the-same-text-in-the-web-editor-and-the-shell):
+
+```text
+CONFIG_PASSWORDS_RAW = True
+SATELLITE_HTTP_BASIC_AUTH_ACTIVE = True
+SATELLITE_HTTP_BASIC_AUTH_USER = 'proxy-user'
+SATELLITE_HTTP_BASIC_AUTH_PASSWORD=p@ss'"\word#=$!
+```
+
+On the Satellite, use the same three `SATELLITE_HTTP_BASIC_AUTH_*` settings in
+`config/satellite.conf`. The Satellite accepts its Basic Auth password literally
+after `=` as introduced in [the Basic Auth commit](https://github.com/leiweibau/Pi.Alert-Satellite/commit/7870e512cd69edc2a93573b7018fe1f0d03ee5d4).
+`CONFIG_PASSWORDS_RAW` is a Pi.Alert setting; it is not needed on the Satellite.
+On the Satellite, all characters after `=` belong to the password. Pi.Alert
+also accepts `SATELLITE_HTTP_BASIC_AUTH_PASSWORD = 'password'` with one space
+and outer single quotes. Use the unquoted form shown above to copy the same
+line to both files. Credentials are encoded as UTF-8 on both sides.
+
+Set `SATELLITE_HTTP_BASIC_AUTH_ACTIVE = False` when the proxy does not require
+Basic Auth. Existing Pi.Alert configurations default to disabled authentication.
+HTTP 401 and 403 are logged as denied proxy access; their response bodies are
+not saved as scan data. Use an HTTPS endpoint for Basic Auth. Pi.Alert's proxy
+download currently disables TLS certificate verification.
 
 [Back](https://github.com/leiweibau/Pi.Alert)
 

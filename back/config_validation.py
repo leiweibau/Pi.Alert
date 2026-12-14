@@ -15,7 +15,7 @@ class ConfigValidationError(ValueError):
 MAX_CONFIG_BYTES = 524288
 
 BOOLEAN_KEYS = frozenset("""
-PRINT_LOG PIALERT_WEB_PROTECTION AUTO_UPDATE_CHECK AUTO_DB_BACKUP
+CONFIG_PASSWORDS_RAW PRINT_LOG PIALERT_WEB_PROTECTION AUTO_UPDATE_CHECK AUTO_DB_BACKUP
 REPORT_NEW_CONTINUOUS NEW_DEVICE_PRESET_EVENTS NEW_DEVICE_PRESET_DOWN OFFLINE_MODE
 SCAN_WEBSERVICES ICMPSCAN_ACTIVE SATELLITES_ACTIVE SCAN_ROGUE_DHCP SMTP_SSL
 SMTP_SKIP_TLS SMTP_SKIP_LOGIN REPORT_WEBGUI REPORT_WEBGUI_WEBMON REPORT_TO_MQTT
@@ -26,7 +26,7 @@ REPORT_TELEGRAM REPORT_TELEGRAM_WEBMON DDNS_ACTIVE SPEEDTEST_TASK_ACTIVE
 ARPSCAN_ACTIVE PIHOLE_ACTIVE DHCP_ACTIVE DHCP_INCL_SELF_TO_LEASES FRITZBOX_ACTIVE
 MIKROTIK_ACTIVE UNIFI_ACTIVE OPENWRT_ACTIVE ASUSWRT_ACTIVE ASUSWRT_SSL
 PFSENSE_ACTIVE PFSENSE_SSL OPNSENSE_ACTIVE OPNSENSE_SSL ADGUARD_ACTIVE ADGUARD_SSL
-SATELLITE_PROXY_MODE OPENWRT_SSL
+SATELLITE_PROXY_MODE SATELLITE_HTTP_BASIC_AUTH_ACTIVE OPENWRT_SSL
 """.split())
 
 INTEGER_RULES = {
@@ -58,6 +58,7 @@ FRITZBOX_PASS MIKROTIK_IP MIKROTIK_USER MIKROTIK_PASS UNIFI_IP UNIFI_API UNIFI_U
 UNIFI_PASS OPENWRT_IP OPENWRT_USER OPENWRT_PASS ASUSWRT_IP ASUSWRT_USER ASUSWRT_PASS
 PFSENSE_IP PFSENSE_APIKEY OPNSENSE_IP OPNSENSE_APIKEY OPNSENSE_APISECRET ADGUARD_IP
 ADGUARD_USER ADGUARD_PASSWORD SATELLITE_PROXY_URL
+SATELLITE_HTTP_BASIC_AUTH_USER SATELLITE_HTTP_BASIC_AUTH_PASSWORD
 """.split())
 
 LIST_KEYS = frozenset(('MAC_IGNORE_LIST', 'IP_IGNORE_LIST', 'HOSTNAME_IGNORE_LIST',
@@ -65,6 +66,7 @@ LIST_KEYS = frozenset(('MAC_IGNORE_LIST', 'IP_IGNORE_LIST', 'HOSTNAME_IGNORE_LIS
                        'TELEGRAM_CHAT_IDS'))
 SPECIAL_KEYS = frozenset(('DB_PATH', 'LOG_PATH', 'DHCP_SERVER_ADDRESS', 'SCAN_SUBNETS'))
 OPTIONAL_DEFAULTS = {
+    'CONFIG_PASSWORDS_RAW': False,
     'PUBLISH_MQTT_SUBNET_STATUS': False,
     'SMTP_SSL': False,
     'TELEGRAM_BOT_TOKEN': '',
@@ -73,6 +75,9 @@ OPTIONAL_DEFAULTS = {
     'OPENWRT_PORT': 80,
     'PUSHOVER_RETRY': 60,
     'PUSHOVER_EXPIRE': 3600,
+    'SATELLITE_HTTP_BASIC_AUTH_ACTIVE': False,
+    'SATELLITE_HTTP_BASIC_AUTH_USER': '',
+    'SATELLITE_HTTP_BASIC_AUTH_PASSWORD': '',
 }
 ALL_KEYS = BOOLEAN_KEYS | frozenset(INTEGER_RULES) | STRING_KEYS | LIST_KEYS | SPECIAL_KEYS
 DEPRECATED_KEYS = frozenset(('SHOUTRRR_BINARY',))
@@ -85,7 +90,13 @@ MASKED_SECRET_KEYS = frozenset((
     'PUSHOVER_TOKEN', 'PUSHOVER_USER', 'PFSENSE_APIKEY', 'OPNSENSE_APIKEY',
     'OPNSENSE_APISECRET', 'ADGUARD_PASSWORD', 'PIHOLE6_PASSWORD',
     'DDNS_PASSWORD', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_BOT_TOKEN_URL',
+    'SATELLITE_HTTP_BASIC_AUTH_PASSWORD',
 ))
+# The web login stores a SHA-256 hash, not a service password. Tokens, API keys
+# and that hash retain their existing literal syntax.
+RAW_PASSWORD_KEYS = frozenset(
+    key for key in MASKED_SECRET_KEYS
+    if key.endswith(('_PASS', '_PASSWORD')) and key != 'PIALERT_WEB_PASSWORD')
 _MAC = re.compile(r'^[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){5}$')
 _MAC_PREFIX = re.compile(r'^[0-9a-fA-F]{2}(?::[0-9a-fA-F]{2}){0,4}:?$')
 _INTERFACE = re.compile(r'^[A-Za-z0-9_.:-]{1,64}$')
@@ -93,6 +104,86 @@ _OPENWRT_HOST_LABEL = re.compile(
     r'^[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?$')
 _TELEGRAM_CHAT_ID = re.compile(
     r'^(?:-?[1-9][0-9]{0,19}|@[A-Za-z][A-Za-z0-9_]{4,31})$')
+
+
+def config_source_lines(source):
+    # Only physical LF/CRLF lines delimit passwords; Unicode separators and
+    # tabs inside a password are data, not additional configuration lines.
+    return re.findall(r'[^\n]*\n|[^\n]+$', source)
+
+
+def raw_password_mode(source):
+    lines = re.findall(r'^[ \t]*CONFIG_PASSWORDS_RAW[ \t]*=([^\r\n]*)', source, re.MULTILINE)
+    if not lines:
+        return False
+    if len(lines) != 1:
+        raise ConfigValidationError('configuration contains a duplicate CONFIG_PASSWORDS_RAW key')
+    match = re.fullmatch(r'[ \t]*(True|False)[ \t]*(?:#.*)?', lines[0])
+    if not match:
+        raise ConfigValidationError('CONFIG_PASSWORDS_RAW must be True or False on its own line')
+    return match.group(1) == 'True'
+
+
+def is_wrapped_password(text):
+    """Only an exact space and two outer apostrophes delimit a password."""
+    return len(text) >= 3 and text.startswith(" '") and text.endswith("'")
+
+
+def parse_config_source(source, path='<configuration>'):
+    """Parse ordinary literals plus explicitly enabled, single-line passwords.
+
+    Raw passwords never enter Python's parser. Their AST constants and byte
+    locations are restored afterwards for the validator and configuration editor.
+    """
+    raw_lines = {}
+    python_source = source
+    if raw_password_mode(source):
+        pattern = re.compile(r'^([ \t]*(' + '|'.join(sorted(RAW_PASSWORD_KEYS)) + r')[ \t]*=)(.*)$')
+        lines = config_source_lines(source)
+        for index, line in enumerate(lines):
+            ending = '\r\n' if line.endswith('\r\n') else '\n' if line.endswith('\n') else ''
+            body = line[:-len(ending)] if ending else line
+            match = pattern.fullmatch(body)
+            if match:
+                raw_lines[index + 1] = (match.group(2), match.group(3), len(match.group(1).encode('utf-8')), len(body.encode('utf-8')))
+                lines[index] = match.group(1) + "''" + ending
+        python_source = ''.join(lines)
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore', SyntaxWarning)
+            tree = ast.parse(python_source, filename=path, mode='exec')
+    except (SyntaxError, ValueError) as exc:
+        raise ConfigValidationError('configuration file has invalid syntax') from exc
+    for statement in tree.body:
+        raw = raw_lines.pop(statement.lineno, None)
+        if raw is None:
+            continue
+        key, value, start, end = raw
+        if (not isinstance(statement, ast.Assign) or len(statement.targets) != 1 or
+                not isinstance(statement.targets[0], ast.Name) or statement.targets[0].id != key or
+                not isinstance(statement.value, ast.Constant)):
+            raise ConfigValidationError('raw passwords must use separate assignment lines')
+        wrapped = is_wrapped_password(value)
+        statement.value.value = value[2:-1] if wrapped else value
+        statement.value.pialert_password_wrapped = wrapped
+        statement.value.col_offset = start
+        statement.value.end_col_offset = end
+        statement.value.pialert_raw_password = True
+        statement.end_col_offset = end
+    if raw_lines:
+        raise ConfigValidationError('raw passwords must use separate assignment lines')
+    return tree
+
+
+def config_value_literal(name, value, raw_passwords=False, wrapped=False):
+    if raw_passwords and name in RAW_PASSWORD_KEYS:
+        require_string(name, value)
+        # If the password itself looks wrapped, add an outer pair so reading
+        # the file strips only that pair and keeps the original text intact.
+        if wrapped or is_wrapped_password(value):
+            return " '" + value + "'"
+        return value
+    return repr(value)
 
 
 def require_bool(name, value):
@@ -265,7 +356,8 @@ def _literal(name, node, source=None):
         return suffix
     if isinstance(node, ast.Constant):
         value = node.value
-        if source is not None and name in MASKED_SECRET_KEYS:
+        if (source is not None and name in MASKED_SECRET_KEYS and
+                not getattr(node, 'pialert_raw_password', False)):
             value = _recover_legacy_secret_value(source, node, value)
         return value
     if (name in INTEGER_RULES and isinstance(node, ast.UnaryOp) and
@@ -302,6 +394,18 @@ def validate_values(values, expected_pialert_path=None):
             'PUSHOVER_EXPIRE must be greater than or equal to PUSHOVER_RETRY')
     for name in STRING_KEYS:
         values[name] = require_string(name, values[name])
+    if values['SATELLITE_HTTP_BASIC_AUTH_ACTIVE']:
+        username = require_string(
+            'SATELLITE_HTTP_BASIC_AUTH_USER',
+            values['SATELLITE_HTTP_BASIC_AUTH_USER'], False)
+        if ':' in username or any(ord(char) < 32 or ord(char) == 127 for char in username):
+            raise ConfigValidationError(
+                'SATELLITE_HTTP_BASIC_AUTH_USER contains invalid characters')
+        for name in ('SATELLITE_HTTP_BASIC_AUTH_USER', 'SATELLITE_HTTP_BASIC_AUTH_PASSWORD'):
+            try:
+                values[name].encode('utf-8')
+            except UnicodeEncodeError as exc:
+                raise ConfigValidationError('%s must contain valid UTF-8 characters' % name) from exc
     values['SMTP_SERVER'] = require_string('SMTP_SERVER', values['SMTP_SERVER'], False, 255)
     values['TELEGRAM_BOT_TOKEN'] = require_string(
         'TELEGRAM_BOT_TOKEN', values['TELEGRAM_BOT_TOKEN'], True, 512)
@@ -358,12 +462,7 @@ def _read_utf8_file(path, maximum_size, label):
 
 def load_pialert_config_source(source, path='<configuration>',
                                expected_pialert_path=None, validate=True):
-    try:
-        with warnings.catch_warnings():
-            warnings.simplefilter('ignore', SyntaxWarning)
-            tree = ast.parse(source, filename=path, mode='exec')
-    except SyntaxError as exc:
-        raise ConfigValidationError('configuration file has invalid syntax') from exc
+    tree = parse_config_source(source, path)
     values = {}
     for statement in tree.body:
         if (not isinstance(statement, ast.Assign) or len(statement.targets) != 1 or

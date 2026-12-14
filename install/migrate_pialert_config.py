@@ -20,7 +20,11 @@ from config_validation import (  # noqa: E402
     DEPRECATED_KEYS,
     ConfigValidationError,
     load_pialert_config,
+    raw_password_mode,
+    RAW_PASSWORD_KEYS,
+    config_value_literal,
 )
+from config_editor import convert_passwords_to_raw  # noqa: E402
 
 
 ASSIGNMENT_RE = re.compile(r'^[ \t]*([A-Z][A-Z0-9_]*)[ \t]*=', re.MULTILINE)
@@ -29,7 +33,8 @@ MIGRATION_REMOVED_KEYS = DEPRECATED_KEYS | frozenset(('REPORTS_FROM',))
 # These migration defaults are deliberately internal to the installer. The
 # standalone example configuration is distribution content and is never read
 # by this helper, the backend, or the WebGUI.
-DEFAULT_ASSIGNMENTS_SOURCE = """PIALERT_PATH = '/opt/pialert'
+DEFAULT_ASSIGNMENTS_SOURCE = """CONFIG_PASSWORDS_RAW = False
+PIALERT_PATH = '/opt/pialert'
 DB_PATH = PIALERT_PATH + '/db/pialert.db'
 LOG_PATH = PIALERT_PATH + '/log'
 PRINT_LOG = False
@@ -181,6 +186,9 @@ ADGUARD_ACTIVITY_MINUTES = 10
 ADGUARD_QUERY_LIMIT = 1000
 SATELLITE_PROXY_MODE = False
 SATELLITE_PROXY_URL = ''
+SATELLITE_HTTP_BASIC_AUTH_ACTIVE = False
+SATELLITE_HTTP_BASIC_AUTH_USER = ''
+SATELLITE_HTTP_BASIC_AUTH_PASSWORD = ''
 DAYS_TO_KEEP_ONLINEHISTORY = 60
 DAYS_TO_KEEP_EVENTS = 180
 """
@@ -315,7 +323,12 @@ def build_candidate(source, defaults):
             source += '\n'
         source += '\n# Settings added by the Pi.Alert update\n'
         source += '# Existing settings and their order were left unchanged.\n'
-        source += '\n'.join(defaults[key] for key in missing) + '\n'
+        raw_passwords = raw_password_mode(source)
+        source += '\n'.join(
+            key + '=' + config_value_literal(key, '', True)
+            if raw_passwords and key in RAW_PASSWORD_KEYS else defaults[key]
+            for key in missing) + '\n'
+    source = convert_passwords_to_raw(source)
     return (source, missing, removed, normalized_report_from,
             normalized_pushsafer_prio, normalized_pushsafer_sound)
 
