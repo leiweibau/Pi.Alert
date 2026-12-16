@@ -24,6 +24,24 @@
   function confirmAction(title, message, action) {
     window.showModalWarning(title, message, root.dataset.cancel, root.dataset.confirm, action);
   }
+  function previewInvalidMACs(button) {
+    button.disabled = true;
+    $.getJSON('php/server/devices.php?action=previewInvalidMACs').done(function (preview) {
+      if (!preview || !preview.counts || !preview.fingerprint || !preview.summary) {
+        window.showMessage(root.dataset.requestError);
+        return;
+      }
+      if (!preview.counts.Devices && !preview.counts.Events && !preview.counts.Sessions) {
+        window.showMessage(preview.summary);
+        return;
+      }
+      confirmAction(button.dataset.mtTitle, button.dataset.mtConfirm + '<br><strong>' + preview.summary + '</strong>', function () {
+        post(button.dataset.mtUrl, { fingerprint: preview.fingerprint });
+      });
+    }).fail(function () {
+      window.showMessage(root.dataset.requestError);
+    }).always(function () { button.disabled = false; });
+  }
   function toUrl(url, values) {
     var target = new URL(url, window.location.href);
     Object.keys(values).forEach(function (key) { target.searchParams.set(key, String(values[key])); });
@@ -81,6 +99,10 @@
   root.addEventListener('click', function (event) {
     var action = event.target.closest('[data-mt-action]');
     if (action && root.contains(action)) {
+      if (action.dataset.mtAction === 'delete-empty-mac') {
+        previewInvalidMACs(action);
+        return;
+      }
       var archive = action.dataset.mtAction === 'restore-db' ? element('mt-restore-archive') : null;
       var selectedArchive = archive ? archive.value : '';
       if (archive && !/^pialertdb_[0-9]{8}_[0-9]{6}\.zip$/.test(selectedArchive)) return;
