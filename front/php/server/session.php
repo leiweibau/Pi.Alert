@@ -54,16 +54,21 @@ function pialert_cookie_options(int $expires = 0): array {
     return pialert_session_cookie_options($expires);
 }
 function pialert_start_session(): void {
-    if (session_status() === PHP_SESSION_ACTIVE) {
-        return;
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        ini_set('session.use_strict_mode', '1');
+        $sessionCookieOptions = pialert_session_cookie_options();
+        unset($sessionCookieOptions["expires"]);
+        $sessionCookieOptions["lifetime"] = 0;
+        session_set_cookie_params($sessionCookieOptions);
+        session_start();
     }
-
-    ini_set('session.use_strict_mode', '1');
-    $sessionCookieOptions = pialert_session_cookie_options();
-    unset($sessionCookieOptions["expires"]);
-    $sessionCookieOptions["lifetime"] = 0;
-    session_set_cookie_params($sessionCookieOptions);
-    session_start();
+    require_once __DIR__ . '/totp.php';
+    $stamp = pialert_login_state()['stamp'];
+    if (!hash_equals($stamp, $_SESSION['auth_stamp'] ?? '')) {
+        $_SESSION = ['auth_stamp' => $stamp];
+    }
+    if (($_SESSION['otp_setup']['until'] ?? 0) <= time()) unset($_SESSION['otp_setup']);
+    if (($_SESSION['otp_login']['until'] ?? 0) <= time()) unset($_SESSION['otp_login']);
     pialert_restore_remembered_session();
 }
 

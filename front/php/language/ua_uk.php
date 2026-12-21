@@ -1,5 +1,20 @@
 <?php
 unset($pia_lang);
+$pia_lang['OTP_LoginLocked'] = 'TOTP увімкнено, і для нього потрібен захист паролем. Тому вимкнути вхід через вебінтерфейс неможливо.';
+$pia_lang['OTP_Documentation'] = 'Документація TOTP';
+$pia_lang['OTP_Enable'] = 'Увімкнути TOTP';
+$pia_lang['OTP_Active'] = 'TOTP увімкнено';
+$pia_lang['OTP_RequiresLogin'] = 'Спочатку увімкніть захист паролем.';
+$pia_lang['OTP_Intro'] = 'Після пароля запитувати код із застосунку автентифікації.';
+$pia_lang['OTP_Setup'] = 'Відскануйте QR-код або введіть ключ у застосунку. Підтвердьте паролем і кодом. Усі сеанси буде завершено.';
+$pia_lang['OTP_Copy'] = 'Копіювати ключ';
+$pia_lang['OTP_Code'] = 'Шестизначний код із застосунку';
+$pia_lang['OTP_Reset'] = 'Скидання лише на сервері командою pialert-cli reset_otp.';
+$pia_lang['V4_OTP_Locked'] = 'Забагато спроб. Зачекайте п’ять хвилин.';
+$pia_lang['V4_OTP_Invalid'] = 'Перевірте дані та використайте новий код.';
+$pia_journ_lang['LogStr_OTPFailed'] = 'Помилка перевірки TOTP';
+$pia_journ_lang['LogStr_OTPReset'] = 'TOTP скинуто';
+$pia_journ_lang['LogStr_OTPActivated'] = 'TOTP увімкнено';
 $pia_lang['V4_UI_Displays'] = 'Відображення';
 $pia_lang['V4_UI_High_Contrast_Status_Badges'] = 'Альтернативні кольори значків стану';
 $pia_lang['V4_UI_Accessibility_Heading'] = 'Спеціальні можливості';

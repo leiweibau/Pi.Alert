@@ -165,7 +165,7 @@ create_backup() {
   print_msg "- Creating new Pi.Alert backup..."
   cd "$INSTALL_DIR"
   tar cvf "$INSTALL_DIR"/pialert_update_backup_`date +"%Y-%m-%d_%H-%M"`.tar \
-    --exclude='pialert/log/pialert_update_*.log' pialert \
+    --exclude='pialert/config/.auth' --exclude='pialert/log/pialert_update_*.log' pialert \
     --checkpoint=100 --checkpoint-action="ttyout=."                       2>&1 >> "$LOG"
   echo ""
 }
@@ -278,6 +278,7 @@ download_pialert() {
   print_msg "- Uncompressing tar file"
 
   EXCLUDES=(
+    --exclude=pialert/config/.auth
     --exclude=pialert/config/pialert.conf
     --exclude=pialert/config/setting_ui_v4.json
     --exclude=pialert/db/pialert.db

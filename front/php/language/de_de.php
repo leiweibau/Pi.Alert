@@ -1,5 +1,20 @@
 <?php
 unset($pia_lang);
+$pia_lang['OTP_LoginLocked'] = 'TOTP ist aktiv und setzt den Passwortschutz voraus. Deshalb kannst du den Login in der Weboberfläche nicht deaktivieren.';
+$pia_lang['OTP_Documentation'] = 'TOTP-Dokumentation';
+$pia_lang['OTP_Enable'] = 'TOTP aktivieren';
+$pia_lang['OTP_Active'] = 'TOTP aktiviert';
+$pia_lang['OTP_RequiresLogin'] = 'Aktiviere zuerst den Passwortschutz.';
+$pia_lang['OTP_Intro'] = 'Bei der Anmeldung nach dem Passwort einen Code aus der Authenticator-App abfragen.';
+$pia_lang['OTP_Setup'] = 'Scanne den QR-Code oder gib den Schlüssel in der App ein. Bestätige mit Passwort und Code. Danach werden alle Sitzungen beendet.';
+$pia_lang['OTP_Copy'] = 'Schlüssel kopieren';
+$pia_lang['OTP_Code'] = 'Sechsstelliger Code aus der App';
+$pia_lang['OTP_Reset'] = 'Zurücksetzen nur auf dem Server mit pialert-cli reset_otp.';
+$pia_lang['V4_OTP_Locked'] = 'Zu viele Versuche. Bitte warte fünf Minuten.';
+$pia_lang['V4_OTP_Invalid'] = 'Prüfe deine Eingaben und verwende einen neuen Code.';
+$pia_journ_lang['LogStr_OTPFailed'] = 'TOTP-Prüfung fehlgeschlagen';
+$pia_journ_lang['LogStr_OTPReset'] = 'TOTP zurückgesetzt';
+$pia_journ_lang['LogStr_OTPActivated'] = 'TOTP aktiviert';
 // URL actions
 $pia_lang['EntityActions_Tab'] = 'Aktionen';
 $pia_lang['EntityActions_Empty'] = 'Noch keine Links eingerichtet.';

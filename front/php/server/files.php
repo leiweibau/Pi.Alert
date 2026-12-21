@@ -460,6 +460,14 @@ function GetLogfiles() {
 
 
 //  Save Config
+function pialert_login_protected_response(): void {
+    global $pia_lang;
+    http_response_code(403);
+    header('Content-Type: text/plain; charset=utf-8');
+    header('X-PiAlert-Error: totp-login-protected');
+    echo $pia_lang['OTP_LoginLocked'];
+}
+
 function SaveConfigFile() {
     global $pia_lang;
     global $db;
@@ -498,6 +506,10 @@ function SaveConfigFile() {
         if (!empty($prepared['metadata']['password_changed'])) {
             pialert_revoke_all_remember_tokens($db);
         }
+    } catch (PiAlertLoginProtectedByTotp $exception) {
+        pialert_logging('a_000', $_SERVER['REMOTE_ADDR'], 'LogStr_9998', '1', '');
+        pialert_login_protected_response();
+        return;
     } catch (InvalidArgumentException $exception) {
         http_response_code(400);
         pialert_logging('a_000', $_SERVER['REMOTE_ADDR'], 'LogStr_9998', '1', '');
@@ -757,6 +769,16 @@ function LoginEnable() {
 function LoginDisable() {
 	global $pia_lang;
 	global $db;
+	$lock = pialert_acquire_config_lock(__DIR__ . '/../../../config/pialert.conf');
+	try {
+		if (pialert_otp_status()['active']) {
+			pialert_login_protected_response();
+			return;
+		}
+		exec("../../../back/pialert-cli unset_login", $output);
+	} finally {
+		pialert_release_config_lock($lock);
+	}
 
 	pialert_logging("a_005", $_SERVER["REMOTE_ADDR"], "LogStr_0051", "", "");
 	pialert_revoke_all_remember_tokens($db);
@@ -764,7 +786,6 @@ function LoginDisable() {
 	$_SESSION = array();
 	session_destroy();
 	pialert_delete_auth_cookie($sessionCookieName);
-	exec("../../../back/pialert-cli unset_login", $output);
 	echo $pia_lang["BE_Dev_Login_disabled"];
 	echo "<meta http-equiv='refresh' content='1; ./index.php'>";
 }
@@ -1070,9 +1091,14 @@ function RestoreConfigFile() {
         }
         validate_and_replace_pialert_config($file, $content, true, $lockHandle);
         echo $pia_lang['BE_Dev_ConfEditor_RestoreOkay'];
+    } catch (PiAlertLoginProtectedByTotp $exception) {
+        pialert_logging('a_000', $_SERVER['REMOTE_ADDR'], 'LogStr_9998', '1', '');
+        pialert_login_protected_response();
+        return;
     } catch (Throwable $exception) {
         http_response_code(500);
         echo $pia_lang['BE_Dev_ConfEditor_RestoreError'];
+        return;
     } finally {
         pialert_release_config_lock($lockHandle);
     }

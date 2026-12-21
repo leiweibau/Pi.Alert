@@ -20,6 +20,7 @@ if (($_SESSION['login'] ?? 0) != 1) {
 pialert_v4_load_language();
 require_once __DIR__ . '/php/shell.php';
 require_once __DIR__ . '/php/server/db.php';
+require_once __DIR__ . '/php/server/service_events.php';
 
 function pialert_v4_service_state(array $service): string {
     $status = (string) ($service['mon_LastStatus'] ?? '0');
@@ -178,7 +179,8 @@ pialert_v4_shell_start($title, 'services', array(
                   $historyStatus = is_array($history) ? (string) ($history['moneve_StatusCode'] ?? '0') : '';
                   $historyLatency = is_array($history) ? (string) ($history['moneve_Latency'] ?? '') : '';
                   $historyState = $history === null ? 'empty' : pialert_v4_service_state(array('mon_LastStatus' => $historyStatus, 'mon_LastLatency' => $historyLatency));
-                  $historyTitle = $history === null ? '' : ((string) ($history['moneve_DateTime'] ?? '') . ' / HTTP: ' . $historyStatus . ' / Latency: ' . ($historyLatency === '99999999' ? 'offline' : $historyLatency . 's'));
+                  $historyTitle = $history === null ? '' : (string) ($history['moneve_DateTime'] ?? '') . ' / HTTP ' . $historyStatus
+                      . ' / ' . ($historyState === 'down' ? $pia_lang['WEBS_EVE_Shortcut_Down'] : pialert_format_service_latency($historyLatency));
               ?><span class="service-history-segment service-history-<?= h($historyState); ?>" title="<?= h($historyTitle); ?>"<?= $historyTitle !== '' ? ' data-bs-toggle="tooltip"' : ''; ?>></span><?php endfor; ?>
               </div>
               <div class="d-flex flex-wrap align-items-center gap-2 small">

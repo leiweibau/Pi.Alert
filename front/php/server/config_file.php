@@ -1,5 +1,8 @@
 <?php
 // Shared, testable helpers for safe pialert.conf read/write operations.
+require_once __DIR__ . '/totp.php';
+
+final class PiAlertLoginProtectedByTotp extends RuntimeException {}
 
 if (!defined('PIALERT_CONFIG_MAX_BYTES')) {
     define('PIALERT_CONFIG_MAX_BYTES', 524288);
@@ -204,10 +207,6 @@ function validate_and_replace_pialert_config($configfile, $content,
     $lockHandle = $ownsLock ? pialert_acquire_config_lock($configfile) : $existingLock;
     $temporary = null;
     try {
-        if ($createBackup) {
-            pialert_create_verified_config_backup(
-                $configfile, $directory . '/pialert-prev.bak');
-        }
         $temporary = tempnam($directory, '.pialert.conf.');
         if ($temporary === false) {
             throw new RuntimeException('Unable to create temporary configuration');
@@ -219,6 +218,14 @@ function validate_and_replace_pialert_config($configfile, $content,
             ' --expected-pialert-path ' . escapeshellarg(pialert_config_root_path($configfile));
         pialert_run_config_command($command, $ignoredOutput);
 
+        if ($directory === realpath(__DIR__ . '/../../../config') && pialert_otp_status()['active']
+            && pialert_login_state(true)['enabled'] && pialert_config_value_from_source($content, 'PIALERT_WEB_PROTECTION') !== true) {
+            throw new PiAlertLoginProtectedByTotp();
+        }
+        if ($createBackup) {
+            pialert_create_verified_config_backup(
+                $configfile, $directory . '/pialert-prev.bak');
+        }
         $mode = @fileperms($configfile);
         if ($mode !== false) {
             @chmod($temporary, $mode & 0777);

@@ -17,6 +17,10 @@
       }
     });
     request.fail(function (xhr) {
+      if (xhr.getResponseHeader('X-PiAlert-Error') === 'totp-login-protected' && editorModal.classList.contains('show')) {
+        loginLocked.hidden = false;
+        return;
+      }
       window.showMessage(cleanMessage(xhr.responseText || root.dataset.requestError));
     });
     return request;
@@ -246,9 +250,11 @@
 
   var editor = element('ConfigFileEditor');
   var editorModal = element('modal-mt-config');
+  var loginLocked = element('config-login-locked');
   var searchInput = element('config-search');
   var searchOffset = 0;
   editorModal.addEventListener('show.bs.modal', function () {
+    loginLocked.hidden = true;
     searchOffset = 0;
     editor.value = '';
     editor.disabled = true;
@@ -332,15 +338,20 @@
     event.preventDefault();
     findConfigMatch(true, true);
   });
-  editor.addEventListener('input', function () { searchOffset = 0; });
+  editor.addEventListener('input', function () {
+    searchOffset = 0;
+    loginLocked.hidden = true;
+  });
   element('backup-config').addEventListener('click', function () { post('php/server/files.php?action=BackupConfigFile&reload=no', {}, false); });
   element('restore-config').addEventListener('click', function () {
     confirmAction(window.pialertV4Text('V4_Restore_Config'), window.pialertV4Text('V4_Restore_Config_Question'), function () {
+      loginLocked.hidden = true;
       post('php/server/files.php?action=RestoreConfigFile');
     });
   });
   element('save-config').addEventListener('click', function () {
     if (editor.disabled) return;
+    loginLocked.hidden = true;
     post('php/server/files.php', { action: 'SaveConfigFile', configfile: editor.value });
   });
 })(window, document, window.jQuery);

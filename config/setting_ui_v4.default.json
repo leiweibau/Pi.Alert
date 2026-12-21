@@ -1,7 +1,8 @@
 {
-    "schema": 13,
+    "schema": 15,
     "revision": 0,
     "devices": {
+        "view_mode": "interfaces",
         "columns": {
             "ConnectionType": false,
             "Owner": true,
@@ -16,7 +17,8 @@
             "MACAddress": false,
             "MACVendor": true,
             "WakeOnLAN": false,
-            "Actions": true
+            "Actions": true,
+            "LogicalDevice": false
         },
         "page_length": 10,
         "order": [["Type", "desc"], ["Name", "asc"]]
@@ -45,6 +47,8 @@
         "events_sidebar": true,
         "reports_sidebar": true,
         "reports_popup": true,
+        "journal_sidebar": true,
+        "journal_popup": false,
         "favicon": "img/favicons/flat_blue_white.png",
         "sidebar_color": "body-secondary",
         "header_color": "body",

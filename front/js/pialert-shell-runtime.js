@@ -185,7 +185,7 @@
   function showPiAlertServerTime () {
     if (!state.serverStartTime) return;
     var serverTime = new Date(state.serverStartTime + (Date.now() - state.clientStartTime));
-    setText('PIA_Servertime_place', '- ' + formatTwoDigits(serverTime.getHours()) + ':' + formatTwoDigits(serverTime.getMinutes()));
+    setText('PIA_Servertime_place', formatTwoDigits(serverTime.getHours()) + ':' + formatTwoDigits(serverTime.getMinutes()));
 
     var countdownMinutes = 4 - (serverTime.getMinutes() % 5);
     var countdownSeconds = 60 - serverTime.getSeconds();
@@ -193,7 +193,7 @@
       countdownSeconds = 0;
       countdownMinutes += 1;
     }
-    setText('nextscancountdown', window.pialertV4Text('V4_Next_Scan_In') + ': ' + formatTwoDigits(countdownMinutes) + ':' + formatTwoDigits(countdownSeconds));
+    setText('nextscancountdown', formatTwoDigits(countdownMinutes) + ':' + formatTwoDigits(countdownSeconds));
     window.clearTimeout(state.clockTimeout);
     state.clockTimeout = window.setTimeout(showPiAlertServerTime, 1000);
   }

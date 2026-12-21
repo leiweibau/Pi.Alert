@@ -1,5 +1,20 @@
 <?php
 unset($pia_lang);
+$pia_lang['OTP_LoginLocked'] = 'TOTP está activo y requiere protección por contraseña. Por eso no puedes desactivar el inicio de sesión desde la interfaz web.';
+$pia_lang['OTP_Documentation'] = 'Documentación de TOTP';
+$pia_lang['OTP_Enable'] = 'Activar TOTP';
+$pia_lang['OTP_Active'] = 'TOTP activado';
+$pia_lang['OTP_RequiresLogin'] = 'Activa primero la protección por contraseña.';
+$pia_lang['OTP_Intro'] = 'Pedir un código de la aplicación de autenticación después de la contraseña.';
+$pia_lang['OTP_Setup'] = 'Escanea el código QR o introduce la clave en la aplicación. Confirma con la contraseña y el código. Se cerrarán todas las sesiones.';
+$pia_lang['OTP_Copy'] = 'Copiar clave';
+$pia_lang['OTP_Code'] = 'Código de seis dígitos de la aplicación';
+$pia_lang['OTP_Reset'] = 'Solo se puede restablecer en el servidor con pialert-cli reset_otp.';
+$pia_lang['V4_OTP_Locked'] = 'Demasiados intentos. Espera cinco minutos.';
+$pia_lang['V4_OTP_Invalid'] = 'Comprueba los datos y usa un código nuevo.';
+$pia_journ_lang['LogStr_OTPFailed'] = 'Error de verificación TOTP';
+$pia_journ_lang['LogStr_OTPReset'] = 'TOTP restablecido';
+$pia_journ_lang['LogStr_OTPActivated'] = 'TOTP activado';
 $pia_lang['V4_UI_Displays'] = 'Visualización';
 $pia_lang['V4_UI_High_Contrast_Status_Badges'] = 'Colores alternativos de las insignias de estado';
 $pia_lang['V4_UI_Accessibility_Heading'] = 'Accesibilidad';

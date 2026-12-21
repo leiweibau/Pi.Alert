@@ -37,8 +37,15 @@ body { --bs-primary: var(--pialert-accent); --bs-primary-rgb: var(--pialert-acce
 .pialert-system-status { border-bottom: 1px solid var(--bs-border-color-translucent); color: var(--bs-body-color); font-size: .78rem; line-height: 1.55; margin: .5rem .75rem; padding: .5rem; }
 .pialert-system-status i { margin-right: .3rem; width: 1rem; }
 .pialert-status-dot { margin-right: .35rem; }
-.pialert-server-time { display: block; padding: .5rem; font-size: .8rem; line-height: 1.05; min-width: 9rem; text-align: right; }
+.pialert-server-time { display: block; white-space: nowrap; padding: .5rem; font-size: .8rem; line-height: 1.05; min-width: 9rem; text-align: right; }
 .pialert-server-time small { opacity: .75; }
+#PIA_Servertime_place, #nextscancountdown, #dashboardRefreshCountdownValue { font-variant-numeric: tabular-nums; }
+#nextscancountdown, #dashboardRefreshCountdownValue {
+  display: inline-block;
+  width: 5ch;
+  text-align: right;
+}
+#dashboardRefreshCountdownValue { width: 3ch; }
 .pialert-user-menu { min-width: min(22rem, calc(100vw - 1rem)); }
 .pialert-user-menu .btn { background-image: none; box-shadow: none !important; }
 .pialert-user-menu .btn:focus-visible { outline: 2px solid var(--bs-primary-text-emphasis); outline-offset: 2px; }

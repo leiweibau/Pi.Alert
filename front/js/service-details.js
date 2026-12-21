@@ -175,12 +175,46 @@
     });
   }
 
-  function setServiceData (refreshCallback) {
-    if (!root.dataset.serviceUrl) return;
-    return window.pialertPost(root.dataset.endpoint, { action: 'setServiceData', url: field('txtURL').value, tags: field('txtTags').value, mac: field('txtMAC').value, alertdown: boolValue('chkAlertDown'), alertup: boolValue('chkAlertUp'), alertevents: boolValue('chkAlertEvents') }, function (message) {
-      window.showMessage(message);
-      if (typeof refreshCallback === 'function') refreshCallback();
+  const editable = { tags: 'txtTags', mac: 'txtMAC', alertdown: 'chkAlertDown', alertup: 'chkAlertUp', alertevents: 'chkAlertEvents' };
+  const save = field('btnSave');
+  const restore = field('btnRestore');
+  let saved = serviceValues();
+  let saving = false;
+
+  function serviceValues () {
+    const values = {};
+    Object.entries(editable).forEach(([name, id]) => {
+      values[name] = field(id).type === 'checkbox' ? boolValue(id) : field(id).value;
     });
+    return values;
+  }
+
+  function updateButtons () {
+    const current = serviceValues();
+    const dirty = Object.keys(saved).some(key => current[key] !== saved[key]);
+    save.disabled = saving || !dirty;
+    restore.disabled = field('btnDelete').disabled = saving;
+    restore.textContent = dirty ? root.dataset.cancel : root.dataset.close;
+    return dirty;
+  }
+
+  function setServiceData (refreshCallback) {
+    if (!root.dataset.serviceUrl || saving || !updateButtons()) return;
+    const submitted = serviceValues();
+    saving = true;
+    updateButtons();
+    return window.pialertPost(root.dataset.endpoint, { action: 'setServiceData', url: root.dataset.serviceUrl, ...submitted })
+      .done(function (message, status, xhr) {
+        if (xhr.getResponseHeader('X-PiAlert-Saved') !== '1') {
+          window.showMessage(window.pialertV4Text('V4_Request_Failed'));
+          return;
+        }
+        saved = submitted;
+        window.showMessage(message);
+        if (typeof refreshCallback === 'function') refreshCallback();
+      })
+      .fail(function () { window.showMessage(window.pialertV4Text('V4_Request_Failed')); })
+      .always(function () { saving = false; updateButtons(); });
   }
 
   function askDeleteService () {
@@ -201,8 +235,20 @@
     return window.pialertPost(root.dataset.endpoint, { action: action }, function () { window.location.reload(); });
   }
 
-  field('btnSave').addEventListener('click', function () { setServiceData(); });
-  field('btnRestore').addEventListener('click', function () { window.location.reload(); });
+  Object.values(editable).forEach(id => {
+    field(id).addEventListener('input', updateButtons);
+    field(id).addEventListener('change', updateButtons);
+  });
+  save.addEventListener('click', function () { setServiceData(); });
+  restore.addEventListener('click', function () {
+    if (!updateButtons()) return window.location.assign(root.dataset.backUrl);
+    Object.entries(editable).forEach(([name, id]) => {
+      if (field(id).type === 'checkbox') field(id).checked = !!saved[name];
+      else field(id).value = saved[name];
+    });
+    updateButtons();
+  });
+  updateButtons();
   field('btnDelete').addEventListener('click', askDeleteService);
   if (field('downloadDB-button')) field('downloadDB-button').addEventListener('click', function () { geoAction('downloadGeoDB'); });
   if (field('deleteDB-button')) field('deleteDB-button').addEventListener('click', function () { geoAction('deleteGeoDB'); });

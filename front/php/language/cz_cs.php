@@ -1,5 +1,20 @@
 <?php
 unset($pia_lang);
+$pia_lang['OTP_LoginLocked'] = 'TOTP je aktivní a vyžaduje ochranu heslem. Přihlášení proto nelze ve webovém rozhraní vypnout.';
+$pia_lang['OTP_Documentation'] = 'Dokumentace TOTP';
+$pia_lang['OTP_Enable'] = 'Zapnout TOTP';
+$pia_lang['OTP_Active'] = 'TOTP zapnuto';
+$pia_lang['OTP_RequiresLogin'] = 'Nejprve zapněte ochranu heslem.';
+$pia_lang['OTP_Intro'] = 'Po zadání hesla vyžadovat kód z ověřovací aplikace.';
+$pia_lang['OTP_Setup'] = 'Naskenujte QR kód nebo zadejte klíč do aplikace. Potvrďte heslem a kódem. Všechny relace budou ukončeny.';
+$pia_lang['OTP_Copy'] = 'Kopírovat klíč';
+$pia_lang['OTP_Code'] = 'Šestimístný kód z aplikace';
+$pia_lang['OTP_Reset'] = 'Obnovení pouze na serveru pomocí pialert-cli reset_otp.';
+$pia_lang['V4_OTP_Locked'] = 'Příliš mnoho pokusů. Počkejte pět minut.';
+$pia_lang['V4_OTP_Invalid'] = 'Zkontrolujte údaje a použijte nový kód.';
+$pia_journ_lang['LogStr_OTPFailed'] = 'Ověření TOTP selhalo';
+$pia_journ_lang['LogStr_OTPReset'] = 'TOTP resetováno';
+$pia_journ_lang['LogStr_OTPActivated'] = 'TOTP zapnuto';
 $pia_lang['V4_UI_Displays'] = 'Zobrazení';
 $pia_lang['V4_UI_High_Contrast_Status_Badges'] = 'Alternativní barvy stavových štítků';
 $pia_lang['V4_UI_Accessibility_Heading'] = 'Přístupnost';

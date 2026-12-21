@@ -7,6 +7,12 @@ function pialert_service_event_latency($value): ?float {
     return is_finite($latency) && $latency >= 0 && $latency < 99999999 ? $latency : null;
 }
 
+function pialert_format_service_latency($value, bool $milliseconds = false): string {
+    $seconds = pialert_service_event_latency($value);
+    if ($seconds === null) return '—';
+    return number_format($milliseconds ? $seconds * 1000 : $seconds, 3, '.', '') . ($milliseconds ? ' ms' : ' s');
+}
+
 function pialert_service_visible_events(SQLite3 $db, string $url, string $filter): SQLite3Result|false {
     $db->createFunction('pialert_valid_service_latency', 'pialert_service_event_latency', 1, SQLITE3_DETERMINISTIC);
     $filters = array(

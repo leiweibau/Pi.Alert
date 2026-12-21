@@ -32,7 +32,7 @@ function pialert_remember_cookie_value(): string {
 }
 
 function pialert_remember_token_hash(string $token): string {
-    return hash('sha256', $token);
+    return hash('sha256', ($_SESSION['auth_stamp'] ?? '') . $token);
 }
 
 function pialert_cleanup_remember_tokens(SQLite3 $database, ?int $now = null): void {

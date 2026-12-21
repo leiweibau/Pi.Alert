@@ -11,6 +11,7 @@ from unittest import mock
 from urllib.parse import urlparse
 
 import requests
+from device_mac import valid_scan_mac
 
 
 FUNCTIONS = {
@@ -30,6 +31,7 @@ class PiholeApiTests(unittest.TestCase):
         self.http = mock.Mock(wraps=requests)
         self.http.exceptions = requests.exceptions
         self.env = {
+            'valid_scan_mac': valid_scan_mac, 'print_log': print,
             'requests': self.http, 'urlparse': urlparse,
             'InsecureRequestWarning': requests.packages.urllib3.exceptions.InsecureRequestWarning,
             'PIHOLE6_URL': 'https://pi.hole', 'PIHOLE6_PASSWORD': 'test-password',

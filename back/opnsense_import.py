@@ -7,6 +7,7 @@ API calls are supplied by the caller; writes use its existing SQLite connection.
 import datetime
 import ipaddress
 import re
+from device_mac import valid_mac
 
 
 class ImportFailure(ValueError):
@@ -54,8 +55,11 @@ def first(record, *keys):
 
 
 def mac(value):
-    value = re.sub(r'[:.\-]', '', text(value)).lower()
-    if not re.fullmatch(r'[0-9a-f]{12}', value) or value == '000000000000':
+    # OPNsense also sends compact addresses. Validate before normalizing them.
+    if not isinstance(value, str) or not (valid_mac(value) or re.fullmatch(r'[0-9a-fA-F]{12}', value)):
+        return ''
+    value = re.sub(r'[:.\-]', '', value).lower()
+    if value == '000000000000':
         return ''
     if int(value[:2], 16) & 1:
         return ''
@@ -196,16 +200,23 @@ def merge_snapshot(leases, arp, interfaces, interface_names, excluded, previous=
     for row in sorted(previous, key=lambda r: tuple(text(r.get(c)) for c in COLUMNS)):
         pair = (mac(row['MAC']), ipv4(row['IP']))
         old.setdefault(pair, row)
+    invalid_arp_mac = False
+    valid_arp_pair = False
     for is_arp, entries in ((False, leases), (True, arp)):
         for entry in entries:
-            address = mac(first(entry, 'mac', 'hwaddr', 'mac-address', 'mac_address'))
+            address = mac(next((entry[k] for k in ('mac', 'hwaddr', 'mac-address', 'mac_address')
+                                if entry.get(k)), ''))
             ip = ipv4(first(entry, 'address', 'ip', 'ip-address', 'ip_address'))
             if not address or not ip:
                 # Incomplete ARP neighbours are an expected non-presence result.
                 if is_arp and not ('incomplete' in entry and flag(entry['incomplete'])):
-                    raise ImportFailure('Invalid ARP MAC/IP pair')
+                    if address:
+                        raise ImportFailure('Invalid ARP MAC/IP pair')
+                    invalid_arp_mac = True
                 log('OPNsense: skipped unusable {} row'.format('ARP' if is_arp else 'DHCP'))
                 continue
+            if is_arp:
+                valid_arp_pair = True
             raw_interface = first(entry, 'intf', 'interface', 'if_name', 'if')
             interface = first(entry, 'intf_description', 'if_descr') or interface_names.get(raw_interface, raw_interface)
             if address not in local and {interface.casefold(), raw_interface.casefold()} & excluded:
@@ -224,6 +235,9 @@ def merge_snapshot(leases, arp, interfaces, interface_names, excluded, previous=
                 record['Name'] = name(entry.get('dnsresolve'))
             groups.setdefault((address, ip), []).append((is_arp, record))
 
+    # An entirely malformed ARP response must not make all known hosts appear offline.
+    if invalid_arp_mac and not valid_arp_pair:
+        raise ImportFailure('Invalid ARP MAC/IP pair')
     result = []
     for pair in sorted(groups):
         candidates = sorted(groups[pair], key=lambda item: (

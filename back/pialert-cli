@@ -80,6 +80,9 @@ This is the list of supported commands
     console. If the PIALERT_WEB_PROTECTION parameter does not exist yet, it
     will be created and set to TRUE (login enabled).
 
+ ${bold}reset_otp${normal}
+    Remove the web authenticator and revoke existing logins. Requires root.
+
  ${bold}set_login${normal}
     Sets the parameter PIALERT_WEB_PROTECTION in the config file to TRUE. If
     the parameter is not present, it will be created. Additionally the default
@@ -117,9 +120,51 @@ EOM
     echo -e "$PIALERTCLI_MANUAL" | more -e
     ;;
 
+  reset_otp)
+    if [[ $EUID -ne 0 || ${SUDO_USER:-} == www-data || ${SUDO_UID:-} == 33 ]]; then
+        echo 'Run reset_otp as administrator on the Pi.Alert host.' >&2
+        exit 1
+    fi
+    # Open web-owned files as the web service account, never as root.
+    exec /usr/sbin/runuser -u www-data -- /usr/bin/python3 -I - "$PIA_CONF_FILE_PATH/.auth" "$PIA_DB_FILE" <<'PY'
+import secrets
+import sqlite3
+import sys
+from pathlib import Path
+
+directory, database = map(Path, sys.argv[1:])
+factor = directory / 'totp.sqlite'
+if directory.is_symlink() or factor.is_symlink() or database.is_symlink():
+    sys.exit('Refusing to reset through a symbolic link.')
+try:
+    directory.stat()
+except FileNotFoundError:
+    print('TOTP is already disabled.')
+    sys.exit(0)
+try:
+    db = sqlite3.connect(factor.as_uri() + '?mode=rw', uri=True)
+    db.execute('PRAGMA secure_delete=ON')
+    db.execute('ATTACH DATABASE ? AS app', (database.as_uri() + '?mode=rw',))
+    with db:
+        db.execute('BEGIN IMMEDIATE')
+        db.execute('UPDATE LoginFactor SET seed=NULL, generation=?, last_step=-1, failures=0, retry_after=0 WHERE id=1',
+                   (secrets.token_hex(24),))
+        if not db.total_changes:
+            sys.exit('Cannot read TOTP state.')
+        if db.execute("SELECT 1 FROM app.sqlite_master WHERE type='table' AND name='AuthTokens'").fetchone():
+            db.execute('DELETE FROM app.AuthTokens')
+        db.execute("""INSERT INTO app.pialert_journal
+            (Journal_DateTime, LogClass, Trigger, LogString, Hash, Additional_Info)
+            VALUES(datetime('now','localtime'), 'a_001', 'pialert-cli', 'LogStr_OTPReset', '', '')""")
+except sqlite3.Error as error:
+    sys.exit('TOTP reset failed: ' + str(error))
+print('TOTP reset. Existing logins revoked.')
+PY
+    ;;
+
   set_login)
     ## Check if PIALERT_WEB_PROTECTION exists
-    CHECK_PROT=$(grep "PIALERT_WEB_PROTECTION" $PIA_CONF_FILE | wc -l)
+    CHECK_PROT=$(grep "^[[:space:]]*PIALERT_WEB_PROTECTION[[:space:]]*=" $PIA_CONF_FILE | wc -l)
     if [ $CHECK_PROT -eq 0 ]
     then
         ## Create PIALERT_WEB_PROTECTION and enable it
@@ -127,14 +172,14 @@ EOM
         sed -i "/^PIALERT_WEB_PROTECTION.*/a PIALERT_WEB_PASSWORD = '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92'" $PIA_CONF_FILE
     else
         ## Switch PIALERT_WEB_PROTECTION to enable
-        sed -i "/PIALERT_WEB_PROTECTION/c\PIALERT_WEB_PROTECTION = True" $PIA_CONF_FILE
+        sed -i "/^[[:space:]]*PIALERT_WEB_PROTECTION[[:space:]]*=/c\PIALERT_WEB_PROTECTION = True" $PIA_CONF_FILE
     fi
     echo "Login is now enabled"
     ;;
 
   unset_login)
     ## Check if PIALERT_WEB_PROTECTION exists
-    CHECK_PROT=$(grep "PIALERT_WEB_PROTECTION" $PIA_CONF_FILE | wc -l)
+    CHECK_PROT=$(grep "^[[:space:]]*PIALERT_WEB_PROTECTION[[:space:]]*=" $PIA_CONF_FILE | wc -l)
     if [ $CHECK_PROT -eq 0 ]
     then
         ## Create PIALERT_WEB_PROTECTION and disable it
@@ -142,7 +187,7 @@ EOM
         sed -i "/^PIALERT_WEB_PROTECTION.*/a PIALERT_WEB_PASSWORD = '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92'" $PIA_CONF_FILE
     else
         ## Switch PIALERT_WEB_PROTECTION to disable
-        sed -i "/PIALERT_WEB_PROTECTION/c\PIALERT_WEB_PROTECTION = False" $PIA_CONF_FILE
+        sed -i "/^[[:space:]]*PIALERT_WEB_PROTECTION[[:space:]]*=/c\PIALERT_WEB_PROTECTION = False" $PIA_CONF_FILE
     fi
     echo "Login is now disabled"
     ;;
@@ -157,7 +202,7 @@ EOM
         sed -i "/^VENDORS_DB.*/a PIALERT_WEB_PROTECTION = True" $PIA_CONF_FILE
     fi
     ## Prepare Hash
-    PIA_PASS_HASH=$(echo -n $PIA_PASS | sha256sum | awk '{print $1}')
+    PIA_PASS_HASH=$(printf '%s' "$PIA_PASS" | sha256sum | awk '{print $1}')
     echo "   The hashed password is:"
     echo "   $PIA_PASS_HASH"
     ## Check if the password parameter is set
@@ -184,7 +229,7 @@ EOM
     PIA_AUTOPASS=$(cat /dev/urandom | tr -dc 'a-zA-Z0-9' | fold -w 8 | head -n 1)
     echo "   The password is: $PIA_AUTOPASS"
     ## Prepare Hash
-    PIA_AUTOPASS_HASH=$(echo -n $PIA_AUTOPASS | sha256sum | awk '{print $1}')
+    PIA_AUTOPASS_HASH=$(printf '%s' "$PIA_AUTOPASS" | sha256sum | awk '{print $1}')
     echo "   The hashed password is:"
     echo "   $PIA_AUTOPASS_HASH"
     ## Check if the password parameter is set
@@ -1109,11 +1154,13 @@ EOM
     sudo chmod -R 775 "$PIA_DB_FILE_PATH"
     sudo chgrp -R www-data "$PIA_DB_FILE_PATH"
     echo "    Set Config Group Permissions only"
-    sudo chmod -R 775 "$PIA_CONF_FILE_PATH"
+    sudo chmod 1775 "$PIA_CONF_FILE_PATH"
+    sudo find "$PIA_CONF_FILE_PATH" -maxdepth 1 -type f ! -name version.conf ! -name setting_ui_v4.default.json -exec chmod 660 {} +
     sudo chgrp -R www-data "$PIA_CONF_FILE_PATH"
     echo "    Set Back Group Permissions only"
-    sudo chmod -R 775 "$PIA_BACK_FILE_PATH"
-    sudo chgrp -R www-data "$PIA_BACK_FILE_PATH"
+    sudo chmod 755 "$PIA_BACK_FILE_PATH" "$PIA_BACK_FILE_PATH/pialert-cli"
+    sudo chmod -R 775 "$PIA_BACK_FILE_PATH/speedtest"
+    sudo chgrp -R www-data "$PIA_BACK_FILE_PATH/speedtest"
     echo "    Set tmp Group Permissions only"
     sudo chmod -R 775 "$PIA_TMP_PATH"
     sudo chgrp -R www-data "$PIA_TMP_PATH"
@@ -1134,8 +1181,7 @@ EOM
     # get username from install directory
     echo "Pi.Alert User: $PIA_USER"
     echo -e "\nFrontend sudoer"
-    echo "www-data ALL=(ALL) NOPASSWD: ${SCRIPTPATH}/pialert-cli" | sudo tee /etc/sudoers.d/pialert-frontend
-    echo "www-data ALL=(ALL) NOPASSWD: /usr/bin/df" | sudo tee -a /etc/sudoers.d/pialert-frontend
+    echo "www-data ALL=(ALL) NOPASSWD: /usr/bin/df" | sudo tee /etc/sudoers.d/pialert-frontend
     echo "www-data ALL=(ALL) NOPASSWD: /usr/bin/nmap" | sudo tee -a /etc/sudoers.d/pialert-frontend
     echo "www-data ALL=(ALL) NOPASSWD: ${SCRIPTPATH}/speedtest/speedtest" | sudo tee -a /etc/sudoers.d/pialert-frontend
     echo -e "\nBackend sudoer"
@@ -1162,7 +1208,7 @@ EOM
     ;;
 
   arg_list)
-    echo disable_scan disable_mainscan disable_icmp_mon disable_service_mon disable_satellites enable_scan enable_mainscan enable_icmp_mon enable_service_mon enable_satellites reporting_test set_apikey set_autopassword set_login set_password set_permissions set_sudoers unset_login unset_sudoers update_db
+    echo disable_scan disable_mainscan disable_icmp_mon disable_service_mon disable_satellites enable_scan enable_mainscan enable_icmp_mon enable_service_mon enable_satellites reporting_test reset_otp set_apikey set_autopassword set_login set_password set_permissions set_sudoers unset_login unset_sudoers update_db
     ;;
 
   *)

@@ -1,5 +1,20 @@
 <?php
 unset($pia_lang);
+$pia_lang['OTP_LoginLocked'] = 'TOTP įjungtas ir jam būtina apsauga slaptažodžiu. Todėl žiniatinklio sąsajoje negalite išjungti prisijungimo.';
+$pia_lang['OTP_Documentation'] = 'TOTP dokumentacija';
+$pia_lang['OTP_Enable'] = 'Įjungti TOTP';
+$pia_lang['OTP_Active'] = 'TOTP įjungtas';
+$pia_lang['OTP_RequiresLogin'] = 'Pirmiausia įjunkite apsaugą slaptažodžiu.';
+$pia_lang['OTP_Intro'] = 'Po slaptažodžio reikalauti autentifikavimo programėlės kodo.';
+$pia_lang['OTP_Setup'] = 'Nuskaitykite QR kodą arba įveskite raktą programėlėje. Patvirtinkite slaptažodžiu ir kodu. Visi seansai bus baigti.';
+$pia_lang['OTP_Copy'] = 'Kopijuoti raktą';
+$pia_lang['OTP_Code'] = 'Šešiaženklis programėlės kodas';
+$pia_lang['OTP_Reset'] = 'Atkurti galima tik serveryje su pialert-cli reset_otp.';
+$pia_lang['V4_OTP_Locked'] = 'Per daug bandymų. Palaukite penkias minutes.';
+$pia_lang['V4_OTP_Invalid'] = 'Patikrinkite duomenis ir naudokite naują kodą.';
+$pia_journ_lang['LogStr_OTPFailed'] = 'TOTP patikra nepavyko';
+$pia_journ_lang['LogStr_OTPReset'] = 'TOTP nustatytas iš naujo';
+$pia_journ_lang['LogStr_OTPActivated'] = 'TOTP įjungtas';
 $pia_lang['V4_UI_Displays'] = 'Rodymas';
 $pia_lang['V4_UI_High_Contrast_Status_Badges'] = 'Alternatyvios būsenos ženklelių spalvos';
 $pia_lang['V4_UI_Accessibility_Heading'] = 'Prieinamumas';

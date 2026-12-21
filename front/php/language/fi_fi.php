@@ -1,5 +1,20 @@
 <?php
 unset($pia_lang);
+$pia_lang['OTP_LoginLocked'] = 'TOTP on käytössä ja edellyttää salasanasuojausta. Siksi kirjautumista ei voi poistaa käytöstä verkkokäyttöliittymässä.';
+$pia_lang['OTP_Documentation'] = 'TOTP-ohjeet';
+$pia_lang['OTP_Enable'] = 'Ota TOTP käyttöön';
+$pia_lang['OTP_Active'] = 'TOTP käytössä';
+$pia_lang['OTP_RequiresLogin'] = 'Ota ensin salasanasuojaus käyttöön.';
+$pia_lang['OTP_Intro'] = 'Pyydä salasanan jälkeen tunnistussovelluksen koodi.';
+$pia_lang['OTP_Setup'] = 'Skannaa QR-koodi tai syötä avain sovellukseen. Vahvista salasanalla ja koodilla. Kaikki istunnot päättyvät.';
+$pia_lang['OTP_Copy'] = 'Kopioi avain';
+$pia_lang['OTP_Code'] = 'Sovelluksen kuusinumeroinen koodi';
+$pia_lang['OTP_Reset'] = 'Palautus vain palvelimella komennolla pialert-cli reset_otp.';
+$pia_lang['V4_OTP_Locked'] = 'Liian monta yritystä. Odota viisi minuuttia.';
+$pia_lang['V4_OTP_Invalid'] = 'Tarkista tiedot ja käytä uutta koodia.';
+$pia_journ_lang['LogStr_OTPFailed'] = 'TOTP-tarkistus epäonnistui';
+$pia_journ_lang['LogStr_OTPReset'] = 'TOTP nollattu';
+$pia_journ_lang['LogStr_OTPActivated'] = 'TOTP käytössä';
 $pia_lang['V4_UI_Displays'] = 'Näkyvyys';
 $pia_lang['V4_UI_High_Contrast_Status_Badges'] = 'Vaihtoehtoiset tilamerkkien värit';
 $pia_lang['V4_UI_Accessibility_Heading'] = 'Esteettömyys';

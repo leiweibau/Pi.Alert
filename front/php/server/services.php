@@ -294,11 +294,19 @@ function getEvents() {
 function setServiceData() {
 	global $db; global $pia_lang;
 	$url = $GLOBALS["pialert_request"]['url'] ?? '';
-	if (!is_scalar($url) || !pialert_validate_service_key((string) $url)) { echo $pia_lang['BE_Webs_UpdServError']; return; }
+	if (!is_scalar($url) || !pialert_validate_service_key((string) $url)) { http_response_code(400); echo $pia_lang['BE_Webs_UpdServError']; return; }
 	$sql = 'UPDATE Services SET mon_Tags = :tags, mon_MAC = :mac, mon_AlertDown = :alertdown, mon_AlertUp = :alertup, mon_AlertEvents = :alertevents WHERE mon_URL = :url';
 	$result = db_execute_prepared($db, $sql, array(':tags' => (string)($GLOBALS["pialert_request"]['tags'] ?? ''), ':mac' => (string)($GLOBALS["pialert_request"]['mac'] ?? ''), ':alertdown' => (string)($GLOBALS["pialert_request"]['alertdown'] ?? ''), ':alertup' => (string)($GLOBALS["pialert_request"]['alertup'] ?? ''), ':alertevents' => (string)($GLOBALS["pialert_request"]['alertevents'] ?? ''), ':url' => (string)$url));
-	if ($result) { pialert_logging('a_030', $_SERVER['REMOTE_ADDR'], 'LogStr_0002', '', $url); echo $pia_lang['BE_Webs_UpdServ']; }
-	else { pialert_logging('a_030', $_SERVER['REMOTE_ADDR'], 'LogStr_0004', '', $url); logServerConsole('Service update failed: ' . $db->lastErrorMsg()); echo $pia_lang['BE_Webs_UpdServError']; }
+	if ($result && $db->changes() > 0) {
+		header('X-PiAlert-Saved: 1');
+		pialert_logging('a_030', $_SERVER['REMOTE_ADDR'], 'LogStr_0002', '', $url);
+		echo $pia_lang['BE_Webs_UpdServ'];
+	} else {
+		http_response_code($result ? 404 : 500);
+		pialert_logging('a_030', $_SERVER['REMOTE_ADDR'], 'LogStr_0004', '', $url);
+		if (!$result) logServerConsole('Service update failed: ' . $db->lastErrorMsg());
+		echo $pia_lang['BE_Webs_UpdServError'];
+	}
 }
 
 //  Delete Service

@@ -30,6 +30,7 @@ from config_validation import ConfigValidationError, build_arpscan_arguments, lo
 from notification_http import send_pushsafer_notification, send_pushover_notification
 from openwrt_transport import fetch_openwrt_devices, format_openwrt_exception
 import opnsense_import
+from device_mac import local_interface, valid_device_id, valid_scan_mac
 from service_url_policy import check_service_url, service_result_diagnostic, service_url_for_log
 from telegram_notification import send_telegram_message
 from paho.mqtt.client import Client, MQTTv311, CallbackAPIVersion
@@ -844,7 +845,7 @@ def cleanup_database():
         sql_connection.commit()
         RepairedEventTime = startTime - timedelta(days=DAYS_TO_KEEP_EVENTS)
         #sql.execute("DELETE FROM Events WHERE eve_EventType LIKE 'VOIDED%'")
-        sql.execute("SELECT dev_MAC, dev_LastIP FROM Devices WHERE dev_PresentLastScan = 1")
+        sql.execute("SELECT dev_MAC, dev_LastIP FROM Devices WHERE dev_PresentLastScan = 1 AND valid_device_id(dev_MAC)")
         repair_devices = sql.fetchall()
         for device in repair_devices:
             dev_mac, dev_lastip = device
@@ -1333,6 +1334,7 @@ def copy_pihole_network_five():
                          WHERE network_id = id ORDER BY lastseen DESC, ip)
                     FROM PH.network
                     WHERE hwaddr NOT LIKE 'ip-%'
+                      AND valid_scan_mac(hwaddr, 'Pi-hole')
                       AND hwaddr <> '00:00:00:00:00:00' """)
     sql.execute ("""UPDATE PiHole_Network SET PH_Name = '(unknown)'
                     WHERE PH_Name IS NULL OR PH_Name = '' """)
@@ -1470,7 +1472,9 @@ def copy_pihole_network_six():
         interfaces = get_pihole_interface_data()
 
         for device in deviceslist['devices']:
-            hwaddr = device['hwaddr']
+            hwaddr = device.get('hwaddr')
+            if not valid_scan_mac(hwaddr, 'Pi-hole', print_log):
+                continue
             lastQuery = device['lastQuery']
             macVendor = device['macVendor']
 
@@ -1530,7 +1534,7 @@ def get_pihole_interface_data():
         for interface in data['interfaces']:
             mac_address = interface.get('address')
             
-            if mac_address == "00:00:00:00:00:00":
+            if mac_address == "00:00:00:00:00:00" or not valid_scan_mac(mac_address, 'Pi-hole interface', print_log):
                 continue
             
             if 'addresses' in interface:
@@ -1564,7 +1568,9 @@ def read_fritzbox_active_hosts():
             if host['status'] :
                 # status = 'active' if host['status'] else  '-'
                 ip = host['ip'] if host['ip'] else 'no IP'
-                mac = host['mac'].lower() if host['mac'] else '-'
+                if not valid_scan_mac(host.get('mac'), 'Fritzbox', print_log):
+                    continue
+                mac = host['mac'].lower()
                 hostname = host['name']
                 try:
                     vendor = MacLookup().lookup(host['mac'])
@@ -1600,7 +1606,7 @@ def read_mikrotik_leases():
         ret = api.get_resource('/ip/dhcp-server/lease').get()
         conn.disconnect()
         for row in ret:
-            if 'active-mac-address' in row:
+            if 'active-mac-address' in row and valid_scan_mac(row['active-mac-address'], 'Mikrotik', print_log):
                 mac = row['active-mac-address'].lower()
                 ip = row['active-address']
                 hostname = row.get('host-name','')
@@ -1643,6 +1649,8 @@ def read_unifi_clients():
         c = Controller(UNIFI_IP,UNIFI_USER,UNIFI_PASS,8443,UNIFI_API_VERSION,'default',ssl_verify=False)
         clients = c.get_clients()
         for row in clients:
+            if not valid_scan_mac(row.get('mac'), 'UniFi', print_log):
+                continue
             mac = row['mac'].lower()
             ip = row.get('ip','no IP')
             hostname = row.get('name') or row.get('hostname') or '(unknown)'
@@ -1693,6 +1701,8 @@ def read_openwrt_clients():
             error_callback=report_transport_error)
 
         for device in result:
+            if not valid_scan_mac(device.mac, 'OpenWRT', print_log):
+                continue
             if str(device.hostname) == 'None':
                 hostname = '(unknown)'
             else:
@@ -1739,6 +1749,8 @@ def read_asuswrt_clients():
             print(f"        No results received after {max_attempts} attempts")
 
         for client in result.values():
+            if not valid_scan_mac(client.get('mac'), 'AsusWRT', print_log):
+                continue
             hostname = client["name"] or "(unknown)"
             ip_address = client["ip_address"]
             mac = client["mac"]
@@ -2093,7 +2105,7 @@ def adguard_normalize_dhcp_leases(lease_payload):
 
     for lease in dynamic_leases + static_leases:
         ip = str(adguard_get_first_value(lease, ["ip", "address"]))
-        mac = str(adguard_get_first_value(lease, ["mac", "hwaddr"]))
+        mac = lease.get("mac") or lease.get("hwaddr")
         name = str(adguard_get_first_value(lease, ["hostname", "name", "host"], "(unknown)"))
         expires = adguard_parse_lease_expires(
             adguard_get_first_value(lease, ["expires", "expire", "expiration_time"], 0)
@@ -2101,7 +2113,7 @@ def adguard_normalize_dhcp_leases(lease_payload):
 
         if not adguard_is_valid_ipv4(ip):
             continue
-        if mac == "":
+        if not valid_scan_mac(mac, 'AdGuard', print_log):
             continue
 
         normalized_leases[ip] = {
@@ -2338,7 +2350,9 @@ def pfsense_save_dhcp_data(pfsense_dhcpleases):
         return pfsense_network_dhcp
 
     for entry in pfsense_dhcpleases["data"]:
-        mac = entry.get("mac", "").strip().lower()
+        if not valid_scan_mac(entry.get("mac"), 'pfSense DHCP', print_log):
+            continue
+        mac = entry["mac"].lower()
         ip = entry.get("ip", "").strip()
         hostname = entry.get("hostname") or "(unknown)"
         ends_str = entry.get("ends")
@@ -2430,7 +2444,9 @@ def pfsense_save_arp_data(pfsense_arptable, interfaces):
         })
 
     for entry in pfsense_arptable["data"]:
-        mac = entry.get("mac_address", "").strip().lower()
+        if not valid_scan_mac(entry.get("mac_address"), 'pfSense ARP', print_log):
+            continue
+        mac = entry["mac_address"].lower()
         ip = entry.get("ip_address", "").strip()
         hostname = entry.get("hostname", "").strip()
         dnsresolve = entry.get("dnsresolve", "").strip()
@@ -2549,7 +2565,7 @@ def read_DHCP_leases_five():
     with open(DHCP_LEASES, 'r') as f:
         for line in f:
             row = line.rstrip().split()
-            if len(row) == 5 :
+            if len(row) == 5 and valid_scan_mac(row[1], 'Pi-hole DHCP', print_log):
                 data.append (row)
 
     # Insert into PiAlert table
@@ -2591,7 +2607,7 @@ def read_DHCP_leases_six():
 
         for device in deviceslist['leases']:
             # skip lo interface if present
-            if device['hwaddr'] == "00:00:00:00:00:00":
+            if device.get('hwaddr') == "00:00:00:00:00:00" or not valid_scan_mac(device.get('hwaddr'), 'Pi-hole DHCP', print_log):
                 continue
 
             sql.execute("""INSERT INTO DHCP_Leases (DHCP_DateTime, DHCP_MAC,
@@ -2663,7 +2679,8 @@ def process_satellites(satellite_list):
                     satellite_meta_data_json = json.dumps(satellite_meta_data)
                 except (KeyError, IndexError, TypeError):
                     satellite_version = "-"
-                    satellite_meta_data_json = {}
+                    satellite_meta_data = {}
+                    satellite_meta_data_json = '{}'
 
                 try:
                     config = data['satellite_scan_config'][0]
@@ -2682,55 +2699,39 @@ def process_satellites(satellite_list):
                 scan_opnsense    = 1 if config.get('scan_opnsense') else 0
                 scan_adguard     = 1 if config.get('scan_adguard') else 0
 
-                for result in data['scan_results']:
-                    if result['cur_ScanMethod'] != 'Internet Check' and result['cur_ScanMethod'] != 'Pi-hole DHCP':
-                        sat_MAC = result['cur_MAC'].lower()
-                        sat_IP = result['cur_IP']
-                        sat_hostname = result['cur_hostname']
-                        sat_Vendor = result['cur_Vendor']
-                        sat_ScanMethod = result['cur_ScanMethod']
-                        sat_ScanSource = result['cur_SatelliteID']                
-
-                        sql.execute("""SELECT 1 FROM Satellites_Network WHERE Sat_MAC = ?""", (sat_MAC,))
-                        if sql.fetchone() is None:
-                            sql.execute("""INSERT INTO Satellites_Network (
-                                              Sat_MAC, Sat_IP, Sat_Name, Sat_Vendor, Sat_ScanMethod, Sat_Token)
-                                              VALUES (?, ?, ?, ?, ?, ?)""",
-                                              (sat_MAC, sat_IP, sat_hostname, sat_Vendor, sat_ScanMethod, sat_ScanSource))
-
-                    # Satellite WAN IP
-                    if result['cur_ScanMethod'] == 'Internet Check':
-                        sat_MAC = result['cur_MAC']
-                        sat_IP = result['cur_IP']
-                        sat_hostname = "Satellite - Internet (" + satellite_meta_data['hostname'] + ")"
-                        sat_Vendor = ""
-                        sat_ScanMethod = result['cur_ScanMethod']
-                        sat_ScanSource = result['cur_SatelliteID']                
-
-                        sql.execute("""SELECT 1 FROM Satellites_Network WHERE Sat_MAC = ?""", (sat_MAC,))
-                        if sql.fetchone() is None:
-                            sql.execute("""INSERT INTO Satellites_Network (
-                                              Sat_MAC, Sat_IP, Sat_Name, Sat_Vendor, Sat_ScanMethod, Sat_Token)
-                                              VALUES (?, ?, ?, ?, ?, ?)""",
-                                              (sat_MAC, sat_IP, sat_hostname, sat_Vendor, sat_ScanMethod, sat_ScanSource))
-
-
-                    # DHCP results are saved in another table
-                    if result['cur_ScanMethod'] == 'Pi-hole DHCP':
-                        # skip lo interface if present
-                        if result['cur_hwaddr'] == "00:00:00:00:00:00":
+                for index, result in enumerate(data['scan_results'], start=1):
+                    if not isinstance(result, dict) or not result.get('cur_ScanMethod'):
+                        print_log('Satellite: skipped malformed scan result')
+                        continue
+                    method = result['cur_ScanMethod']
+                    if method == 'Pi-hole DHCP':
+                        mac = result.get('cur_hwaddr')
+                        if mac == "00:00:00:00:00:00" or not valid_scan_mac(mac, f'Satellite DHCP row {index}', print_log):
                             continue
+                        sql.execute("""INSERT INTO DHCP_Leases (DHCP_DateTime, DHCP_MAC, DHCP_IP, DHCP_Name, DHCP_MAC2)
+                                       SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS
+                                       (SELECT 1 FROM DHCP_Leases WHERE DHCP_MAC = ?)""",
+                                    (result['cur_expires'], mac.lower(), result['cur_ip'], result['cur_name'],
+                                     result['cur_clientid'], mac.lower()))
+                        continue
 
-                        sat_MAC = result['cur_hwaddr'].lower()
-                        sat_IP = result['cur_ip']
-                        sat_hostname = result['cur_name']
-
-                        sql.execute("""SELECT 1 FROM DHCP_Leases WHERE DHCP_MAC = ?""", (sat_MAC,))
-                        if sql.fetchone() is None:
-                            sql.execute("""INSERT INTO DHCP_Leases (DHCP_DateTime, DHCP_MAC,
-                                                DHCP_IP, DHCP_Name, DHCP_MAC2)
-                                                    VALUES (?, ?, ?, ?, ?)
-                                                 """, (result['cur_expires'], result['cur_hwaddr'], result['cur_ip'], result['cur_name'], result['cur_clientid']))
+                    mac = result.get('cur_MAC')
+                    if method == 'Internet Check':
+                        if not valid_device_id(mac) or mac != 'Internet - ' + token:
+                            print_log(f'Satellite row {index}: skipped invalid Internet identifier')
+                            continue
+                        hostname = "Satellite - Internet (" + satellite_meta_data.get('hostname', '-') + ")"
+                        vendor = ""
+                    else:
+                        if not valid_scan_mac(mac, f'Satellite row {index}', print_log):
+                            continue
+                        mac = mac.lower()
+                        hostname, vendor = result['cur_hostname'], result['cur_Vendor']
+                    sql.execute("""INSERT INTO Satellites_Network
+                                   (Sat_MAC, Sat_IP, Sat_Name, Sat_Vendor, Sat_ScanMethod, Sat_Token)
+                                   SELECT ?, ?, ?, ?, ?, ? WHERE NOT EXISTS
+                                   (SELECT 1 FROM Satellites_Network WHERE Sat_MAC = ?)""",
+                                (mac, result['cur_IP'], hostname, vendor, method, token, mac))
                 # Save Satellite Configuration
                 satUpdateTime = datetime.datetime.now()
                 satUpdateTime = satUpdateTime.replace(microsecond=0)
@@ -2840,6 +2841,7 @@ def update_scan_validation():
         SELECT dev_ScanCycle, dev_MAC, dev_LastIP, dev_Vendor, dev_ScanSource
         FROM Devices
         WHERE dev_Scan_Validation > 0
+        AND valid_device_id(dev_MAC)
         AND dev_Scan_Validation_State < dev_Scan_Validation
         AND dev_MAC NOT IN (SELECT cur_MAC FROM CurrentScan)
     """)
@@ -2874,7 +2876,7 @@ def save_scanned_devices(p_arpscan_devices, p_cycle_interval):
     sql.executemany ("INSERT INTO CurrentScan (cur_ScanCycle, cur_MAC, "+
                      "    cur_IP, cur_Vendor, cur_ScanMethod) "+
                      "VALUES ("+ cycle + ", :mac, :ip, :hw, 'arp-scan')",
-                     p_arpscan_devices) 
+                     (row for row in p_arpscan_devices if valid_scan_mac(row.get('mac'), 'arp-scan', print_log)))
 
     # Insert Pi-hole devices
     sql.execute ("""
@@ -2882,6 +2884,7 @@ def save_scanned_devices(p_arpscan_devices, p_cycle_interval):
         SELECT ?, PH_MAC, PH_IP, PH_Vendor, 'Pi-hole'
         FROM PiHole_Network
         WHERE PH_LastQuery >= ?
+          AND valid_scan_mac(PH_MAC, 'Pi-hole')
           AND NOT EXISTS (SELECT 'X' FROM CurrentScan
                           WHERE cur_MAC = PH_MAC
                             AND cur_ScanCycle = ? )""",
@@ -2900,6 +2903,7 @@ def save_scanned_devices(p_arpscan_devices, p_cycle_interval):
         SELECT ?, PF_MAC, PF_IP, PF_Vendor, PF_Method
         FROM pfsense_Network
         WHERE PF_Connected = 1
+          AND valid_scan_mac(PF_MAC, 'pfSense')
           AND NOT EXISTS (
               SELECT 1 FROM CurrentScan
               WHERE cur_MAC = PF_MAC COLLATE NOCASE
@@ -2918,6 +2922,7 @@ def save_scanned_devices(p_arpscan_devices, p_cycle_interval):
             SELECT ?, AG_MAC, AG_IP, NULL, 'AdGuard'
             FROM AdGuard_Network
             WHERE AG_Connected = 1
+              AND valid_scan_mac(AG_MAC, 'AdGuard')
               AND NOT EXISTS (
                   SELECT 1 FROM CurrentScan
                   WHERE cur_MAC = AG_MAC COLLATE NOCASE
@@ -2931,7 +2936,8 @@ def save_scanned_devices(p_arpscan_devices, p_cycle_interval):
         INSERT INTO CurrentScan (cur_ScanCycle, cur_MAC, cur_IP, cur_Vendor, cur_ScanMethod, cur_ScanSource)
         SELECT ?, Sat_MAC, Sat_IP, Sat_Vendor, Sat_ScanMethod, Sat_Token
         FROM Satellites_Network
-        WHERE NOT EXISTS (SELECT 'X' FROM CurrentScan
+        WHERE valid_device_id(Sat_MAC)
+          AND NOT EXISTS (SELECT 'X' FROM CurrentScan
                           WHERE cur_MAC = Sat_MAC )""",
         (cycle) )
 
@@ -2949,38 +2955,14 @@ def save_scanned_devices(p_arpscan_devices, p_cycle_interval):
         sql.execute ("""INSERT INTO CurrentScan (cur_ScanCycle, cur_MAC, cur_IP, cur_Vendor, cur_ScanMethod)
                         VALUES (?, 'Internet', ?, Null, 'queryDNS') """, (cycle, internet_IP) )
 
-    local_mac_cmd = ["/sbin/ifconfig `ip -o route get 1 | sed 's/^.*dev \\([^ ]*\\).*$/\\1/;q'` | grep ether | awk '{print $2}'"]
-    local_mac = subprocess.Popen (local_mac_cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT).communicate()[0].decode().strip()
-    
-    print_log(f"        ...Local Interfaces")
-    print_log(f"{local_mac}")
-
-    # local_ip_cmd = ["ip route list default | awk {'print $7'}"]
-    local_ip_cmd = ["ip -o route get 1 | sed 's/^.*src \\([^ ]*\\).*$/\\1/;q'"]
-    local_ip = subprocess.Popen (local_ip_cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT).communicate()[0].decode().strip()
-
-    print_log(f"{local_ip}\n")
-
-    # Check if local mac has been detected with other methods
-
-    sql.execute("SELECT COUNT(*) FROM CurrentScan WHERE cur_ScanCycle = ? AND cur_MAC = ? ", (cycle, local_mac) )
-    # if sql.fetchone()[0] == 0 :
-    #     sql.execute ("INSERT INTO CurrentScan (cur_ScanCycle, cur_MAC, cur_IP, cur_Vendor, cur_ScanMethod) "+
-    #                  "VALUES ( ?, ?, ?, Null, 'local_MAC') ", (cycle, local_mac, local_ip) )
-    
-    if sql.fetchone()[0] == 0:
-        sql.execute(
-            "INSERT INTO CurrentScan (cur_ScanCycle, cur_MAC, cur_IP, cur_Vendor, cur_ScanMethod) "
-            "VALUES (?, ?, ?, NULL, 'local_MAC')",
-            (cycle, local_mac, local_ip)
-        )
-    else:
-        sql.execute(
-            "UPDATE CurrentScan "
-            "SET cur_IP = ? "
-            "WHERE cur_ScanCycle = ? AND cur_MAC = ?",
-            (local_ip, cycle, local_mac)
-        )
+    local = local_interface(print_log)
+    if local:
+        local_mac, local_ip = local
+        print_log(f"        ...Local interface {local_mac} {local_ip}")
+        sql.execute("""INSERT INTO CurrentScan (cur_ScanCycle, cur_MAC, cur_IP, cur_ScanMethod)
+                       VALUES (?, ?, ?, 'local_MAC')
+                       ON CONFLICT(cur_ScanCycle, cur_MAC) DO UPDATE SET cur_IP = excluded.cur_IP""",
+                    (cycle, local_mac, local_ip))
 
 #-------------------------------------------------------------------------------
 # def insert_ext_sources(sql, cycle, network_table, mac_column, ip_column, vendor_column, scan_method):
@@ -3001,10 +2983,11 @@ def insert_ext_sources(sql, cycle, network_table, mac_column, ip_column, vendor_
             INSERT INTO CurrentScan (cur_ScanCycle, cur_MAC, cur_IP, cur_Vendor, cur_ScanMethod)
             SELECT ?, {mac_column}, {ip_column}, {vendor_column}, ?
             FROM {network_table} nt
-            WHERE NOT EXISTS (
+            WHERE valid_scan_mac(nt.{mac_column}, ?)
+              AND NOT EXISTS (
                 SELECT 1 FROM CurrentScan cs WHERE cs.cur_MAC = nt.{mac_column}
             )
-        """, (cycle, scan_method))
+        """, (cycle, scan_method, scan_method))
 
         # UPDATE for all existing MACs with cur_IP = 'no IP'
         sql.execute(f"""
@@ -3476,7 +3459,8 @@ def create_new_devices():
                         eve_PendingAlertEmail)
                     SELECT cur_MAC, cur_IP, ?, 'New Device', '(' || cur_ScanMethod || ') ' || cur_Vendor, 1
                     FROM CurrentScan
-                    WHERE cur_ScanCycle = ? 
+                    WHERE cur_ScanCycle = ?
+                      AND valid_device_id(cur_MAC)
                       AND NOT EXISTS (SELECT 1 FROM Devices
                                       WHERE dev_MAC = cur_MAC) """,
                     (startTime, cycle) ) 
@@ -3490,7 +3474,8 @@ def create_new_devices():
                     SELECT cur_MAC, '(unknown)', cur_Vendor, cur_IP, ?, ?,
                         1, 1, 0, 1
                     FROM CurrentScan
-                    WHERE cur_ScanCycle = ? 
+                    WHERE cur_ScanCycle = ?
+                      AND valid_device_id(cur_MAC)
                       AND NOT EXISTS (SELECT 1 FROM Devices
                                       WHERE dev_MAC = cur_MAC) """,
                     (startTime, startTime, cycle) )
@@ -3504,7 +3489,8 @@ def create_new_devices():
                     SELECT PH_MAC, IFNULL (PH_IP,'-'), ?, 'New Device',
                         '(Pi-hole) ' || PH_Vendor, 1
                     FROM PiHole_Network
-                    WHERE NOT EXISTS (SELECT 1 FROM Devices
+                    WHERE valid_scan_mac(PH_MAC, 'Pi-hole')
+                      AND NOT EXISTS (SELECT 1 FROM Devices
                                       WHERE dev_MAC = PH_MAC) """,
                     (startTime, ) ) 
 
@@ -3517,7 +3503,8 @@ def create_new_devices():
                     SELECT PH_MAC, PH_Name, PH_Vendor, IFNULL (PH_IP,'-'),
                         ?, ?, 1, 1, 0, 1
                     FROM PiHole_Network
-                    WHERE NOT EXISTS (SELECT 1 FROM Devices
+                    WHERE valid_scan_mac(PH_MAC, 'Pi-hole')
+                      AND NOT EXISTS (SELECT 1 FROM Devices
                                       WHERE dev_MAC = PH_MAC) """,
                     (startTime, startTime) ) 
 
@@ -3528,7 +3515,8 @@ def create_new_devices():
                         eve_PendingAlertEmail)
                     SELECT DHCP_MAC, DHCP_IP, ?, 'New Device', '(Pi-hole DHCP)',1
                     FROM DHCP_Leases
-                    WHERE NOT EXISTS (SELECT 1 FROM Devices
+                    WHERE valid_scan_mac(DHCP_MAC, 'DHCP')
+                      AND NOT EXISTS (SELECT 1 FROM Devices
                                       WHERE dev_MAC = DHCP_MAC) """,
                     (startTime, ) ) 
 
@@ -3547,7 +3535,8 @@ def create_new_devices():
                          ORDER BY DHCP_DateTime DESC LIMIT 1),
                         '(unknown)', ?, ?, 1, 1, 0, 1
                     FROM DHCP_Leases AS D1
-                    WHERE NOT EXISTS (SELECT 1 FROM Devices
+                    WHERE valid_scan_mac(DHCP_MAC, 'DHCP')
+                      AND NOT EXISTS (SELECT 1 FROM Devices
                                       WHERE dev_MAC = DHCP_MAC) """,
                     (startTime, startTime) )
 
@@ -3563,6 +3552,7 @@ def insert_events():
                     SELECT dev_MAC, dev_LastIP, ?, 'Device Down', '', 1
                     FROM Devices
                     WHERE dev_AlertDeviceDown = 1
+                      AND valid_device_id(dev_MAC)
                       AND dev_PresentLastScan = 1
                       AND dev_ScanCycle = ?
                       AND NOT EXISTS (SELECT 1 FROM CurrentScan
@@ -3578,6 +3568,7 @@ def insert_events():
                     SELECT cur_MAC, cur_IP, ?, 'Connected', '', dev_AlertEvents
                     FROM Devices, CurrentScan
                     WHERE dev_MAC = cur_MAC AND dev_ScanCycle = cur_ScanCycle
+                      AND valid_device_id(cur_MAC)
                       AND dev_PresentLastScan = 0
                       AND dev_ScanCycle = ? """,
                     (startTime, cycle) )
@@ -3591,6 +3582,7 @@ def insert_events():
                         dev_AlertEvents
                     FROM Devices
                     WHERE dev_AlertDeviceDown = 0
+                      AND valid_device_id(dev_MAC)
                       AND dev_PresentLastScan = 1
                       AND dev_ScanCycle = ?
                       AND NOT EXISTS (SELECT 1 FROM CurrentScan
@@ -3636,6 +3628,7 @@ def insert_events():
             dev_AlertEvents
         FROM Devices, CurrentScan
         WHERE dev_MAC = cur_MAC
+          AND valid_device_id(cur_MAC)
           AND dev_ScanCycle = cur_ScanCycle
           AND dev_ScanCycle = ?
           AND dev_LastIP <> cur_IP
@@ -3653,6 +3646,7 @@ def insert_events():
                    JOIN CurrentScan ON dev_MAC = cur_MAC AND dev_ScanCycle = cur_ScanCycle
                    LEFT JOIN Satellites ON (dev_ScanSource = sat_token AND dev_ScanSource != 'local')
                    WHERE dev_ScanSource != cur_ScanSource
+                     AND valid_device_id(cur_MAC)
                      AND dev_ScanCycle = ?""",
                 (startTime, cycle))
 
@@ -6236,6 +6230,8 @@ def openDB():
     sql_connection.execute('pragma journal_mode=wal') #
     sql_connection.text_factory = str
     sql_connection.row_factory = sqlite3.Row
+    sql_connection.create_function('valid_device_id', 1, valid_device_id)
+    sql_connection.create_function('valid_scan_mac', 2, lambda mac, source: valid_scan_mac(mac, source, print_log))
     sql = sql_connection.cursor()
 
 #-------------------------------------------------------------------------------

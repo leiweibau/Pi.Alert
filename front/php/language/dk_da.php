@@ -1,5 +1,20 @@
 <?php
 unset($pia_lang);
+$pia_lang['OTP_LoginLocked'] = 'TOTP er aktiv og kræver adgangskodebeskyttelse. Derfor kan du ikke slå login fra i webgrænsefladen.';
+$pia_lang['OTP_Documentation'] = 'Dokumentation om TOTP';
+$pia_lang['OTP_Enable'] = 'Aktivér TOTP';
+$pia_lang['OTP_Active'] = 'TOTP aktiveret';
+$pia_lang['OTP_RequiresLogin'] = 'Aktivér først adgangskodebeskyttelse.';
+$pia_lang['OTP_Intro'] = 'Kræv en kode fra godkendelsesappen efter adgangskoden.';
+$pia_lang['OTP_Setup'] = 'Scan QR-koden eller indtast nøglen i appen. Bekræft med adgangskode og kode. Alle sessioner afsluttes.';
+$pia_lang['OTP_Copy'] = 'Kopiér nøgle';
+$pia_lang['OTP_Code'] = 'Sekscifret kode fra appen';
+$pia_lang['OTP_Reset'] = 'Nulstil kun på serveren med pialert-cli reset_otp.';
+$pia_lang['V4_OTP_Locked'] = 'For mange forsøg. Vent fem minutter.';
+$pia_lang['V4_OTP_Invalid'] = 'Kontrollér oplysningerne og brug en ny kode.';
+$pia_journ_lang['LogStr_OTPFailed'] = 'TOTP-bekræftelse mislykkedes';
+$pia_journ_lang['LogStr_OTPReset'] = 'TOTP nulstillet';
+$pia_journ_lang['LogStr_OTPActivated'] = 'TOTP aktiveret';
 $pia_lang['V4_UI_Displays'] = 'Visning';
 $pia_lang['V4_UI_High_Contrast_Status_Badges'] = 'Alternative farver på statusmærker';
 $pia_lang['V4_UI_Accessibility_Heading'] = 'Tilgængelighed';

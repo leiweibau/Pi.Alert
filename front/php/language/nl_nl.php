@@ -1,5 +1,20 @@
 <?php
 unset($pia_lang);
+$pia_lang['OTP_LoginLocked'] = 'TOTP is actief en vereist wachtwoordbeveiliging. Daarom kun je het inloggen niet uitschakelen via de webinterface.';
+$pia_lang['OTP_Documentation'] = 'TOTP-documentatie';
+$pia_lang['OTP_Enable'] = 'TOTP inschakelen';
+$pia_lang['OTP_Active'] = 'TOTP ingeschakeld';
+$pia_lang['OTP_RequiresLogin'] = 'Schakel eerst wachtwoordbeveiliging in.';
+$pia_lang['OTP_Intro'] = 'Vraag na het wachtwoord om een code uit de authenticator-app.';
+$pia_lang['OTP_Setup'] = 'Scan de QR-code of voer de sleutel in de app in. Bevestig met wachtwoord en code. Alle sessies worden beëindigd.';
+$pia_lang['OTP_Copy'] = 'Sleutel kopiëren';
+$pia_lang['OTP_Code'] = 'Zescijferige code uit de app';
+$pia_lang['OTP_Reset'] = 'Alleen op de server te herstellen met pialert-cli reset_otp.';
+$pia_lang['V4_OTP_Locked'] = 'Te veel pogingen. Wacht vijf minuten.';
+$pia_lang['V4_OTP_Invalid'] = 'Controleer de invoer en gebruik een nieuwe code.';
+$pia_journ_lang['LogStr_OTPFailed'] = 'TOTP-verificatie mislukt';
+$pia_journ_lang['LogStr_OTPReset'] = 'TOTP opnieuw ingesteld';
+$pia_journ_lang['LogStr_OTPActivated'] = 'TOTP ingeschakeld';
 $pia_lang['V4_UI_Displays'] = 'Weergave';
 $pia_lang['V4_UI_High_Contrast_Status_Badges'] = 'Alternatieve kleuren voor statusbadges';
 $pia_lang['V4_UI_Accessibility_Heading'] = 'Toegankelijkheid';

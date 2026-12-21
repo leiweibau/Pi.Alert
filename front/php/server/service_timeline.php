@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/service_events.php';
 
 // Return every service check in the selected rolling window for FullCalendar.
 function pialert_service_timeline_snapshot(SQLite3 $db, string $serviceUrl, array $labels, string $period = '24h', ?int $now = null): array {
@@ -57,8 +58,8 @@ function pialert_service_timeline_snapshot(SQLite3 $db, string $serviceUrl, arra
         $tooltip = (string) ($labels[$status] ?? $status);
         if ($status !== 'down') $tooltip .= ' (' . $sample['code'] . ')';
         $tooltip .= "\n" . date('Y-m-d H:i:s', $sample['time']);
-        if ($status !== 'down' && (string) $sample['latency'] !== '99999999' && is_numeric($sample['latency'])) {
-            $tooltip .= "\n" . round((float) $sample['latency'], 3) . ' ms';
+        if ($status !== 'down' && pialert_service_event_latency($sample['latency']) !== null) {
+            $tooltip .= "\n" . pialert_format_service_latency($sample['latency'], true);
         }
         $events[] = array(
             'title' => '',

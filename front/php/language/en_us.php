@@ -1,5 +1,20 @@
 <?php
 unset($pia_lang);
+$pia_lang['OTP_LoginLocked'] = 'TOTP is active and requires password protection. You cannot disable login in the web interface while TOTP is active.';
+$pia_lang['OTP_Documentation'] = 'TOTP documentation';
+$pia_lang['OTP_Enable'] = 'Enable TOTP';
+$pia_lang['OTP_Active'] = 'TOTP enabled';
+$pia_lang['OTP_RequiresLogin'] = 'Enable password protection first.';
+$pia_lang['OTP_Intro'] = 'Require an authenticator code after the password at sign-in.';
+$pia_lang['OTP_Setup'] = 'Scan the QR code or enter the key in your app. Confirm with your password and code. This signs out all sessions.';
+$pia_lang['OTP_Copy'] = 'Copy key';
+$pia_lang['OTP_Code'] = 'Six-digit code from the app';
+$pia_lang['OTP_Reset'] = 'Reset only on the server with pialert-cli reset_otp.';
+$pia_lang['V4_OTP_Locked'] = 'Too many attempts. Wait five minutes.';
+$pia_lang['V4_OTP_Invalid'] = 'Check your entries and use a fresh code.';
+$pia_journ_lang['LogStr_OTPFailed'] = 'TOTP verification failed';
+$pia_journ_lang['LogStr_OTPReset'] = 'TOTP reset';
+$pia_journ_lang['LogStr_OTPActivated'] = 'TOTP enabled';
 // URL actions
 $pia_lang['EntityActions_Tab'] = 'Actions';
 $pia_lang['EntityActions_Empty'] = 'No links configured yet.';

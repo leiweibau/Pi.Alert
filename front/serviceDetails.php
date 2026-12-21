@@ -79,7 +79,7 @@ function get_service_events_table($service_URL, $service_filter) {
     global $db;
     $moneve_res = pialert_service_visible_events($db, (string) $service_URL, (string) $service_filter);
     while ($moneve_res && ($row = $moneve_res->fetchArray())) {
-        echo '<tr><td>' . h($row['moneve_DateTime']) . '</td><td>' . h($row['moneve_StatusCode']) . '</td><td>' . h($row['moneve_Latency']) . '</td><td>' . h($row['moneve_ssl_fc']) . '</td></tr>';
+        echo '<tr><td>' . h($row['moneve_DateTime']) . '</td><td>' . h($row['moneve_StatusCode']) . '</td><td data-order="' . h($row['moneve_Latency']) . '">' . h(pialert_format_service_latency($row['moneve_Latency'])) . '</td><td>' . h($row['moneve_ssl_fc']) . '</td></tr>';
     }
 }
 
@@ -96,23 +96,15 @@ function service_filter_label($service_filter) {
 function get_service_statistic($service) {
     global $db;
     $params = array(':service' => (string) $service);
-    $scalarQueries = array(
-        'latency_avg' => 'SELECT AVG(moneve_Latency) FROM Services_Events WHERE moneve_Latency != 99999999 AND moneve_Latency IS NOT NULL AND moneve_URL = :service',
-        'latency_max' => 'SELECT MAX(moneve_Latency) FROM Services_Events WHERE moneve_Latency != 99999999 AND moneve_Latency IS NOT NULL AND moneve_URL = :service',
-        'latency_min' => 'SELECT MIN(moneve_Latency) FROM Services_Events WHERE moneve_Latency != 99999999 AND moneve_Latency IS NOT NULL AND moneve_URL = :service',
-        'offline' => 'SELECT COUNT(*) FROM Services_Events WHERE moneve_Latency = 99999999 AND moneve_URL = :service',
-        'online' => 'SELECT COUNT(*) FROM Services_Events WHERE moneve_Latency != 99999999 AND moneve_URL = :service',
-    );
-    $values = array();
-    foreach ($scalarQueries as $key => $sql) {
-        $result = db_execute_prepared($db, $sql, $params);
-        $row = $result ? $result->fetchArray(SQLITE3_NUM) : array(0);
-        $values[$key] = $row[0];
-    }
+    $db->createFunction('pialert_valid_service_latency', 'pialert_service_event_latency', 1, SQLITE3_DETERMINISTIC);
+    $result = db_execute_prepared($db, 'SELECT AVG(duration) AS latency_avg, MAX(duration) AS latency_max,
+        MIN(duration) AS latency_min, COUNT(duration) AS online, COUNT(*) - COUNT(duration) AS offline
+        FROM (SELECT pialert_valid_service_latency(moneve_Latency) AS duration FROM Services_Events WHERE moneve_URL = :service)', $params);
+    $values = $result->fetchArray(SQLITE3_ASSOC);
     $statistic = array();
-    $statistic['latency_avg'] = round($values['latency_avg'], 4) . ' ms';
-    $statistic['latency_max'] = '<i class="bi bi-speedometer2 flip-horizontal text-danger"></i> ' . round($values['latency_max'], 4) . ' ms';
-    $statistic['latency_min'] = '<i class="bi bi-speedometer2 text-success"></i> ' . round($values['latency_min'], 4) . ' ms';
+    $statistic['latency_avg'] = pialert_format_service_latency($values['latency_avg'], true);
+    $statistic['latency_max'] = '<i class="bi bi-speedometer2 flip-horizontal text-danger"></i> ' . pialert_format_service_latency($values['latency_max'], true);
+    $statistic['latency_min'] = '<i class="bi bi-speedometer2 text-success"></i> ' . pialert_format_service_latency($values['latency_min'], true);
     $statistic['offline'] = (int) $values['offline'];
     $statistic['online'] = (int) $values['online'];
     $total = $statistic['online'] + $statistic['offline'];
@@ -126,13 +118,13 @@ function get_service_statistic($service) {
             ORDER BY datetime(moneve_DateTime) DESC', array(':service' => (string) $service, ':offset' => '-' . $hours . ' hours'));
         $offline = 0; $online = 0; $minimum = 99999999; $maximum = 0; $average = 0;
         while ($result && ($row = $result->fetchArray(SQLITE3_ASSOC))) {
-            if ($row['moneve_Latency'] != '' && $row['moneve_Latency'] != '99999999') {
+            if (pialert_service_event_latency($row['moneve_Latency']) !== null) {
                 $online++; $maximum = max($maximum, $row['moneve_Latency']); $minimum = min($minimum, $row['moneve_Latency']); $average += $row['moneve_Latency'];
             } else $offline++;
         }
-        $statistic['latency_min_' . $label] = $minimum == 99999999 ? 'n.a.' : '<i class="bi bi-speedometer2 text-success"></i> ' . round($minimum, 4) . ' ms';
-        $statistic['latency_max_' . $label] = $maximum == 0 ? 'n.a.' : '<i class="bi bi-speedometer2 flip-horizontal text-danger"></i> ' . round($maximum, 4) . ' ms';
-        $statistic['latency_avg_' . $label] = $average > 0 ? round(($average / $online), 4) . ' ms' : 'n.a.';
+        $statistic['latency_min_' . $label] = $minimum == 99999999 ? 'n.a.' : '<i class="bi bi-speedometer2 text-success"></i> ' . pialert_format_service_latency($minimum, true);
+        $statistic['latency_max_' . $label] = !$online ? 'n.a.' : '<i class="bi bi-speedometer2 flip-horizontal text-danger"></i> ' . pialert_format_service_latency($maximum, true);
+        $statistic['latency_avg_' . $label] = $online ? pialert_format_service_latency(($average / $online), true) : 'n.a.';
         $statistic['online_' . $label] = $online; $statistic['offline_' . $label] = $offline;
         $total = $online + $offline;
         $onlinePercent = $total > 0 && $online > 0 ? round(($online * 100 / $total), 2) : 0;
@@ -167,6 +159,7 @@ if ($geoDatabaseInstalled) array_unshift($serviceStyles, 'lib/jsvectormap-1.7.0/
 pialert_v4_shell_start($displayTitle, 'services', $serviceStyles, mobileBackRoute: 'services');
 ?>
 <section id="service-details-page" data-service-url="<?= h($service_details_title); ?>" data-filter="<?= h((string) $http_filter); ?>"
+  data-close="<?= h($pia_lang['Gen_Close']); ?>" data-back-url="./services.php"
   data-endpoint="php/server/services.php" data-delete-title="<?= h($pia_lang['WEBS_button_Delete_label']); ?>"
   data-delete-message="<?= h($pia_lang['WEBS_button_Delete_Warning']); ?>" data-cancel="<?= h($pia_lang['Gen_Cancel']); ?>" data-delete="<?= h($pia_lang['Gen_Delete']); ?>"
   data-length-menu="<?= h($pia_lang['EVE_Tablelenght']); ?>" data-search="<?= h($pia_lang['EVE_Searchbox']); ?>" data-next="<?= h($pia_lang['EVE_Table_nav_next']); ?>" data-previous="<?= h($pia_lang['EVE_Table_nav_prev']); ?>" data-info="<?= h($pia_lang['EVE_Table_info']); ?>">
@@ -208,7 +201,7 @@ pialert_v4_shell_start($displayTitle, 'services', $serviceStyles, mobileBackRout
               <label for="txtSSLStatus"><?= h($pia_lang['V4_SSL_Status']); ?></label><input class="form-control" id="txtSSLStatus" readonly value="<?= h($servicedetails['mon_ssl_fc'] ?? ''); ?>">
               <label for="txtLastIP"><?= h($pia_lang['WEBS_label_TargetIP']); ?></label><input class="form-control" id="txtLastIP" readonly value="<?= h($servicedetails['mon_TargetIP'] ?? ''); ?>">
               <label for="txtLastScan"><?= h($pia_lang['WEBS_label_ScanTime']); ?></label><input class="form-control" id="txtLastScan" readonly value="<?= h($servicedetails['mon_LastScan'] ?? ''); ?>">
-              <label for="txtLastLatency"><?= h($pia_lang['WEBS_label_Response_Time']); ?></label><input class="form-control" id="txtLastLatency" readonly value="<?= h($servicedetails['mon_LastLatency'] ?? ''); ?>">
+              <label for="txtLastLatency"><?= h($pia_lang['WEBS_label_Response_Time']); ?></label><input class="form-control" id="txtLastLatency" readonly value="<?= h(pialert_format_service_latency($servicedetails['mon_LastLatency'] ?? null)); ?>">
             </div>
             <div class="service-alert-switches mt-3">
               <div class="form-check form-switch"><input class="form-check-input" id="chkAlertEvents" type="checkbox" <?= ($servicedetails['mon_AlertEvents'] ?? 0) == 1 ? 'checked' : ''; ?>><label class="form-check-label" for="chkAlertEvents"><?= h($pia_lang['WEBS_label_AlertEvents']); ?></label></div>
@@ -239,7 +232,11 @@ pialert_v4_shell_start($displayTitle, 'services', $serviceStyles, mobileBackRout
         </section></div>
         <?php endif; ?>
         </div>
-        <div class="d-flex flex-wrap justify-content-end gap-2 mt-4"><button class="btn btn-danger" id="btnDelete" type="button"><?= h($pia_lang['Gen_Delete']); ?></button><button class="btn btn-secondary" id="btnRestore" type="button"><?= h($pia_lang['Gen_Cancel']); ?></button><button class="btn btn-primary" id="btnSave" type="button"><?= h($pia_lang['Gen_Save']); ?></button></div>
+        <div class="d-flex flex-wrap justify-content-end gap-2 mt-4">
+          <button class="btn btn-outline-danger" id="btnDelete" type="button"><?= h($pia_lang['Gen_Delete']); ?></button>
+          <button class="btn btn-outline-secondary" id="btnRestore" type="button"><?= h($pia_lang['Gen_Close']); ?></button>
+          <button class="btn btn-primary" id="btnSave" disabled type="button"><?= h($pia_lang['Gen_Save']); ?></button>
+        </div>
       </div>
 
       <div class="tab-pane fade" id="panEvents" role="tabpanel" aria-labelledby="tabEvents"><h2 class="h5 text-primary mb-3" id="service-events-heading"><?= h(service_filter_label($http_filter)); ?></h2><div class="table-responsive">
