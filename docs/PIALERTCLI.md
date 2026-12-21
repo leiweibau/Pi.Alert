@@ -16,6 +16,7 @@ The current commands are:
 | enable_service_mon | <ul><li>Enable Web Service Monitoring.</li><li>If the SCAN_WEBSERVICES parameter does not exist yet, it will be created and set to TRUE.</li></ul> |
 | enable_satellites | <ul><li>Enable Satellites.</li><li>If the SATELLITES_ACTIVE parameter does not exist yet, it will be created and set to TRUE.</li></ul> |
 | reporting_test | <ul><li>Test reporting for all activated services.</li></ul> |
+| reset_otp | As root, remove the enrolled authenticator, revoke sessions and remembered logins, and log the reset. The password and login setting are preserved. |
 | set_apikey | <ul><li>With the API key it is possible to make queries to the database without using the web page. If an API key already exists, it will be replaced.</li></ul> |
 | set_autopassword | <ul><li>Sets a new random password as a hashed value and show it plaintext in the console.</li><li>If the PIALERT_WEB_PROTECTION parameter does not exist yet, it will be created and set to TRUE (login enabled).</li></ul> |
 | set_login | <ul><li>Sets the parameter PIALERT_WEB_PROTECTION in the config file to TRUE</li><li>If the parameter is not present, it will be created. Additionally the default password '123456' is set.</li></ul> |
@@ -24,5 +25,12 @@ The current commands are:
 | unset_login | <ul><li>Sets the parameter PIALERT_WEB_PROTECTION in the config file to FALSE</li><li>If the parameter is not present, it will be created. Additionally the default password '123456' is set.</li></ul> |
 | unset_sudoers | <ul><li>Delete sudoer file for www-data and Pi.Alert user.</li></ul> |
 | update_db | <ul><li>The script tries to make the database compatible for this fork.</li></ul> |
+
+### TOTP recovery
+
+Run `sudo /opt/pialert/back/pialert-cli reset_otp` on the Pi.Alert host.
+Changing the password or toggling the login with `unset_login` and
+`set_login` keeps the authenticator enrolled.
+See the [TOTP guide](OTP.md#recover-access) for recovery and re-enrollment.
 
 [Back](https://github.com/leiweibau/Pi.Alert#back)
