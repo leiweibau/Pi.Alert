@@ -3,15 +3,13 @@
 Open **Devices** and click the yellow pencil in the table header. If you opened
 a saved filter from the sidebar, return to **Devices** to see the pencil.
 
-![The yellow pencil in the All Devices header opens the bulk editor.](images/bulk-editor-open.png)
+![Open bulkeditor][open_bulkeditor]
 
 ### Reading the device cards
 
 Each card represents one MAC entry from the current scan source. Pi.Alert lists
 the entries alphabetically by device name, even when the main device list groups
 several MAC addresses under one device.
-
-![Six device cards. Gateway and Printer are selected. Phone is new, Backup NAS is archived, and Sensor is hidden from Presence.](images/bulk-editor-cards.png)
 
 | Where to look | What you see | What it means |
 | --- | --- | --- |
@@ -27,15 +25,18 @@ several MAC addresses under one device.
 | Device name | Dotted underline and no calendar icon | The device is hidden from the **Presence** page. |
 | Bottom right | MQTT icon | **MQTT Device** is enabled for this entry. |
 
-For example, **Gateway** was online at the last scan. Its name has a gradient
-because both alerts are enabled. The two icons show that MQTT and Presence are
-enabled. **Printer** was offline and has only **Alert Down** enabled.
+![Show on Presence Page][show_PresencePage]
+
+For example, a green left edge and a red device name mean the device was
+online at the last scan and only **Alert Down** is enabled.
 
 ### Selecting devices
 
 Click a device name or its checkbox to select or deselect it. Search by name,
 toggle online or offline entries, or choose **New Devices** to show only the
 yellow cards.
+
+![Filter Buttons][Filter_Buttons]
 
 - **Select visible** affects only the cards currently shown.
 - **Select all** includes hidden cards.
@@ -48,14 +49,22 @@ In **Edit fields**, check the box next to each field you want to change.
 Enter a value or set the switch on the right. Unchecking the box clears the
 input and leaves the stored value unchanged.
 
-![The Alert Down checkbox is checked and its switch is off. All other fields are unchecked.](images/bulk-editor-options.png)
+![Bulkeditor enable field][Enable_field]
 
-In this example, **Save** turns off **Alert Down** for Gateway and Printer.
-**Alert All Events** stays enabled for Gateway and disabled for Printer.
-After saving, Gateway's name turns blue and Printer's name returns to the
-default text color.
+To turn off **Alert Down** for the selected devices, check the box on its
+left and leave the switch on its right off. Leave **Alert All Events**
+unchecked to preserve each device's existing setting.
+
+![Bulkeditor enable field B][Enable_field_b]
 
 **Save** applies the changes immediately. **DELETE DEVICES** asks for
 confirmation before removing the selected entries from the database.
 
 [Back to documentation](../README.md#documentation)
+
+[open_bulkeditor]:    https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/bulkeditor_open.png           "Open bulkeditor"
+[bulkeditor_list]:    https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/bulkeditor_list.png           "Bulkeditor list"
+[Enable_field]:       https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/bulkeditor_enable_field.png   "Bulkeditor enable field"
+[Enable_field_b]:     https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/bulkeditor_enable_field_b.png "Bulkeditor enable field B"
+[show_PresencePage]:  https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/bulkeditor_001.png            "Show on Presence Page"
+[Filter_Buttons]:  https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/bulkeditor_002.png               "Filter Buttons"
