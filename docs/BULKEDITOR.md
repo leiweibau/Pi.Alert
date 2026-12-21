@@ -20,7 +20,7 @@ To be able to edit a value, the input field must be activated via the respective
 
 If, on the other hand, you want to disable notifications for the selected hosts, you need to check the left checkbox of the notifications you want disabled, and leave the right checkbox empty.
 
-<img width="395" height="418" alt="image" src="https://github.com/user-attachments/assets/bdd1f062-b0dc-4805-a694-9330c6b647da" />
+![Bulkeditor enable field B][Enable_field_b]
 
 With the Save button, the changes are saved in the database without further questions. A summary of the changed devices with the changed values is displayed. With the "DELETE DEVICES" button all selected devices are deleted from the database.
 
@@ -33,5 +33,6 @@ To simplify selection when there are a large number of hosts, various filter but
 [open_bulkeditor]:    https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/bulkeditor_open.png           "Open bulkeditor"
 [bulkeditor_list]:    https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/bulkeditor_list.png           "Bulkeditor list"
 [Enable_field]:       https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/bulkeditor_enable_field.png   "Bulkeditor enable field"
+[Enable_field_b]:     https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/bulkeditor_enable_field_b.png "Bulkeditor enable field B"
 [show_PresencePage]:  https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/bulkeditor_001.png            "Show on Presence Page"
 [Filter_Buttons]:  https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/bulkeditor_002.png               "Filter Buttons"
