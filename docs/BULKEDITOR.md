@@ -11,6 +11,8 @@ Each card represents one MAC entry from the current scan source. Pi.Alert lists
 the entries alphabetically by device name, even when the main device list groups
 several MAC addresses under one device.
 
+![Show on Presence Page][show_PresencePage]
+
 | Where to look | What you see | What it means |
 | --- | --- | --- |
 | Checkbox | Check mark | The entry is selected for editing or deletion. |
@@ -24,8 +26,6 @@ several MAC addresses under one device.
 | Bottom right | Calendar icon | **Show on "Presence"** is enabled. |
 | Device name | Dotted underline and no calendar icon | The device is hidden from the **Presence** page. |
 | Bottom right | MQTT icon | **MQTT Device** is enabled for this entry. |
-
-![Show on Presence Page][show_PresencePage]
 
 For example, a green left edge and a red device name mean the device was
 online at the last scan and only **Alert Down** is enabled.
