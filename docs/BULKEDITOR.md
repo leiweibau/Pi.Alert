@@ -6,8 +6,6 @@ To access the bulk editor, you need to navigate to the devices.php page and clic
 
 A new page will now open showing all detected hosts in alphabetical order with a checkbox. The respective checkbox can be set via the host name as well as via the checkbox itself. Only selected hosts will apply the changes made.
 
-![Bulkeditor list][bulkeditor_list]
-
 The background color of the checkbox informs whether it is an archived or new device (gray or yellow). The color of the frame indicates the online or offline (green or gray) status. Whether notifications are made on all event, on down or on both is indicated by the font color (blue, red, gradient).
 
 ![Show on Presence Page][show_PresencePage]
