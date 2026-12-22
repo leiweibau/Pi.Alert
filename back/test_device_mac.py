@@ -19,6 +19,76 @@ SAT = 'sat_01-a'
 WAN = 'Internet - ' + SAT
 
 
+def interface(name='eth0', ip='192.0.2.1', mac=MAC, **fields):
+    row = {'ifname': name, 'address': mac, 'flags': ['UP', 'LOWER_UP'],
+           'link_type': 'ether', 'operstate': 'UP',
+           'addr_info': [{'family': 'inet', 'scope': 'global', 'local': ip}]}
+    row.update(fields)
+    return row
+
+
+class LocalInterfaceTests(unittest.TestCase):
+    def fallback(self, interfaces, subnets='--localnet'):
+        logs = []
+        output = subprocess.CompletedProcess([], 0, json.dumps(interfaces), stderr=BAD.encode())
+        with patch('device_mac.subprocess.run', side_effect=[
+                subprocess.CalledProcessError(2, 'ip', stderr=BAD.encode()), output]) as run:
+            result = local_interface(logs.append, subnets)
+        self.assertEqual([call.args[0] for call in run.call_args_list], [
+            ['ip', '-j', '-4', 'route', 'get', '1'], ['ip', '-j', 'address', 'show']])
+        self.assertNotIn(BAD, '\n'.join(logs))
+        if result is None:
+            self.assertTrue(logs)
+        return result
+
+    def test_primary_route_still_takes_precedence(self):
+        responses = [subprocess.CompletedProcess([], 0, json.dumps([row])) for row in [
+            {'dev': 'eth0', 'prefsrc': '192.0.2.1'}, {'address': MAC.upper()}]]
+        with patch('device_mac.subprocess.run', side_effect=responses):
+            self.assertEqual(local_interface(self.fail, '--localnet --interface=eth1'), (MAC, '192.0.2.1'))
+
+    def test_route_missing_and_explicit_selection(self):
+        lan = interface(mac=MAC.upper())
+        rows = [lan, interface('eth1', '198.51.100.2', '02:00:00:00:00:02')]
+        self.assertIsNone(self.fallback(rows))
+        self.assertEqual(self.fallback(rows, '--localnet --interface=eth0'), (MAC, '192.0.2.1'))
+        self.assertIsNone(self.fallback(rows, ['198.51.100.0/24 --interface=eth0']))
+        self.assertEqual(self.fallback(rows, ['192.0.2.0/24 --vlan=20']), (MAC, '192.0.2.1'))
+        self.assertIsNone(self.fallback(rows, ['192.0.2.0/24 --interface=eth0',
+                                               '198.51.100.0/24 --interface=eth1']))
+
+    def test_vlan_and_alias_addresses(self):
+        tagged = interface('eth0.20', '198.51.100.2')
+        self.assertEqual(self.fallback([interface(), tagged], ['198.51.100.0/24 --interface=eth0 --vlan=20']),
+                         (MAC, '198.51.100.2'))
+        lan = interface()
+        lan['addr_info'].append({'family': 'inet', 'label': 'eth0:1', 'local': '192.0.2.5'})
+        self.assertIsNone(self.fallback([lan]))
+        self.assertEqual(self.fallback([lan], '--localnet --interface=eth0:1'), (MAC, '192.0.2.5'))
+
+    def test_unusable_interfaces_never_identify_host(self):
+        unusable = [
+            interface('lo'), interface('docker0'), interface('vethabc'), interface('br-012345abcdef'),
+            interface(flags=['UP', 'NO-CARRIER']), interface(flags=[]), interface(operstate='DOWN'),
+            interface(link_type='none'), interface(mac=BAD), interface(mac='00:00:00:00:00:00'),
+            interface(mac='ff:ff:ff:ff:ff:ff'), interface(ip='invalid'), interface(ip='127.0.0.1'),
+            interface(ip='0.0.0.0'), interface(ip='224.0.0.1'), interface(ip='169.254.1.1'),
+            interface(addr_info=[{'family': 'inet6', 'local': '2001:db8::1'}]),
+        ]
+        self.assertIsNone(self.fallback(unusable))
+        self.assertEqual(self.fallback(unusable + [interface()]), (MAC, '192.0.2.1'))
+        self.assertIsNone(self.fallback({'error': BAD}))
+
+    def test_address_query_failure_is_nonfatal(self):
+        for error in [subprocess.TimeoutExpired('ip', 5), OSError(BAD),
+                      subprocess.CompletedProcess([], 0, BAD.encode())]:
+            logs = []
+            with patch('device_mac.subprocess.run', side_effect=[OSError(), error]):
+                self.assertIsNone(local_interface(logs.append, '--localnet'))
+            self.assertTrue(logs)
+            self.assertNotIn(BAD, '\n'.join(logs))
+
+
 class DeviceMacTests(unittest.TestCase):
     def test_whole_field(self):
         for value in (MAC, MAC.upper(), MAC.replace(':', '-'), 'aabb.ccdd.eeff', 'Internet', WAN):
@@ -70,7 +140,8 @@ class DeviceMacTests(unittest.TestCase):
             logs = []
             env = dict(globals(), DB_PATH=':memory:', PIALERT_PATH=work, sql_connection=None,
                        cycle='1', print_log=logs.append, PRINT_LOG=False, OPNSENSE_ACTIVE=False,
-                       OFFLINE_MODE=True, local_interface=lambda log: None, startTime=datetime.datetime.now())
+                       OFFLINE_MODE=True, SCAN_SUBNETS='--localnet --interface=eth0',
+                       startTime=datetime.datetime.now())
             exec(compile(module, str(path), 'exec'), env)
             adapters = patch.dict(sqlite3.adapters)
             adapters.start()
@@ -104,13 +175,20 @@ class DeviceMacTests(unittest.TestCase):
             db.execute("INSERT INTO PiHole_Network VALUES ('Internet','-','','x',9999999999),"
                        "('02:00:00:00:00:04','192.0.2.4','','x',0)")
             db.execute("INSERT INTO Fritzbox_Network VALUES ('-', '', ''), ('02:00:00:00:00:05','192.0.2.5','')")
-            env['save_scanned_devices']([{'mac': BAD}], 3)
+            host = '02:00:00:00:00:06'
+            interfaces = [interface(mac=host), interface('eth1', '198.51.100.1', '02:00:00:00:00:07')]
+            with patch('device_mac.subprocess.run', side_effect=[
+                    subprocess.CalledProcessError(2, 'ip', stderr=BAD.encode()),
+                    subprocess.CompletedProcess([], 0, json.dumps(interfaces))]):
+                env['save_scanned_devices']([{'mac': BAD}], 3)
             self.assertEqual({r[0] for r in db.execute('SELECT cur_MAC FROM CurrentScan')},
-                             {MAC, WAN, 'Internet', '02:00:00:00:00:05'})
+                             {host, MAC, WAN, 'Internet', '02:00:00:00:00:05'})
+            self.assertEqual(db.execute('SELECT cur_IP, cur_ScanMethod FROM CurrentScan WHERE cur_MAC=?',
+                                        (host,)).fetchone()[:], ('192.0.2.1', 'local_MAC'))
             db.execute("INSERT INTO CurrentScan(cur_MAC,cur_ScanCycle) VALUES (?,1)", (BAD,))
             env['insert_events']()
             env['create_new_devices']()
-            expected = {MAC, WAN, 'Internet', '02:00:00:00:00:03', '02:00:00:00:00:04', '02:00:00:00:00:05'}
+            expected = {host, MAC, WAN, 'Internet', '02:00:00:00:00:03', '02:00:00:00:00:04', '02:00:00:00:00:05'}
             for query in ('SELECT dev_MAC FROM Devices', 'SELECT eve_MAC FROM Events'):
                 self.assertCountEqual([row[0] for row in db.execute(query)], expected)
             # A matching pair of stale bad rows must not generate a connection event.

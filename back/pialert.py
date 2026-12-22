@@ -800,16 +800,20 @@ def get_previous_internet_IP():
 
 #-------------------------------------------------------------------------------
 def save_new_internet_IP(pNewIP):
-    # Log new IP into logfile
-    append_line_to_file (LOG_PATH + '/IP_changes.log',
-        str(startTime) +'\t'+ pNewIP +'\n')
-    # Save event
+    # A mode switch only changes the display value. Recheck the stored IP
+    # here in case a regular scan has already recorded the same change.
     sql.execute ("""INSERT INTO Events (eve_MAC, eve_IP, eve_DateTime,
                         eve_EventType, eve_AdditionalInfo,
                         eve_PendingAlertEmail)
-                    VALUES ('Internet', ?, ?, 'Internet IP Changed',
-                        'Previous Internet IP: '|| ?, 1) """,
-                    (pNewIP, startTime, get_previous_internet_IP() ) )
+                    SELECT dev_MAC, :ip, :now, 'Internet IP Changed',
+                           'Previous Internet IP: ' || dev_LastIP, dev_AlertEvents
+                    FROM Devices
+                    WHERE dev_MAC = 'Internet' AND dev_LastIP <> :ip
+                      AND 'Offline Mode' NOT IN (dev_LastIP, :ip)""",
+                 {'ip': pNewIP, 'now': startTime})
+    if sql.rowcount:
+        append_line_to_file(LOG_PATH + '/IP_changes.log',
+                            str(startTime) + '\t' + pNewIP + '\n')
     # Save new IP
     sql.execute ("""UPDATE Devices SET dev_LastIP = ?
                     WHERE dev_MAC = 'Internet' """,
@@ -1035,8 +1039,21 @@ def query_MAC_vendor(pMAC):
         vendor = vendor_line[vendor_start_index:].strip()
         return vendor
 
-    except subprocess.CalledProcessError:
+    except (OSError, UnicodeDecodeError, subprocess.CalledProcessError):
         return -1
+
+def lookup_import_vendor(mac):
+    """Look up a validated router MAC without downloading a missing cache offline."""
+    if OFFLINE_MODE:
+        # query_MAC_vendor expects colon-separated octets.
+        compact = mac.replace(':', '').replace('-', '').replace('.', '')
+        vendor = query_MAC_vendor(':'.join(compact[i:i + 2] for i in range(0, len(compact), 2)))
+        return vendor if isinstance(vendor, str) and vendor else '(unknown)'
+
+    try:
+        return MacLookup().lookup(mac)
+    except Exception:
+        return '(unknown)'
 
 #===============================================================================
 # SCAN NETWORK
@@ -1572,10 +1589,7 @@ def read_fritzbox_active_hosts():
                     continue
                 mac = host['mac'].lower()
                 hostname = host['name']
-                try:
-                    vendor = MacLookup().lookup(host['mac'])
-                except:
-                    vendor = "(unknown)"
+                vendor = lookup_import_vendor(host['mac'])
 
                 sql.execute ("INSERT INTO Fritzbox_Network (FB_MAC, FB_IP, FB_Name, FB_Vendor) "+
                              "VALUES (?, ?, ?, ?) ", (mac, ip, hostname, vendor) )
@@ -1610,10 +1624,7 @@ def read_mikrotik_leases():
                 mac = row['active-mac-address'].lower()
                 ip = row['active-address']
                 hostname = row.get('host-name','')
-                try:
-                    vendor = MacLookup().lookup(mac)
-                except:
-                    vendor = "(unknown)"
+                vendor = lookup_import_vendor(mac)
 
                 sql.execute ("INSERT INTO Mikrotik_Network (MT_MAC, MT_IP, MT_Name, MT_Vendor) "+
                              "VALUES (?, ?, ?, ?) ", (mac, ip, hostname, vendor) )
@@ -1654,12 +1665,7 @@ def read_unifi_clients():
             mac = row['mac'].lower()
             ip = row.get('ip','no IP')
             hostname = row.get('name') or row.get('hostname') or '(unknown)'
-            vendor = row.get('oui',None)
-            if not vendor:
-                try:
-                    vendor = MacLookup().lookup(mac)
-                except:
-                    vendor = "(unknown)"
+            vendor = row.get('oui') or lookup_import_vendor(mac)
 
             sql.execute ("INSERT INTO Unifi_Network (UF_MAC, UF_IP, UF_Name, UF_Vendor) "+
                          "VALUES (?, ?, ?, ?) ", (mac, ip, hostname, vendor) )
@@ -2941,21 +2947,12 @@ def save_scanned_devices(p_arpscan_devices, p_cycle_interval):
                           WHERE cur_MAC = Sat_MAC )""",
         (cycle) )
 
-    # Scan Validation
-    update_scan_validation()
-
-    if not OFFLINE_MODE :
-        # Check Internet connectivity
-        internet_IP = get_internet_IP()
-    else :
-        internet_IP = "Offline Mode"
-        # TESTING - Force IP
-        # internet_IP = ""
+    internet_IP = "Offline Mode" if OFFLINE_MODE else get_internet_IP()
     if internet_IP != "" :
         sql.execute ("""INSERT INTO CurrentScan (cur_ScanCycle, cur_MAC, cur_IP, cur_Vendor, cur_ScanMethod)
                         VALUES (?, 'Internet', ?, Null, 'queryDNS') """, (cycle, internet_IP) )
 
-    local = local_interface(print_log)
+    local = local_interface(print_log, SCAN_SUBNETS)
     if local:
         local_mac, local_ip = local
         print_log(f"        ...Local interface {local_mac} {local_ip}")
@@ -2963,6 +2960,10 @@ def save_scanned_devices(p_arpscan_devices, p_cycle_interval):
                        VALUES (?, ?, ?, 'local_MAC')
                        ON CONFLICT(cur_ScanCycle, cur_MAC) DO UPDATE SET cur_IP = excluded.cur_IP""",
                     (cycle, local_mac, local_ip))
+
+    # Only missing devices need a validation placeholder. Include both
+    # the WAN result and this host before deciding which devices are missing.
+    update_scan_validation()
 
 #-------------------------------------------------------------------------------
 # def insert_ext_sources(sql, cycle, network_table, mac_column, ip_column, vendor_column, scan_method):
@@ -3404,7 +3405,8 @@ def print_scan_stats():
     sql.execute ("""SELECT COUNT(*) FROM Devices, CurrentScan
                     WHERE dev_MAC = cur_MAC AND dev_ScanCycle = cur_ScanCycle
                       AND dev_ScanCycle = ?
-                      AND dev_LastIP <> cur_IP """,
+                      AND dev_LastIP <> cur_IP
+                      AND (cur_MAC <> 'Internet' OR 'Offline Mode' NOT IN (dev_LastIP, cur_IP)) """,
                     (cycle,))
     print('        IP Changes.........: ' + str ( sql.fetchone()[0]) )
     # Inter-Satellite Movments
@@ -3592,19 +3594,7 @@ def insert_events():
 
     # Check IP Changed
     print_log ('Events 4 - IP Changes')
-    # sql.execute ("""INSERT INTO Events (eve_MAC, eve_IP, eve_DateTime,
-    #                     eve_EventType, eve_AdditionalInfo,
-    #                     eve_PendingAlertEmail)
-    #                 SELECT cur_MAC, cur_IP, ?, 'IP Changed',
-    #                     'Previous IP: '|| dev_LastIP, dev_AlertEvents
-    #                 FROM Devices, CurrentScan
-    #                 WHERE dev_MAC = cur_MAC AND dev_ScanCycle = cur_ScanCycle
-    #                   AND dev_ScanCycle = ?
-    #                   AND dev_LastIP <> cur_IP """,
-    #                 (startTime, cycle) )
-
-    # WHEN cur_MAC = 'Internet'
-
+    # Exclude local mode transitions, preserving satellite IP events.
     sql.execute ("""
         INSERT INTO Events (
             eve_MAC, eve_IP, eve_DateTime,
@@ -3632,6 +3622,7 @@ def insert_events():
           AND dev_ScanCycle = cur_ScanCycle
           AND dev_ScanCycle = ?
           AND dev_LastIP <> cur_IP
+          AND (cur_MAC <> 'Internet' OR 'Offline Mode' NOT IN (dev_LastIP, cur_IP))
     """,
     (startTime, cycle))
 
