@@ -71,6 +71,7 @@ pialert_v4_shell_start($title, 'presence', array(
 <?php pialert_v4_shell_end(array(
     'lib/fullcalendar-scheduler-6.1.21/index.global.min.js',
     'lib/fullcalendar-6.1.21/locales-all.global.min.js',
+    'js/calendar-locales.js',
     'lib/chart.js-4.5.1/chart.umd.js',
     'js/presence.js',
 )); ?>

@@ -214,7 +214,7 @@ broker merely to remove speculative legacy topics.
 | REPORT_TELEGRAM_WEBMON | Enables/disables notifications about changes in monitored web services via Telegram.        |
 | TELEGRAM_BOT_TOKEN     | Secret bot token issued by BotFather. It is sent directly to the Telegram Bot API.           |
 | TELEGRAM_CHAT_IDS      | List of destination chat IDs. Negative group IDs and `@channelusername` values are supported.|
-| TELEGRAM_BOT_TOKEN_URL | Deprecated compatibility input containing the former Shoutrrr URL. Used only when both new settings are empty; Shoutrrr is not started. |
+| TELEGRAM_BOT_TOKEN_URL | Legacy Shoutrrr URL. Pi.Alert reads it directly when both `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_IDS` are empty. |
 
 
 #### :eight_spoked_asterisk: Discord

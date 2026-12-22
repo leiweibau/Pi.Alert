@@ -105,6 +105,21 @@ class TelegramNotificationTests(unittest.TestCase):
         self.assertTrue(options['disable_preview'])
         self.assertFalse(options['disable_notification'])
 
+    def test_legacy_url_delivers_through_bot_api(self):
+        client = FakeHttpClient()
+        legacy = ('telegram://{}@telegram?chats=-100123%2C12345'
+                  '&preview=No&notification=No').format(TOKEN)
+        count = send_telegram_message(
+            '', [], 'test', legacy_url=legacy, http_client=client)
+
+        self.assertEqual(count, 2)
+        self.assertEqual([kwargs['data']['chat_id'] for _, kwargs in client.calls],
+                         ['-100123', '12345'])
+        for url, kwargs in client.calls:
+            self.assertEqual(url, 'https://api.telegram.org/bot{}/sendMessage'.format(TOKEN))
+            self.assertEqual(kwargs['data']['link_preview_options'], '{"is_disabled":true}')
+            self.assertEqual(kwargs['data']['disable_notification'], 'true')
+
     def test_legacy_delivery_flags_are_preserved(self):
         legacy = ('telegram://{}@telegram?chats=12345&preview=Yes'
                   '&notification=No').format(TOKEN)

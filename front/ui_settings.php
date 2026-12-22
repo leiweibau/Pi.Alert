@@ -164,7 +164,12 @@ pialert_v4_shell_start(
       </div></section></div>
       <div class="col-12 col-xl-6"><section class="card"><div class="card-header"><h2 class="card-title"><?= h($uiText('language')); ?></h2></div><div class="card-body">
         <label class="visually-hidden" for="ui-language"><?= h($uiText('language')); ?></label><select class="form-select" id="ui-language" name="language">
-          <?php foreach (pialert_v4_ui_language_options() as $language): ?><option value="<?= h($language); ?>"<?= $settings['appearance']['language'] === $language ? ' selected' : ''; ?>><?= h(str_replace('_', '-', $language)); ?></option><?php endforeach; ?>
+          <?php foreach (pialert_v4_ui_language_options() as $language):
+              $code = str_replace('_', '-', $language);
+              $name = $pia_lang['V4_Language_' . $language] ?? '';
+          ?>
+            <option value="<?= h($language); ?>"<?= $settings['appearance']['language'] === $language ? ' selected' : ''; ?>><?= h($name === '' ? $code : $name . ' (' . $code . ')'); ?></option>
+          <?php endforeach; ?>
         </select>
       </div></section>
       <section class="card mt-3"><div class="card-header"><h2 class="card-title"><?= h($uiText('colors_themes')); ?></h2></div><div class="card-body">

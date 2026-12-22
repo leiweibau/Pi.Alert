@@ -270,6 +270,7 @@ $serviceScripts = array(
     'lib/datatables/datatables.net-bs5-3.1.2/js/dataTables.bootstrap5.min.js',
     'lib/fullcalendar-scheduler-6.1.21/index.global.min.js',
     'lib/fullcalendar-6.1.21/locales-all.global.min.js',
+    'js/calendar-locales.js',
     'js/service-details.js',
 );
 if ($geoDatabaseInstalled) {

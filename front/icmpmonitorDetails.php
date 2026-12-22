@@ -208,4 +208,4 @@ pialert_v4_shell_start($title, 'icmp', array('lib/datatables/datatables.net-bs5-
     </div>
   </div></div></section>
 </section>
-<?php pialert_v4_shell_end(array('lib/datatables/datatables.net-3.1.2/dataTables.min.js','lib/datatables/datatables.net-bs5-3.1.2/js/dataTables.bootstrap5.min.js','lib/fullcalendar-scheduler-6.1.21/index.global.min.js','lib/fullcalendar-6.1.21/locales-all.global.min.js','lib/coloris-0.25.0/coloris.min.js','js/nmap-results.js','js/entity-actions-renderer.js','js/entity-actions-editor.js','js/icmp-details.js')); ?>
+<?php pialert_v4_shell_end(array('lib/datatables/datatables.net-3.1.2/dataTables.min.js','lib/datatables/datatables.net-bs5-3.1.2/js/dataTables.bootstrap5.min.js','lib/fullcalendar-scheduler-6.1.21/index.global.min.js','lib/fullcalendar-6.1.21/locales-all.global.min.js','js/calendar-locales.js','lib/coloris-0.25.0/coloris.min.js','js/nmap-results.js','js/entity-actions-renderer.js','js/entity-actions-editor.js','js/icmp-details.js')); ?>

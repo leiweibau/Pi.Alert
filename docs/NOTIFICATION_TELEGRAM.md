@@ -1,10 +1,7 @@
 # Telegram notifications
 
 Pi.Alert sends Telegram notifications directly through the
-[Telegram Bot API](https://core.telegram.org/bots/api#sendmessage). The bundled
-Shoutrrr binaries are retained as an optional setup helper for discovering the
-chat IDs that can receive messages. Pi.Alert does not use Shoutrrr to send
-notifications.
+[Telegram Bot API](https://core.telegram.org/bots/api#sendmessage).
 
 ## Configuration
 
@@ -37,8 +34,6 @@ keep the issued bot token private. Then send a message such as `/start` to the
 bot. For a group, add the bot to the group and send a command addressed to it.
 
 ## Discover a chat ID in the browser
-
-The chat ID can be obtained directly from Telegram without Shoutrrr:
 
 1. Send a new message such as `/start` to the bot. For a group, send a bot
    command in that group. For a channel, add the bot with the required access
@@ -87,8 +82,7 @@ The chat ID can be obtained directly from Telegram without Shoutrrr:
 The browser address contains the complete bot token and can remain in browser
 history, synchronization data, proxy logs, or screenshots. Use a private
 window, close it afterwards, and clear the relevant history entry. Do not use
-this method on an untrusted or shared computer. The command-line method that
-prompts for the token without placing it in browser history is safer.
+this method on an untrusted or shared computer.
 
 If `result` is empty, send another message and reload the address. In groups
 with bot privacy enabled, use a bot command rather than an ordinary message.
@@ -100,33 +94,19 @@ For a public channel, Pi.Alert also accepts its username directly, for example
 `TELEGRAM_CHAT_IDS = ['@example_channel']`. A separate Telegram user ID setting
 is not needed for a private bot conversation.
 
-## Optional discovery with Shoutrrr
-
-The bundled Shoutrrr generator remains available as an alternative interactive
-helper:
-
-1. Select `back/shoutrrr/arm64`, `back/shoutrrr/armhf`, or
-   `back/shoutrrr/x86` for the installed architecture.
-2. Run `./shoutrrr generate telegram` manually.
-3. Enter the BotFather token and select the desired chats.
-4. Copy the token and the comma-separated `chats` values from the generated URL
-   into `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_IDS`.
-
-Pi.Alert does not start the Shoutrrr binary to deliver notifications.
-
 ## Compatibility with existing installations
 
-The former setting remains temporarily supported:
+Pi.Alert no longer ships Shoutrrr. Existing installations can keep using
+their Shoutrrr URL after an update without installing any additional tools.
 
 ```python
 TELEGRAM_BOT_TOKEN_URL = 'telegram://<TOKEN>@telegram?chats=<CHAT_IDS>&preview=No'
 ```
 
-When both new settings are empty, Pi.Alert parses a valid legacy URL as data
-and sends the message directly through the Telegram Bot API. It does not start
-the Shoutrrr binary. Complete direct settings take precedence over the legacy
-URL. A partial direct configuration is rejected instead of silently falling
-back.
+When both `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_IDS` are empty, Pi.Alert
+reads the token and destinations from the legacy URL and sends messages
+directly through the Telegram Bot API. Complete direct settings take
+precedence over the legacy URL. A partial direct configuration is rejected.
 
 Migrate the token and chat IDs to the new settings when convenient. The legacy
 URL contains the bot token and must be protected like any other secret.
@@ -137,7 +117,7 @@ URL contains the bot token and must be protected like any other secret.
 - Messages longer than Telegram's 4096-character limit are split into ordered
   parts.
 - Link previews remain disabled by default. Valid legacy `preview` and
-  `notification` flags are preserved during the compatibility period.
+  `notification` flags are preserved.
 - Redirects are disabled and TLS certificate verification remains enabled.
 - Errors do not include the bot token or token-bearing API URL.
 - Each configured chat receives its own API request.

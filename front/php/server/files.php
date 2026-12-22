@@ -1011,27 +1011,11 @@ function setTheme() {
 function setLanguage() {
 	global $pia_lang;
 
-	$pia_installed_langs = array('en_us',
-		'de_de',
-		'es_es',
-		'fr_fr',
-		'it_it',
-		'pl_pl',
-		'cz_cs',
-		'dk_da',
-		'nl_nl',
-	    'fi_fi',
-	    'lt_lt',
-	    'no_no',
-	    'ru_ru',
-	    'se_sv',
-	    'ua_uk');
-
 	if (isset($GLOBALS["pialert_request"]['LangSelection'])) {
+		if (!defined('PIALERT_V4_FRONT_ROOT')) define('PIALERT_V4_FRONT_ROOT', dirname(__DIR__, 2));
+		require_once __DIR__ . '/../ui-settings.php';
 		$pia_lang_selector = $GLOBALS["pialert_request"]['LangSelection'];
-		if (is_string($pia_lang_selector) && in_array($pia_lang_selector, $pia_installed_langs, true)) {
-			if (!defined('PIALERT_V4_FRONT_ROOT')) define('PIALERT_V4_FRONT_ROOT', dirname(__DIR__, 2));
-			require_once __DIR__ . '/../ui-settings.php';
+		if (is_string($pia_lang_selector) && in_array($pia_lang_selector, pialert_v4_ui_language_options(), true)) {
 			try {
 				pialert_v4_ui_update('appearance.language', $pia_lang_selector);
 				echo $pia_lang['BE_Dev_Language_set'] . ': ' . htmlspecialchars($pia_lang_selector, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');

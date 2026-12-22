@@ -111,7 +111,7 @@ $errorKey = !$otpPending ? 'Login_Failed' : (($_GET['login'] ?? '') === 'locked'
 $assetVersion = rawurlencode(pialert_v4_asset_version() . '-login-remember-switch');
 ?>
 <!doctype html>
-<html lang="<?= h(str_replace('_', '-', pathinfo(pialert_v4_language_file(), PATHINFO_FILENAME))); ?>" data-bs-theme="<?= $darkMode ? 'dark' : 'light'; ?>" data-lte-color-mode="off">
+<html lang="<?= h(pialert_language_tag(pathinfo(pialert_v4_language_file(), PATHINFO_FILENAME))); ?>" data-bs-theme="<?= $darkMode ? 'dark' : 'light'; ?>" data-lte-color-mode="off">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">

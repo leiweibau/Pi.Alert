@@ -8,9 +8,9 @@
       </div>
       <div class="modal-body">
         <p><?= h($pia_lang['OTP_Setup']); ?></p>
-        <canvas class="mx-auto d-block mw-100 h-auto" id="otp-qr" width="0" height="0" aria-label="TOTP QR"></canvas>
+        <canvas class="mx-auto d-block mw-100 h-auto" id="otp-qr" width="0" height="0" aria-label="<?= h($pia_lang['OTP_QR']); ?>"></canvas>
         <div class="input-group my-3">
-          <input class="form-control font-monospace" id="otp-key" aria-label="TOTP Base32" readonly>
+          <input class="form-control font-monospace" id="otp-key" aria-label="<?= h($pia_lang['OTP_Key']); ?>" readonly>
           <button type="button" class="btn btn-outline-secondary" data-copy-target="otp-key" aria-label="<?= h($pia_lang['OTP_Copy']); ?>"><i class="bi bi-clipboard"></i></button>
         </div>
         <label class="form-label" for="otp-password"><?= h($pia_lang['Login_Psw-box']); ?></label>

@@ -1,5 +1,12 @@
 <?php
 
+/** Pi.Alert uses country_language filenames, except for en_us. */
+function pialert_language_tag(string $code): string {
+    if ($code === 'en_us') return 'en-US';
+    [$country, $language] = explode('_', $code);
+    return $language . '-' . strtoupper($country);
+}
+
 /** Select the UI language without bootstrapping a frontend page or session. */
 function pialert_selected_language(?string $configDir = null): string {
     $configDir ??= dirname(__DIR__, 2) . '/config';

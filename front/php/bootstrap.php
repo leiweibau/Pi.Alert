@@ -11,6 +11,7 @@ require_once PIALERT_V4_FRONT_ROOT . '/php/server/session.php';
 require_once PIALERT_V4_FRONT_ROOT . '/php/server/csrf.php';
 require_once PIALERT_V4_FRONT_ROOT . '/php/server/util.php';
 require_once __DIR__ . '/paths.php';
+require_once __DIR__ . '/language-selection.php';
 require_once __DIR__ . '/ui-settings.php';
 
 function pialert_v4_start_session(): void {
