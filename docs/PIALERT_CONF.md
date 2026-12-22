@@ -57,7 +57,7 @@ a password, replace the masked text, keeping the outer quotes if present.
 | NEW_DEVICE_PRESET_EVENTS | Enables or disables the notification for all events on new devices.                                                                                                                                                                                |
 | NEW_DEVICE_PRESET_DOWN   | Enables or disables the notification for "Down" events on new devices.                                                                                                                                                                             |
 | SYSTEM_TIMEZONE          | If a time zone has already been set in php.ini, this will of course be used. If no time zone is set, i.e. PHP uses "UTC", then the time zone stored in pialert.conf is applied. [PHP Timezones](https://www.php.net/manual/en/timezones.php)       |
-| OFFLINE_MODE             | After the installation and the initial test of all script components, the offline mode can be configured to prevent any communication with the Internet                                                                                            |
+| OFFLINE_MODE             | Set to `True` after installation to run Pi.Alert without Internet access. Configured monitoring targets, integrations, notifications and manual actions remain available. See [Offline mode](OFFLINE_MODE.md) for the tasks Pi.Alert skips. |
 
 
 #### :eight_spoked_asterisk: Other Modules

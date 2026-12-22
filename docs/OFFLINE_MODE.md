@@ -1,18 +1,61 @@
-## Offline Mode
+# Offline mode
 
-The "Offline Mode" is intended to deprive Pi.Alert of access to the Internet after installation and an initial test of all its scripts, 
-without causing runtime errors in the scans. As a consequence, the following things are no longer possible when "Offline Mode" is activated.
+After installation and initial testing, you can run Pi.Alert on a host without
+Internet access. Set the following option in `config/pialert.conf` and save
+the file.
 
-| Command                   | Sub-Component                                             |
-|---------------------------|-----------------------------------------------------------|
-| pialert.py internet_IP    | - Get WAN IP <br> - Auto Speedtest<br> - Auto Updatecheck |
-| pialert.py update_vendors | - completely deactivated                                  |
-| pialert.py 1 (scan)       | - Get WAN IP                                              |
+```python
+OFFLINE_MODE = True
+```
 
-"Offline Mode" is now entered as the "IP" for the "Internet" device.
+The next scheduled runs use this setting. **System information → General →
+Pi.Alert** shows the active mode below the uptime. The cron table marks
+enabled update checks and speed tests as suspended by offline mode. Their
+schedules remain saved.
 
-Other functions are not deactivated, but will not work. Examples of this would be the manual update check, the manual speed test or the download function of the GeoDB database.
+## Automatic tasks
 
-Since this mode is only used in special cases, I don't check its functionality with every release. If you run into any issues, please report them.
+| Task | Behavior in offline mode |
+|---|---|
+| WAN address and Dynamic DNS | Pi.Alert skips the public IP lookup, Dynamic DNS lookup and Dynamic DNS update. |
+| Update check and speed test | Pi.Alert skips both scheduled tasks. |
+| Vendor databases | Automatic updates stop. Router imports use [local vendor data](VENDOR_ASSIGNMENT.md) when a lookup is needed. A missing vendor file can leave the manufacturer unknown. |
+| Local network scans | Scans, device tracking and scan validation continue. |
+| Backups and maintenance | Scheduled database backups, report archiving and local maintenance continue according to their settings. |
 
-[Back](https://github.com/leiweibau/Pi.Alert)
+On the next regular network scan, the local **Internet** device displays
+`Offline Mode` in its IP field. It remains present in the device list. This
+status does not indicate WAN connectivity. Switching to or from the placeholder
+does not generate an IP change event, notification or entry in `IP_changes.log`.
+Satellite Internet entries keep their own reported addresses.
+
+## Networks without a default route
+
+Pi.Alert normally identifies its own host using the local routing table. If
+that lookup fails, it checks active interfaces against `SCAN_SUBNETS`. When
+there is exactly one matching MAC and IPv4 address pair, Pi.Alert includes it
+in the scan. If the choice is ambiguous, Pi.Alert skips automatic identification
+and the host can appear offline unless another scan source detects it.
+
+On a host with multiple interfaces, specify the interface and subnet to scan.
+For example, for a single LAN on `eth0` you could use the following setting.
+
+```python
+SCAN_SUBNETS = ['192.168.10.0/24 --interface=eth0']
+```
+
+## User-configured services
+
+Web service and ICMP monitoring, satellite imports, notifications, MQTT and
+manual tools remain available. Configure destinations that the host can reach,
+such as a local web service, SMTP server or MQTT broker. Pi.Alert still tries
+to reach configured external destinations. Unreachable services can time out
+or trigger alerts. Manual downloads, update checks and speed tests need
+access to their respective servers.
+
+To resume scheduled Internet tasks, set `OFFLINE_MODE = False`. The next
+successful WAN lookup replaces the placeholder. Subsequent public IP changes
+are recorded normally and follow the Internet device's event notification
+setting.
+
+[Configuration reference](PIALERT_CONF.md) · [Back to Pi.Alert](../README.md)
