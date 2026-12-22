@@ -1222,6 +1222,7 @@ $pia_lang['V4_USB_Devices'] = 'USB devices';
 $pia_lang['V4_User_Agent'] = 'User agent';
 $pia_lang['V4_Browser_Resolution'] = 'Browser resolution';
 $pia_lang['V4_Uptime'] = 'Uptime';
+$pia_lang['V4_Offline_Mode'] = 'Offline mode';
 $pia_lang['V4_Operating_System'] = 'Operating system';
 $pia_lang['V4_Kernel_Architecture'] = 'Kernel architecture';
 $pia_lang['V4_CPU_Name'] = 'CPU name';

@@ -1222,6 +1222,7 @@ $pia_lang['V4_USB_Devices'] = 'Dispozitive USB'; // @machine-translated
 $pia_lang['V4_User_Agent'] = 'Agent utilizator'; // @machine-translated
 $pia_lang['V4_Browser_Resolution'] = 'Rezoluția navigatorului'; // @machine-translated
 $pia_lang['V4_Uptime'] = 'Timp de actualizare'; // @machine-translated
+$pia_lang['V4_Offline_Mode'] = 'Mod offline';
 $pia_lang['V4_Operating_System'] = 'Sistem de operare'; // @machine-translated
 $pia_lang['V4_Kernel_Architecture'] = 'Arhitectura Kernel'; // @machine-translated
 $pia_lang['V4_CPU_Name'] = 'CPU Nume'; // @machine-translated

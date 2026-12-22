@@ -1247,6 +1247,7 @@ $pia_lang['V4_USB_Devices'] = 'Dispositivi USB'; // @machine-translated
 $pia_lang['V4_User_Agent'] = 'Agente utente'; // @machine-translated
 $pia_lang['V4_Browser_Resolution'] = 'Risoluzione del browser'; // @machine-translated
 $pia_lang['V4_Uptime'] = 'Tempo'; // @machine-translated
+$pia_lang['V4_Offline_Mode'] = 'Modalità offline';
 $pia_lang['V4_Operating_System'] = 'Sistema operativo'; // @machine-translated
 $pia_lang['V4_Kernel_Architecture'] = 'Architettura del Kernel'; // @machine-translated
 $pia_lang['V4_CPU_Name'] = 'Nome della CPU'; // @machine-translated

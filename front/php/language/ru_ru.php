@@ -1355,6 +1355,7 @@ $pia_lang['V4_USB_Devices'] = 'USB-устройства'; // @machine-translated
 $pia_lang['V4_User_Agent'] = 'Агент пользователя'; // @machine-translated
 $pia_lang['V4_Browser_Resolution'] = 'Разрешение окна браузера'; // @machine-translated
 $pia_lang['V4_Uptime'] = 'Время работы (Uptime)'; // @machine-translated
+$pia_lang['V4_Offline_Mode'] = 'Автономный режим';
 $pia_lang['V4_Operating_System'] = 'Операционная система'; // @machine-translated
 $pia_lang['V4_Kernel_Architecture'] = 'Архитектура ядра'; // @machine-translated
 $pia_lang['V4_CPU_Name'] = 'Имя процессора'; // @machine-translated

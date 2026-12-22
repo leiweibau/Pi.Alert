@@ -1222,6 +1222,7 @@ $pia_lang['V4_USB_Devices'] = 'Apparat USB'; // @machine-translated
 $pia_lang['V4_User_Agent'] = 'Aġent għall-utent'; // @machine-translated
 $pia_lang['V4_Browser_Resolution'] = 'Riżoluzzjoni tal-browser'; // @machine-translated
 $pia_lang['V4_Uptime'] = 'Ħin'; // @machine-translated
+$pia_lang['V4_Offline_Mode'] = 'Modalità offline';
 $pia_lang['V4_Operating_System'] = 'Sistema operattiva'; // @machine-translated
 $pia_lang['V4_Kernel_Architecture'] = 'Arkitettura tal-kera'; // @machine-translated
 $pia_lang['V4_CPU_Name'] = 'Isem tas-CPU'; // @machine-translated

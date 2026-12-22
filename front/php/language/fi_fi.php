@@ -1242,6 +1242,7 @@ $pia_lang['V4_USB_Devices'] = 'USB-laitteet'; // @machine-translated
 $pia_lang['V4_User_Agent'] = 'Käyttäjäagentti'; // @machine-translated
 $pia_lang['V4_Browser_Resolution'] = 'Selaimen erottelukyky'; // @machine-translated
 $pia_lang['V4_Uptime'] = 'Aika'; // @machine-translated
+$pia_lang['V4_Offline_Mode'] = 'Offline-tila';
 $pia_lang['V4_Operating_System'] = 'Käyttöjärjestelmä'; // @machine-translated
 $pia_lang['V4_Kernel_Architecture'] = 'Ytimen rakenne'; // @machine-translated
 $pia_lang['V4_CPU_Name'] = 'Suorittimen nimi'; // @machine-translated

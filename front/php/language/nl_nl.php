@@ -1245,6 +1245,7 @@ $pia_lang['V4_USB_Devices'] = 'USB-apparaten'; // @machine-translated
 $pia_lang['V4_User_Agent'] = 'Gebruiker'; // @machine-translated
 $pia_lang['V4_Browser_Resolution'] = 'Browserresolutie'; // @machine-translated
 $pia_lang['V4_Uptime'] = 'Uptime'; // @machine-translated
+$pia_lang['V4_Offline_Mode'] = 'Offlinemodus';
 $pia_lang['V4_Operating_System'] = 'Besturingssysteem'; // @machine-translated
 $pia_lang['V4_Kernel_Architecture'] = 'Kernelarchitectuur'; // @machine-translated
 $pia_lang['V4_CPU_Name'] = 'Naam CPU'; // @machine-translated

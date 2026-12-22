@@ -1222,6 +1222,7 @@ $pia_lang['V4_USB_Devices'] = 'USB ierīces'; // @machine-translated
 $pia_lang['V4_User_Agent'] = 'Lietotāju aģents'; // @machine-translated
 $pia_lang['V4_Browser_Resolution'] = 'Pārlūka izšķirtspēja'; // @machine-translated
 $pia_lang['V4_Uptime'] = '& Laiks'; // @machine-translated
+$pia_lang['V4_Offline_Mode'] = 'Bezsaistes režīms';
 $pia_lang['V4_Operating_System'] = 'Operētājsistēma'; // @machine-translated
 $pia_lang['V4_Kernel_Architecture'] = 'Kerneļa arhitektūra'; // @machine-translated
 $pia_lang['V4_CPU_Name'] = 'CPU nosaukums'; // @machine-translated

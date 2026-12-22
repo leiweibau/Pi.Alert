@@ -1242,6 +1242,7 @@ $pia_lang['V4_USB_Devices'] = 'USB-enheter'; // @machine-translated
 $pia_lang['V4_User_Agent'] = 'Brukeragent'; // @machine-translated
 $pia_lang['V4_Browser_Resolution'] = 'Nettleseroppløsning'; // @machine-translated
 $pia_lang['V4_Uptime'] = 'Opptid'; // @machine-translated
+$pia_lang['V4_Offline_Mode'] = 'Frakoblet modus';
 $pia_lang['V4_Operating_System'] = 'Operativsystem'; // @machine-translated
 $pia_lang['V4_Kernel_Architecture'] = 'Kernel arkitektur'; // @machine-translated
 $pia_lang['V4_CPU_Name'] = 'CPU-navn'; // @machine-translated

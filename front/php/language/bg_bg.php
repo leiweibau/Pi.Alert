@@ -1222,6 +1222,7 @@ $pia_lang['V4_USB_Devices'] = 'USB устройства'; // @machine-translated
 $pia_lang['V4_User_Agent'] = 'Потребителски агент'; // @machine-translated
 $pia_lang['V4_Browser_Resolution'] = 'Резолюция на браузъра'; // @machine-translated
 $pia_lang['V4_Uptime'] = 'Време за приключване'; // @machine-translated
+$pia_lang['V4_Offline_Mode'] = 'Офлайн режим';
 $pia_lang['V4_Operating_System'] = 'Операционна система'; // @machine-translated
 $pia_lang['V4_Kernel_Architecture'] = 'Архитектура на корнела'; // @machine-translated
 $pia_lang['V4_CPU_Name'] = 'CPU Име'; // @machine-translated

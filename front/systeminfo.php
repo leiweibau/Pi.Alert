@@ -226,6 +226,7 @@ $toolsTables = pialert_v4_sysinfo_tables($toolsDatabase, array('sqlite_sequence'
 $systemTimezone = pialert_v4_sysinfo_timezone($mainDatabase);
 $libraries = pialert_v4_library_versions(__DIR__ . '/lib');
 
+$offlineMode = pialert_v4_config_enabled('OFFLINE_MODE');
 $title = $pia_lang['V4_System_Info'];
 pialert_v4_shell_start($title, 'systeminfo', array('css/systeminfo.css'));
 ?>
@@ -246,6 +247,9 @@ pialert_v4_shell_start($title, 'systeminfo', array('css/systeminfo.css'));
   </ul></div><div class="card-body tab-content">
     <div class="tab-pane fade show active" id="general-local" role="tabpanel" aria-labelledby="general-local-tab" tabindex="0"><dl class="mb-0">
       <?php pialert_v4_sysinfo_metric($pia_lang['V4_Uptime'], h($uptime), 'text-success'); ?>
+      <?php if ($offlineMode): ?>
+        <?php pialert_v4_sysinfo_metric($pia_lang['V4_Offline_Mode'], '<span class="badge text-bg-warning">' . h($pia_lang['V4_Active']) . '</span>'); ?>
+      <?php endif; ?>
       <?php pialert_v4_sysinfo_metric($pia_lang['V4_Operating_System'], h($osVersion)); ?>
       <?php pialert_v4_sysinfo_metric($pia_lang['V4_Kernel_Architecture'], h($kernelArch !== '' ? $kernelArch : $pia_lang['V4_Unknown'])); ?>
       <?php pialert_v4_sysinfo_metric($pia_lang['V4_CPU_Name'], h($cpu['name'] ?? $pia_lang['V4_Unknown'])); ?>
@@ -278,7 +282,21 @@ pialert_v4_shell_start($title, 'systeminfo', array('css/systeminfo.css'));
 
   <section class="card" aria-labelledby="user-cron-heading"><div class="card-header"><h2 class="card-title" id="user-cron-heading"><i class="bi bi-list-task me-2" aria-hidden="true"></i><?= h($pia_lang['V4_User_Crontab']); ?></h2></div><div class="card-body"><pre class="pialert-sysinfo-pre mb-0"><?= h($userCron); ?></pre></div></section>
   <section class="card" aria-labelledby="pialert-cron-heading"><div class="card-header"><h2 class="card-title" id="pialert-cron-heading"><i class="bi bi-list-task me-2" aria-hidden="true"></i><?= h($pia_lang['V4_PiAlert_Crons']); ?></h2></div><div class="card-body table-responsive"><table class="table table-sm table-striped table-hover mb-0"><thead><tr><th scope="col"><?= h($pia_lang['V4_Cron_Name']); ?></th><th scope="col">Cron</th><th scope="col"><?= h($pia_lang['V4_Status']); ?></th></tr></thead><tbody>
-    <?php foreach (array(array($pia_lang['V4_Update_Check'], 'AUTO_UPDATE_CHECK_CRON', 'AUTO_UPDATE_CHECK'), array($pia_lang['V4_Backup'], 'AUTO_DB_BACKUP_CRON', 'AUTO_DB_BACKUP'), array($pia_lang['V4_Speedtest'], 'SPEEDTEST_TASK_CRON', 'SPEEDTEST_TASK_ACTIVE'), array($pia_lang['V4_Continuous_Notifications'], 'REPORT_NEW_CONTINUOUS_CRON', 'REPORT_NEW_CONTINUOUS')) as $cron): ?><tr><td><?= h($cron[0]); ?></td><td><?= h(pialert_v4_sysinfo_cron($cron[1])); ?></td><td><?= h(pialert_v4_sysinfo_bool(pialert_v4_config_enabled($cron[2]))); ?></td></tr><?php endforeach; ?>
+    <?php foreach (array(
+        array('V4_Update_Check', 'AUTO_UPDATE_CHECK_CRON', 'AUTO_UPDATE_CHECK', true),
+        array('V4_Backup', 'AUTO_DB_BACKUP_CRON', 'AUTO_DB_BACKUP', false),
+        array('V4_Speedtest', 'SPEEDTEST_TASK_CRON', 'SPEEDTEST_TASK_ACTIVE', true),
+        array('V4_Continuous_Notifications', 'REPORT_NEW_CONTINUOUS_CRON', 'REPORT_NEW_CONTINUOUS', false),
+    ) as [$label, $schedule, $setting, $requiresInternet]):
+        $enabled = pialert_v4_config_enabled($setting);
+        $paused = $enabled && $offlineMode && $requiresInternet;
+    ?>
+      <tr>
+        <td><?= h($pia_lang[$label]); ?></td>
+        <td><?= h(pialert_v4_sysinfo_cron($schedule)); ?></td>
+        <td><?= h($paused ? $pia_lang['V4_Offline_Mode'] : pialert_v4_sysinfo_bool($enabled)); ?></td>
+      </tr>
+    <?php endforeach; ?>
   </tbody></table></div></section>
 
   <section class="card" aria-labelledby="storage-heading"><div class="card-header"><h2 class="card-title" id="storage-heading"><i class="bi bi-hdd me-2" aria-hidden="true"></i><?= h($pia_lang['V4_Storage']); ?></h2></div><div class="card-body"><div class="table-responsive"><table class="table table-sm table-striped mb-0"><thead><tr><th><?= h($pia_lang['V4_Mount_Model']); ?></th><th><?= h($pia_lang['V4_Device']); ?></th><th><?= h($pia_lang['V4_Size']); ?></th><th><?= h($pia_lang['V4_Type']); ?></th></tr></thead><tbody><?php foreach ($blockDevices as $device): ?><tr><td><?= h(($device['mountpoint'] ?? '') !== '' ? $device['mountpoint'] : ($device['model'] ?? '')); ?></td><td>/dev/<?= h($device['name'] ?? ''); ?></td><td><?= h($device['size'] ?? ''); ?></td><td><?= h($device['type'] ?? ''); ?></td></tr><?php endforeach; ?></tbody></table></div></div></section>

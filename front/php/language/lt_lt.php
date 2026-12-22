@@ -1242,6 +1242,7 @@ $pia_lang['V4_USB_Devices'] = 'USB įrenginiai'; // @machine-translated
 $pia_lang['V4_User_Agent'] = 'Vartotojo agentas'; // @machine-translated
 $pia_lang['V4_Browser_Resolution'] = 'Naršyklės rezoliucija'; // @machine-translated
 $pia_lang['V4_Uptime'] = 'Atnaujinimas'; // @machine-translated
+$pia_lang['V4_Offline_Mode'] = 'Darbas neprisijungus';
 $pia_lang['V4_Operating_System'] = 'Operacinė sistema'; // @machine-translated
 $pia_lang['V4_Kernel_Architecture'] = 'Branduolio architektūra'; // @machine-translated
 $pia_lang['V4_CPU_Name'] = 'CPU pavadinimas'; // @machine-translated

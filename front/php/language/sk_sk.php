@@ -1222,6 +1222,7 @@ $pia_lang['V4_USB_Devices'] = 'USB zariadenia'; // @machine-translated
 $pia_lang['V4_User_Agent'] = 'Používateľský agent'; // @machine-translated
 $pia_lang['V4_Browser_Resolution'] = 'Rozlíšenie prehliadača'; // @machine-translated
 $pia_lang['V4_Uptime'] = 'Čas prevádzky'; // @machine-translated
+$pia_lang['V4_Offline_Mode'] = 'Režim offline';
 $pia_lang['V4_Operating_System'] = 'Prevádzkový systém'; // @machine-translated
 $pia_lang['V4_Kernel_Architecture'] = 'Kernel architektúra'; // @machine-translated
 $pia_lang['V4_CPU_Name'] = 'CPU Názov'; // @machine-translated

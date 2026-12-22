@@ -1222,6 +1222,7 @@ $pia_lang['V4_USB_Devices'] = 'USB-készülékek'; // @machine-translated
 $pia_lang['V4_User_Agent'] = 'Felhasználói ügynök'; // @machine-translated
 $pia_lang['V4_Browser_Resolution'] = 'Böngésző felbontása';
 $pia_lang['V4_Uptime'] = 'Lejárati idő'; // @machine-translated
+$pia_lang['V4_Offline_Mode'] = 'Offline mód';
 $pia_lang['V4_Operating_System'] = 'Üzemeltető rendszer'; // @machine-translated
 $pia_lang['V4_Kernel_Architecture'] = 'Kernel architektúra'; // @machine-translated
 $pia_lang['V4_CPU_Name'] = 'CPU neve'; // @machine-translated

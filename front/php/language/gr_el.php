@@ -1222,6 +1222,7 @@ $pia_lang['V4_USB_Devices'] = 'Συσκευές USB'; // @machine-translated
 $pia_lang['V4_User_Agent'] = 'Πράκτορας χρηστών'; // @machine-translated
 $pia_lang['V4_Browser_Resolution'] = 'Ανάλυση περιηγητή'; // @machine-translated
 $pia_lang['V4_Uptime'] = 'Χρόνος αναμονής'; // @machine-translated
+$pia_lang['V4_Offline_Mode'] = 'Λειτουργία εκτός σύνδεσης';
 $pia_lang['V4_Operating_System'] = 'Λειτουργικό σύστημα'; // @machine-translated
 $pia_lang['V4_Kernel_Architecture'] = 'Αρχιτεκτονική πυρήνα'; // @machine-translated
 $pia_lang['V4_CPU_Name'] = 'CPU όνομα'; // @machine-translated

@@ -1242,6 +1242,7 @@ $pia_lang['V4_USB_Devices'] = 'Пристрої USB'; // @machine-translated
 $pia_lang['V4_User_Agent'] = 'Агент користувача'; // @machine-translated
 $pia_lang['V4_Browser_Resolution'] = 'Роздільна здатність браузера'; // @machine-translated
 $pia_lang['V4_Uptime'] = 'Час роботи'; // @machine-translated
+$pia_lang['V4_Offline_Mode'] = 'Автономний режим';
 $pia_lang['V4_Operating_System'] = 'Операційна система'; // @machine-translated
 $pia_lang['V4_Kernel_Architecture'] = 'Архітектура ядра'; // @machine-translated
 $pia_lang['V4_CPU_Name'] = 'Назва процесора'; // @machine-translated
