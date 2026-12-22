@@ -108,6 +108,14 @@
     });
   }
 
+  function refreshDeviceBadges (scanSource) {
+    var source = String(scanSource || 'local');
+    // A poll started before the save may still contain the old counts.
+    var pending = state.requests['devices:' + source];
+    if (pending) pending.abort();
+    return getDevicesTotalsBadge(source);
+  }
+
   function getICMPTotalsBadge () {
     return read('icmp', 'php/server/icmpmonitor.php?action=getICMPHostTotals', function (data) {
       var totals = parseArrayResponse(data, 'ICMP totals');
@@ -335,7 +343,7 @@
     return api;
   }
 
-  var api = { init: init, destroy: destroy, updateTotals: updateTotals, state: state };
+  var api = { init: init, destroy: destroy, updateTotals: updateTotals, refreshDeviceBadges: refreshDeviceBadges, state: state };
   window.PiAlertV4Shell = api;
   window.getDevicesTotalsBadge = getDevicesTotalsBadge;
   window.getICMPTotalsBadge = getICMPTotalsBadge;

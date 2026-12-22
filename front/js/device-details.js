@@ -369,6 +369,7 @@
   }
   function saveDevice(callback) {
     if (!loaded || !dirty) { if (callback) callback(); return; }
+    var scanSource = currentDevice.dev_ScanSource;
     var data = {action:'setDeviceData',mac:mac,name:value('txtName'),owner:value('txtOwner'),type:value('txtDeviceType'),
       vendor:value('txtVendor'),model:value('txtModel'),serialnumber:value('txtSerialnumber'),favorite:check('chkFavorite'),
       showpresence:check('chkShowPresence'),group:value('txtGroup'),location:value('txtLocation'),comments:value('txtComments'),
@@ -386,6 +387,7 @@
       if (logicalContextRequested && currentDevice) listPosition(currentDevice);
       updateNewDeviceControl();
       setDirty(false);
+      window.PiAlertV4Shell.refreshDeviceBadges(scanSource);
       fillSuggestions();
       if (callback) callback();
     });
