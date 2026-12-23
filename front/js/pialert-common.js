@@ -184,7 +184,8 @@
     input.value = text;
     input.setAttribute('aria-hidden', 'true');
     input.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;';
-    document.body.appendChild(input);
+    // Keep the temporary selection inside Bootstrap's active modal focus trap.
+    (document.querySelector('.modal.show') || document.body).appendChild(input);
     var copied = false;
     try {
       input.focus({ preventScroll: true });

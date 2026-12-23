@@ -14,7 +14,7 @@ require_once __DIR__ . "/session.php";
 pialert_start_session();
 require_once __DIR__ . '/csrf.php';
 
-if ($_SESSION["login"] != 1) {
+if (($_SESSION["login"] ?? 0) != 1) {
 	header('Location: ../../index.php');
 	exit;
 }
@@ -55,7 +55,7 @@ pialert_dispatch_action([
     'DeleteInactiveHosts', 'wakeonlan', 'BulkDeletion', 'EnableMainScan',
     'EnableSatelliteScan', 'DeleteDeviceFilter', 'SetDeviceFilter',
     'DeleteSpeedtestResults', 'DeleteNmapScansResults', 'SaveFilterID',
-    'CreateNewSatellite', 'SaveSatellite', 'DeleteSatellite',
+    'CreateNewSatellite', 'GetSatelliteSetup', 'SaveSatellite', 'DeleteSatellite',
     'resetVoidedEvents', 'MTUpdateColumnContent', 'MTDeletColumnContent'
 ]);
 // Action functions
@@ -151,6 +151,8 @@ if (isset($GLOBALS["pialert_request"]['action']) && !empty($GLOBALS["pialert_req
 	case 'SaveFilterID':SaveFilterID();
 		break;
 	case 'CreateNewSatellite':CreateNewSatellite();
+		break;
+	case 'GetSatelliteSetup':GetSatelliteSetup();
 		break;
 	case 'SaveSatellite':SaveSatellite();
 		break;
@@ -306,6 +308,48 @@ function MTUpdateColumnContent() {
 		pialert_logging('a_010', $_SERVER['REMOTE_ADDR'], 'LogStr_0004', '', $column.'/'.$column_content.' -- '.$new_column_content);
 	}
 	echo "<meta http-equiv='refresh' content='2; URL=./maintenance.php?tab=2'>";
+}
+
+// Return the selected credentials only on an explicit, CSRF-protected request.
+function GetSatelliteSetup(): void {
+    global $db;
+    header('Cache-Control: no-store');
+    header('Content-Type: application/json; charset=utf-8');
+    header('X-Content-Type-Options: nosniff');
+    if (!pialert_v4_config_enabled('SATELLITES_ACTIVE')) {
+        http_response_code(403);
+        return;
+    }
+
+    $request = pialert_request_data();
+    $id = filter_var($request['sat_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $name = $request['satellite_name'] ?? null;
+    if ($id === false || !is_string($name) || $name === '') {
+        http_response_code(400);
+        return;
+    }
+    $result = db_execute_prepared($db,
+        'SELECT sat_token, sat_password, sat_host_data FROM Satellites WHERE sat_id = :id AND sat_name = :name',
+        [':id' => $id, ':name' => $name]);
+    if (!$result) {
+        http_response_code(500);
+        return;
+    }
+    $satellite = $result->fetchArray(SQLITE3_ASSOC);
+    if (!$satellite) {
+        http_response_code(404);
+        return;
+    }
+
+    $host = json_decode((string) $satellite['sat_host_data'], true);
+    $proxyMode = $host['satellite_proxymode'] ?? null;
+    $proxyUrl = pialert_config_value('SATELLITE_PROXY_URL');
+    echo json_encode([
+        'token' => (string) $satellite['sat_token'],
+        'password' => (string) $satellite['sat_password'],
+        'proxyMode' => is_bool($proxyMode) ? $proxyMode : pialert_v4_config_enabled('SATELLITE_PROXY_MODE'),
+        'proxyUrl' => is_string($proxyUrl) ? $proxyUrl : ''
+    ]);
 }
 
 function SaveSatellite() {

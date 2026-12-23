@@ -531,59 +531,72 @@ function SaveConfigFile() {
     echo "<meta http-equiv='refresh' content='2; URL=./index.php'>";
 }
 
-//  Backup DB to Archiv
+// Create a manual ZIP from two SQLite snapshots, including committed WAL data.
 function BackupDBtoArchive() {
-
-	$db_file_path = '../../../db';
-	$db_file_name_org = 'pialert.db';
-	$dbtools_file_name_org = 'pialert_tools.db';
-	$db_file_path_temp = '../../../db/temp';
-
-	$db_file_org_full = $db_file_path . '/' . $db_file_name_org; # ../../../db/pialert.db
-	$db_file_new_full = $db_file_path_temp . '/' . $db_file_name_org; # ../../../db/temp/pialert.db
-	$dbtools_file_org_full = $db_file_path . '/' . $dbtools_file_name_org; # ../../../db/pialert.db
-	$dbtools_file_new_full = $db_file_path_temp . '/' . $dbtools_file_name_org; # ../../../db/temp/pialert.db
-
-	$Pia_Archive_Name = 'pialertdb_' . date("Ymd_His") . '.zip';
-	$Pia_Archive_Path = '../../../db/';
-
 	global $pia_lang;
-
-	// Check if DB has open transactions
-	if ((filesize($db_file_org_full . '-wal') != "0") && (filesize($dbtools_file_org_full . '-wal') != "0")) {
-		//DEBUG
-		//echo filesize($db_file_org_full.'-shm').'-'.filesize($db_file_org_full.'-wal').' - ';
-		echo $pia_lang['BE_Dev_Backup_WALError'];exit;
+	$directory = __DIR__ . '/../../../db';
+	$lock = @fopen($directory . '/temp/restore.lock', 'c');
+	if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) {
+		if ($lock) fclose($lock);
+		http_response_code(409);
+		echo $pia_lang['BE_Dev_Backup_CopError'];
+		return;
 	}
 
-	// copy database
-	exec('sqlite3 "' . $db_file_org_full . '" ".backup ' . $db_file_new_full . '"', $output);
-	exec('sqlite3 "' . $dbtools_file_org_full . '" ".backup ' . $dbtools_file_new_full . '"', $output);
+	$stage = null;
+	$errorKey = 'BE_Dev_Backup_CopError';
+	try {
+		// The scheduled backup also uses db/temp. Never reuse its files.
+		$path = $directory . '/temp/backup-' . bin2hex(random_bytes(8));
+		if (!mkdir($path, 0700)) throw new RuntimeException('Cannot create backup directory');
+		$stage = $path;
+		$archive = 'pialertdb_' . date('Ymd_His') . '.zip';
+		foreach (array('pialert.db', 'pialert_tools.db') as $name) {
+			$errorKey = 'BE_Dev_Backup_CopError';
+			// A fixed relative destination also works when the installation path contains spaces.
+			$command = 'cd ' . escapeshellarg($stage) . ' && /usr/bin/sqlite3 -readonly -bail -cmd ".timeout 5000" '
+				. escapeshellarg($directory . '/' . $name) . ' ' . escapeshellarg('.backup ' . $name);
+			$output = array();
+			exec($command, $output, $status);
+			if ($status !== 0 || !is_file($stage . '/' . $name) || !filesize($stage . '/' . $name)) {
+				throw new RuntimeException('SQLite backup failed for ' . $name);
+			}
 
-	if (file_exists($db_file_new_full) && file_exists($dbtools_file_new_full)) {
-		// Integrity Check if file copy exists
-		// $sql1 = "PRAGMA integrity_check";
-		// $sql2 = "PRAGMA foreign_key_check";
-		// exec('sqlite3 ' . $db_file_temp_full . ' "' . $sql1 . '"', $output_a);
-		// exec('sqlite3 ' . $db_file_temp_full . ' "' . $sql2 . '"', $output_b);
-
-		// Create archive with actual date
-		exec('zip -j ' . $Pia_Archive_Path . $Pia_Archive_Name . ' ' . $db_file_new_full . ' ' . $dbtools_file_org_full, $output);
-		// check if archive exists
-		if (file_exists($Pia_Archive_Path . $Pia_Archive_Name) && filesize($Pia_Archive_Path . $Pia_Archive_Name) > 0) {
-			// if archive exists
-			echo $pia_lang['BE_Dev_Backup_okay'] . ': (' . $Pia_Archive_Name . ')';
-			unlink($db_file_new_full);
-			echo ("<meta http-equiv='refresh' content='2; URL=./maintenance.php?tab=3'>");
-		} else {
-			// if archive not exists
-			echo $pia_lang['BE_Dev_Backup_Failed'] . ' / Integrity Checked (pialert-latestbackup.db)';
+			$errorKey = 'BE_Dev_Backup_IntegrityError';
+			$copy = new SQLite3($stage . '/' . $name, SQLITE3_OPEN_READONLY);
+			try {
+				if ($copy->querySingle('PRAGMA quick_check') !== 'ok') {
+					throw new RuntimeException('SQLite quick check failed for ' . $name);
+				}
+			} finally {
+				$copy->close();
+			}
 		}
-	} else {
-		// File does not exists
-		echo $pia_lang['BE_Dev_Backup_CopError'];exit;
+
+		$errorKey = 'BE_Dev_Backup_Failed';
+		$zip = $stage . '/' . $archive;
+		exec('cd ' . escapeshellarg($stage) . ' && /usr/bin/zip -q ' . escapeshellarg($archive)
+			. ' pialert.db pialert_tools.db', $output, $status);
+		// Publish only a complete ZIP, without replacing an archive from the same second.
+		if ($status !== 0 || !is_file($zip) || !filesize($zip) || !@link($zip, $directory . '/' . $archive)) {
+			throw new RuntimeException('Cannot publish database archive');
+		}
+	} catch (Throwable $error) {
+		error_log('Pi.Alert database backup failed: ' . $error->getMessage());
+		http_response_code(500);
+		echo $pia_lang[$errorKey];
+		return;
+	} finally {
+		if ($stage !== null) {
+			foreach (glob($stage . '/*') as $file) @unlink($file);
+			@rmdir($stage);
+		}
+		flock($lock, LOCK_UN);
+		fclose($lock);
 	}
-	// Logging
+
+	echo $pia_lang['BE_Dev_Backup_okay'] . ': (' . $archive . ')';
+	echo "<meta http-equiv='refresh' content='2; URL=./maintenance.php?tab=3'>";
 	pialert_logging('a_010', $_SERVER['REMOTE_ADDR'], 'LogStr_0011', '', '');
 }
 

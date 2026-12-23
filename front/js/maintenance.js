@@ -248,6 +248,87 @@
     });
   });
 
+  var satelliteModal = element('modal-mt-satellite');
+  if (satelliteModal) initSatelliteSetup(satelliteModal);
+
+  function initSatelliteSetup(modal) {
+    var status = element('mt-sat-status');
+    var setup = element('mt-sat-setup');
+    var token = element('mt-sat-token');
+    var password = element('mt-sat-password');
+    var proxy = element('mt-sat-proxy');
+    var url = element('mt-sat-url');
+    var command = element('mt-sat-command');
+    var copyCommand = modal.querySelector('[data-copy-target="mt-sat-command"]');
+    var urls = {};
+    var pending;
+
+    function clearSetup() {
+      if (pending) pending.abort();
+      pending = null;
+      setup.hidden = true;
+      status.textContent = '';
+      token.value = password.value = url.value = command.value = '';
+      urls = {};
+      proxy.checked = false;
+      copyCommand.disabled = true;
+    }
+
+    function updateCommand() {
+      var endpoint = url.value.trim();
+      urls[proxy.checked] = url.value;
+      var valid = false;
+      try {
+        var parsed = new URL(endpoint);
+        // The installer writes single-quoted Python strings via sed with a "|" delimiter.
+        valid = /^https?:\/\//i.test(endpoint) && !parsed.username && !parsed.password &&
+          !/[\s'\\|&]/.test(endpoint);
+      } catch (_error) { /* An incomplete URL cannot be used for installation. */ }
+      url.classList.toggle('is-invalid', !valid);
+      url.setAttribute('aria-invalid', String(!valid));
+      command.value = '';
+      copyCommand.disabled = true;
+      if (!valid || !token.value || !password.value) return;
+      command.value = 'bash -c "$(wget -qLO - https://github.com/leiweibau/Pi.Alert-Satellite/raw/main/install/pialert_satellite_install.sh)" -- ' +
+        "'" + token.value + "' '" + password.value + "' " + (proxy.checked ? 'True' : 'False') + " '" + endpoint + "'";
+      copyCommand.disabled = false;
+    }
+    proxy.addEventListener('change', function () {
+      url.value = urls[proxy.checked] || '';
+      updateCommand();
+    });
+    url.addEventListener('input', updateCommand);
+    modal.addEventListener('hide.bs.modal', clearSetup);
+    window.addEventListener('pagehide', clearSetup);
+    modal.addEventListener('show.bs.modal', function (event) {
+      var article = event.relatedTarget && event.relatedTarget.closest('.mt-satellite');
+      if (!article) { event.preventDefault(); return; }
+      clearSetup();
+      element('mt-sat-title-name').textContent = article.dataset.satName;
+      status.textContent = root.dataset.loading;
+      pending = window.pialertPost('php/server/devices.php', {
+        action: 'GetSatelliteSetup', sat_id: article.dataset.satId, satellite_name: article.dataset.satName
+      });
+      pending.done(function (data) {
+        if (!data || !data.token || !data.password ||
+            !/^[A-Za-z0-9_.:-]+$/.test(data.token) || !/^[A-Za-z0-9_.:-]+$/.test(data.password)) {
+          status.textContent = root.dataset.loadingError;
+          return;
+        }
+        token.value = data.token;
+        password.value = data.password;
+        proxy.checked = data.proxyMode;
+        urls = { false: new URL('api/satellite.php', window.location.href).href, true: data.proxyUrl };
+        url.value = urls[proxy.checked];
+        updateCommand();
+        status.textContent = '';
+        setup.hidden = false;
+      }).fail(function () {
+        status.textContent = root.dataset.loadingError;
+      }).always(function () { pending = null; });
+    });
+  }
+
   var editor = element('ConfigFileEditor');
   var editorModal = element('modal-mt-config');
   var loginLocked = element('config-login-locked');

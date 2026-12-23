@@ -26,6 +26,7 @@
 #v4-maintenance-page .mt-security-description { min-width: 0; margin: 0; }
 .mt-inactive-action > .small { flex-basis: 100%; }
 #v4-maintenance-page .mt-satellite details .badge { font-weight: 500; }
+#mt-sat-setup textarea { field-sizing: content; min-height: 2.375rem; resize: none; font-size: .875rem; }
 .mt-log { max-height: 70vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .875rem; }
 #modal-mt-config .modal-dialog { height: calc(100vh - 2rem); height: calc(100dvh - 2rem); margin-block: 1rem; }
 #modal-mt-config .modal-content { height: 100%; min-height: 0; }

@@ -201,10 +201,78 @@ pialert_v4_shell_start(v4_mt_label('MT_Title','Settings'), 'maintenance', array(
     <section class="tab-pane fade<?= $tab === '3' ? ' show active' : ''; ?>" id="mt-pane-3" role="tabpanel" aria-labelledby="mt-tab-3"><h3 class="h5"><?= h(v4_mt_label('MT_Tools_Tab_Subheadline_j','Backup and restore')); ?></h3><div class="row g-2 mb-4"><?php foreach ($actionGroups['backup'] as $action): if ($action[0] === 'restore-db'): if (!$restoreBackups) continue; ?>
       <div class="col-12 col-lg-6"><div class="border rounded p-3 h-100 d-flex flex-column gap-2"><button type="button" class="btn btn-outline-primary align-self-start" data-mt-action="restore-db" data-mt-url="<?= h($action[3]); ?>" data-mt-title="<?= h(v4_mt_label($action[4], 'DB Restore')); ?>" data-mt-confirm="<?= h(v4_mt_label('V4_Backup_Restore_Confirm','Restore the selected database backup? Make sure no scan is running.')); ?>"><?= h(v4_mt_label($action[1], 'DB Restore')); ?></button><label class="form-label mb-0" for="mt-restore-archive"><?= h(v4_mt_label('V4_Backup_Select','Select database backup')); ?></label><select class="form-select" id="mt-restore-archive" autocomplete="off"><?php foreach ($restoreBackups as $file): ?><option value="<?= h(basename($file)); ?>"><?= h(basename($file)); ?></option><?php endforeach; ?></select><span class="small text-body-secondary"><?= h(v4_mt_label('V4_Backup_Restore_Description','The selected database backup will be restored.')); ?></span></div></div>
     <?php else: v4_mt_button($action); endif; endforeach; ?></div><h3 class="h5"><?= h($pia_lang['V4_Downloads']); ?></h3><div class="d-flex flex-wrap gap-2"><?php if ($latestBackup): ?><a class="btn btn-outline-secondary" href="./download/database.php"><?= h(v4_mt_label('MT_Tool_latestdb_download','Database')); ?></a><?php endif; ?><?php if (is_file(__DIR__ . '/../db/pialertcsv.zip')): ?><a class="btn btn-outline-secondary" href="./download/databasecsv.php"><?= h(v4_mt_label('MT_Tool_CSVExport_download','CSV')); ?></a><?php endif; ?><a class="btn btn-outline-secondary" href="./download/config.php"><?= h(v4_mt_label('MT_Tool_latestconf_download','Config')); ?></a><?php if (is_file(pialert_v4_ui_path()) || is_file(pialert_v4_ui_default_path())): ?><a class="btn btn-outline-secondary" href="./download/uisettings.php"><?= h(v4_mt_label('MT_Tool_uisettings_download','UI settings')); ?></a><?php endif; ?></div></section>
-    <?php if (!empty($_SESSION['SATELLITES_ACTIVE'])): ?><section class="tab-pane fade<?= $tab === '5' ? ' show active' : ''; ?>" id="mt-pane-5" role="tabpanel" aria-labelledby="mt-tab-5"><h3 class="h5"><?= h(v4_mt_label('MT_SET_SatCreate_head','Create satellite')); ?></h3><div class="row g-2 align-items-end mb-4"><div class="col-md-5"><label class="form-label" for="txtNewSatelliteName"><?= h(v4_mt_label('MT_SET_SatCreate_FORM_Name','Name')); ?></label><input class="form-control" id="txtNewSatelliteName" maxlength="128" placeholder="<?= h(v4_mt_label('MT_SET_SatCreate_FORM_Name_PH','Name')); ?>"></div><div class="col-md-auto"><button type="button" class="btn btn-primary" id="create-satellite"><?= h($pia_lang['Gen_Save'] ?? 'Save'); ?></button></div><div class="col-md-auto"><a class="btn btn-warning" href="./download/proxymodeconfig.php" target="_blank" rel="noopener noreferrer"><?= h(v4_mt_label('MT_SET_SatExport_BTM','Proxy config')); ?></a></div></div><h3 class="h5"><?= h(v4_mt_label('MT_SET_SatEdit_head','Satellites')); ?></h3><?php foreach ($satellites as $sat): $id=(int)($sat['sat_id'] ?? 0); ?><article class="card mb-3 mt-satellite" data-sat-id="<?= $id; ?>" data-sat-name="<?= h($sat['sat_name'] ?? ''); ?>"><div class="card-body"><div class="row g-2 align-items-end"><div class="col-md-5"><label class="form-label" for="sat-name-<?= $id; ?>"><?= h(v4_mt_label('MT_SET_SatCreate_FORM_Name','Name')); ?></label><input class="form-control mt-sat-name" id="sat-name-<?= $id; ?>" value="<?= h($sat['sat_name'] ?? ''); ?>"></div><div class="col-md-4"><span class="small text-body-secondary"><?= h($pia_lang['V4_Version']); ?>: <?= h($sat['sat_remote_version'] ?? ''); ?><br><?= h(v4_mt_label('MT_SET_SatEdit_FORM_LastUpd','Last update')); ?>: <?= h($sat['sat_lastupdate'] ?? ''); ?></span></div><div class="col-md-3 d-flex flex-wrap gap-2"><button type="button" class="btn btn-outline-primary mt-sat-action" data-action="save" aria-label="<?= h($pia_lang['Gen_Save'] ?? 'Save'); ?>" title="<?= h($pia_lang['Gen_Save'] ?? 'Save'); ?>"><i class="bi bi-floppy" aria-hidden="true"></i></button><button type="button" class="btn btn-outline-danger mt-sat-action" data-action="delete" aria-label="<?= h($pia_lang['Gen_Delete'] ?? 'Delete'); ?>" title="<?= h($pia_lang['Gen_Delete'] ?? 'Delete'); ?>"><i class="bi bi-trash" aria-hidden="true"></i></button></div></div><details class="mt-2"><summary><?= h($pia_lang['V4_Scan_Sources']); ?></summary><div class="d-flex flex-wrap gap-2 mt-2"><?php foreach (array('arp'=>'ARP','fritzbox'=>'Fritz!Box','mikrotik'=>'Mikrotik','unifi'=>'UniFi','openwrt'=>'OpenWRT','asuswrt'=>'AsusWRT','pihole_net'=>'Pi-hole','pihole_dhcp'=>'Pi-hole DHCP','pfsense'=>'pfSense','opnsense'=>'OPNsense','adguard'=>'AdGuard') as $field=>$name): ?><span class="badge <?= !empty($sat['sat_conf_scan_' . $field]) ? 'text-bg-success' : 'text-bg-secondary'; ?>"><?= h($name); ?></span><?php endforeach; ?></div></details></div></article><?php endforeach; ?></section><?php endif; ?>
+    <?php if (!empty($_SESSION['SATELLITES_ACTIVE'])): ?><section class="tab-pane fade<?= $tab === '5' ? ' show active' : ''; ?>" id="mt-pane-5" role="tabpanel" aria-labelledby="mt-tab-5"><h3 class="h5"><?= h(v4_mt_label('MT_SET_SatCreate_head','Create satellite')); ?></h3><div class="row g-2 align-items-end mb-4"><div class="col-md-5"><label class="form-label" for="txtNewSatelliteName"><?= h(v4_mt_label('MT_SET_SatCreate_FORM_Name','Name')); ?></label><input class="form-control" id="txtNewSatelliteName" maxlength="128" placeholder="<?= h(v4_mt_label('MT_SET_SatCreate_FORM_Name_PH','Name')); ?>"></div><div class="col-md-auto"><button type="button" class="btn btn-primary" id="create-satellite"><?= h($pia_lang['Gen_Save'] ?? 'Save'); ?></button></div><div class="col-md-auto"><a class="btn btn-warning" href="./download/proxymodeconfig.php" target="_blank" rel="noopener noreferrer"><?= h(v4_mt_label('MT_SET_SatExport_BTM','Proxy config')); ?></a></div></div><h3 class="h5"><?= h(v4_mt_label('MT_SET_SatEdit_head','Satellites')); ?></h3>
+      <?php foreach ($satellites as $sat):
+          $id = (int) $sat['sat_id'];
+          $host = json_decode((string) ($sat['sat_host_data'] ?? ''), true);
+      ?>
+      <article class="card mb-3 mt-satellite" data-sat-id="<?= $id; ?>" data-sat-name="<?= h($sat['sat_name']); ?>">
+        <div class="card-body">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-5">
+              <label class="form-label" for="sat-name-<?= $id; ?>"><?= h(v4_mt_label('MT_SET_SatCreate_FORM_Name','Name')); ?></label>
+              <input class="form-control mt-sat-name" id="sat-name-<?= $id; ?>" value="<?= h($sat['sat_name']); ?>">
+            </div>
+            <div class="col-md small text-body-secondary">
+              <?= h($pia_lang['V4_Version']); ?>: <?= h($sat['sat_remote_version'] ?? ''); ?>
+              <?php if (($host['error_reporting'] ?? false) === true): ?>
+                <span class="text-danger fw-bold" title="<?= h($pia_lang['MT_SET_SatEdit_Reporting']); ?>">(<span aria-hidden="true">R</span><span class="visually-hidden"><?= h($pia_lang['MT_SET_SatEdit_Reporting']); ?></span>)</span>
+              <?php endif; ?>
+              <br><?= h(v4_mt_label('MT_SET_SatEdit_FORM_LastUpd','Last update')); ?>: <?= h($sat['sat_lastupdate'] ?? ''); ?>
+            </div>
+            <div class="col-md-auto d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modal-mt-satellite" aria-label="<?= h($pia_lang['MT_SET_SatEdit_Setup']); ?>" title="<?= h($pia_lang['MT_SET_SatEdit_Setup']); ?>"><i class="bi bi-info-circle" aria-hidden="true"></i></button>
+              <button type="button" class="btn btn-outline-primary mt-sat-action" data-action="save" aria-label="<?= h($pia_lang['Gen_Save']); ?>" title="<?= h($pia_lang['Gen_Save']); ?>"><i class="bi bi-floppy" aria-hidden="true"></i></button>
+              <button type="button" class="btn btn-outline-danger mt-sat-action" data-action="delete" aria-label="<?= h($pia_lang['Gen_Delete']); ?>" title="<?= h($pia_lang['Gen_Delete']); ?>"><i class="bi bi-trash" aria-hidden="true"></i></button>
+            </div>
+          </div>
+          <details class="mt-2"><summary><?= h($pia_lang['V4_Scan_Sources']); ?></summary><div class="d-flex flex-wrap gap-2 mt-2"><?php foreach (array('arp'=>'ARP','fritzbox'=>'Fritz!Box','mikrotik'=>'Mikrotik','unifi'=>'UniFi','openwrt'=>'OpenWRT','asuswrt'=>'AsusWRT','pihole_net'=>'Pi-hole','pihole_dhcp'=>'Pi-hole DHCP','pfsense'=>'pfSense','opnsense'=>'OPNsense','adguard'=>'AdGuard') as $field=>$name): ?><span class="badge <?= !empty($sat['sat_conf_scan_' . $field]) ? 'text-bg-success' : 'text-bg-secondary'; ?>"><?= h($name); ?></span><?php endforeach; ?></div></details>
+        </div>
+      </article>
+      <?php endforeach; ?>
+    </section>
+    <?php endif; ?>
   </div></div>
   <div class="card mb-3"><div class="card-header"><h2 class="card-title mb-0"><?= h(v4_mt_label('MT_ConfEditor_Start','Config Editor')); ?></h2></div><div class="card-body"><button type="button" class="btn btn-danger w-100" data-bs-toggle="modal" data-bs-target="#modal-mt-config"><?= h(v4_mt_label('MT_ConfEditor_Start','Open Config Editor')); ?></button><details class="mt-3"><summary class="text-danger"><?= h(v4_mt_label('MT_ConfEditor_Hint','Help')); ?></summary><dl class="row mt-2 mb-0"><?php foreach (array('Restore','Backup','Save') as $action): ?><dt class="col-sm-3"><?= h(v4_mt_label($action === 'Save' ? 'Gen_Save' : 'MT_ConfEditor_' . $action,$action)); ?></dt><dd class="col-sm-9"><?= h(v4_mt_label('MT_ConfEditor_' . $action . '_info','')); ?></dd><?php endforeach; ?></dl></details></div></div>
 </section>
+<?php if (!empty($_SESSION['SATELLITES_ACTIVE'])): ?>
+<div class="modal fade" id="modal-mt-satellite" tabindex="-1" aria-labelledby="mt-sat-title" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header">
+      <h2 class="modal-title fs-5 text-break" id="mt-sat-title"><?= h($pia_lang['MT_SET_SatEdit_Setup']); ?> · <span id="mt-sat-title-name"></span></h2>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= h($pia_lang['Gen_Close']); ?>"></button>
+    </div>
+    <div class="modal-body">
+      <div id="mt-sat-status" role="status"></div>
+      <div id="mt-sat-setup" hidden>
+        <?php foreach (['token'=>'MT_SET_SatEdit_FORM_Token', 'password'=>'MT_SET_SatEdit_FORM_Pass'] as $field=>$label): ?>
+          <label class="form-label" for="mt-sat-<?= $field; ?>"><?= h($pia_lang[$label]); ?></label>
+          <div class="input-group mb-3">
+            <textarea id="mt-sat-<?= $field; ?>" rows="<?= $field === 'token' ? 1 : 2; ?>" class="form-control font-monospace" readonly autocomplete="off" spellcheck="false"></textarea>
+            <button type="button" class="btn btn-outline-primary" data-copy-target="mt-sat-<?= $field; ?>" aria-label="<?= h($pia_lang['Gen_Copy'] . ' · ' . $pia_lang[$label]); ?>" title="<?= h($pia_lang['Gen_Copy']); ?>"><i class="bi bi-clipboard" aria-hidden="true"></i></button>
+          </div>
+        <?php endforeach; ?>
+        <hr>
+        <h3 class="h6"><?= h(v4_mt_label('MT_SET_SatEdit_Modal_head','Installation')); ?></h3>
+        <p class="small text-body-secondary"><?= h(v4_mt_label('MT_SET_SatEdit_Modal_info','')); ?></p>
+        <div class="form-check form-switch mb-2">
+          <input type="checkbox" class="form-check-input" role="switch" id="mt-sat-proxy" autocomplete="off">
+          <label class="form-check-label" for="mt-sat-proxy"><?= h($pia_lang['V4_Proxy_Mode']); ?></label>
+        </div>
+        <label class="form-label" for="mt-sat-url"><?= h($pia_lang['V4_API_URL']); ?></label>
+        <input type="url" class="form-control" id="mt-sat-url" autocomplete="off" spellcheck="false" aria-describedby="mt-sat-url-error" required>
+        <div class="invalid-feedback" id="mt-sat-url-error"><?= h($pia_lang['EntityActions_InvalidURL']); ?></div>
+        <div class="input-group mt-3">
+          <textarea id="mt-sat-command" rows="6" class="form-control font-monospace" aria-label="<?= h(v4_mt_label('MT_SET_SatEdit_Modal_head','Installation')); ?>" readonly autocomplete="off" spellcheck="false"></textarea>
+          <button type="button" class="btn btn-outline-primary" data-copy-target="mt-sat-command" aria-label="<?= h($pia_lang['Gen_Copy'] . ' · ' . v4_mt_label('MT_SET_SatEdit_Modal_head','Installation')); ?>" title="<?= h($pia_lang['Gen_Copy']); ?>" disabled><i class="bi bi-clipboard" aria-hidden="true"></i></button>
+        </div>
+        <p class="small text-body-secondary mt-2 mb-0"><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i><?= h($pia_lang['MT_SET_SatEdit_History']); ?></p>
+      </div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= h($pia_lang['Gen_Close']); ?></button></div>
+  </div></div>
+</div>
+<?php endif; ?>
 <div class="modal fade" id="modal-mt-filter-columns" tabindex="-1" aria-labelledby="mt-filter-columns-title" aria-describedby="mt-filter-columns-help" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg"><form class="modal-content" id="mt-filter-columns-form">
     <div class="modal-header"><h2 class="modal-title fs-5" id="mt-filter-columns-title"><?= h($pia_lang['V4_Filter_Search_Area']); ?></h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= h($pia_lang['Gen_Close']); ?>"></button></div>
