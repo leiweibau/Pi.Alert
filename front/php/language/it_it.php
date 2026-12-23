@@ -1396,6 +1396,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Colore della testa'; // @machine-translated
 $pia_lang['V4_UI_Previous_Color'] = 'Colore attuale'; // @machine-translated
 $pia_lang['V4_UI_Color_Help'] = 'I colori prevedono immediatamente; salvare per tenerli.'; // @machine-translated
 $pia_lang['V4_UI_Pihole'] = 'Pulsante foro'; // @machine-translated
+$pia_lang['V4_UI_WoL'] = 'Pulsante WoL nell’elenco dei dispositivi';
 $pia_lang['V4_UI_Pihole_Help'] = 'Lasciare vuoto per nascondere il pulsante.'; // @machine-translated
 $pia_lang['V4_UI_Widgets'] = 'widget di header'; // @machine-translated
 $pia_lang['V4_UI_Save'] = 'Salva impostazioni'; // @machine-translated

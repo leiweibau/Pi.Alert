@@ -1377,6 +1377,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Header colour';
 $pia_lang['V4_UI_Previous_Color'] = 'Existing colour';
 $pia_lang['V4_UI_Color_Help'] = 'Colours preview immediately; save to keep them.';
 $pia_lang['V4_UI_Pihole'] = 'Pi-hole button';
+$pia_lang['V4_UI_WoL'] = 'WoL button (device list)';
 $pia_lang['V4_UI_Pihole_Help'] = 'Leave empty to hide the button.';
 $pia_lang['V4_UI_Widgets'] = 'Header widgets';
 $pia_lang['V4_UI_Save'] = 'Save settings';

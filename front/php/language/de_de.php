@@ -1382,6 +1382,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Kopfzeilenfarbe';
 $pia_lang['V4_UI_Previous_Color'] = 'Bisherige Farbe';
 $pia_lang['V4_UI_Color_Help'] = 'Farben werden sofort als Vorschau angezeigt; dauerhaft gelten sie nach dem Speichern.';
 $pia_lang['V4_UI_Pihole'] = 'Pi-hole-Schaltfläche';
+$pia_lang['V4_UI_WoL'] = 'WoL-Schaltfläche (Geräteliste)';
 $pia_lang['V4_UI_Pihole_Help'] = 'Leer lassen, um die Schaltfläche auszublenden.';
 $pia_lang['V4_UI_Widgets'] = 'Kopfzeilen-Widgets';
 $pia_lang['V4_UI_Save'] = 'Einstellungen speichern';

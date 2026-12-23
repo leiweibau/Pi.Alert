@@ -206,13 +206,17 @@ function pialert_v4_shell_start(string $title, string $activePage = 'home', arra
 <div class="app-wrapper">
   <nav class="app-header navbar navbar-expand <?= h($theme['header']['class']); ?>" data-bs-theme="<?= h($theme['header']['mode']); ?>" aria-label="<?= h($pia_lang['V4_Toolbar']); ?>"><div class="container-fluid">
     <ul class="navbar-nav align-items-center<?= $mobileBackRoute !== null ? ' pialert-detail-header-nav' : ''; ?>">
-      <?php if ($withoutSidebar): ?><li class="nav-item"><span class="navbar-brand pialert-dashboard-brand">Pi.<strong>Alert</strong></span></li><?php else: ?><li class="nav-item"><button class="nav-link btn" type="button" data-lte-toggle="sidebar" aria-label="<?= h($pia_lang['V4_Toggle_Navigation']); ?>"><i class="fa-solid fa-bars" aria-hidden="true"></i></button></li><?php endif; ?>
+      <?php if ($withoutSidebar): ?>
+        <li class="nav-item"><span class="navbar-brand pialert-dashboard-brand">Pi.<strong>Alert</strong><span class="d-none d-md-inline"> - <?= h($title); ?></span></span></li>
+      <?php else: ?>
+        <li class="nav-item"><button class="nav-link btn" type="button" data-lte-toggle="sidebar" aria-label="<?= h($pia_lang['V4_Toggle_Navigation']); ?>"><i class="fa-solid fa-bars" aria-hidden="true"></i></button></li>
+      <?php endif; ?>
       <?php if ($mobileBackRoute !== null): ?><li class="nav-item d-lg-none"><a id="navbar-back-button" class="nav-link" href="<?= h(pialert_v4_route($mobileBackRoute)); ?>" aria-label="<?= h($pia_lang['Device_Table_nav_prev']); ?>"><i class="bi bi-chevron-left" aria-hidden="true"></i></a></li><?php endif; ?>
       <?php if ($theme['name'] !== 'standard' && !$withoutSidebar): ?><li class="nav-item pa-mobile-brand"><span>Pi.<strong>Alert</strong></span><small><?= h($title); ?></small></li><?php endif; ?>
       <li class="nav-item d-none d-sm-block"><a id="navbar-reload-button" class="nav-link" href="<?= h($baseHref !== null ? (string) ($_SERVER['SCRIPT_NAME'] ?? '') : ''); ?>" aria-label="<?= h($pia_lang['V4_Reload_Page']); ?>"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></a></li>
     </ul>
     <ul class="navbar-nav ms-auto align-items-center">
-      <?php if ($withoutSidebar): ?><li class="nav-item d-none d-sm-block"><span id="dashboardRefreshCountdown" class="nav-link small text-body-secondary"><?= h($pia_lang['DASH_refresh_counter'] ?? 'Refresh in'); ?> <strong><span id="dashboardRefreshCountdownValue">120</span>s</strong></span></li><?php endif; ?>
+      <?php if ($withoutSidebar): ?><li class="nav-item d-none d-sm-block"><span id="dashboardRefreshCountdown" class="nav-link small text-body-secondary"><?= h($pia_lang['DASH_refresh_counter'] ?? 'Refresh in'); ?> <strong class="text-nowrap"><span id="dashboardRefreshCountdownValue">120</span>s</strong></span></li><?php endif; ?>
       <?php if ($piholeUrl !== ''): ?><li class="nav-item"><a id="navbar-pihole-button" class="nav-link" href="<?= h($piholeUrl); ?>" target="_blank" rel="noopener noreferrer" aria-label="Pi-hole"><i class="mdi mdi-pi-hole" aria-hidden="true"></i></a></li><?php endif; ?>
       <li class="nav-item"><a id="navbar-help-button" class="nav-link" href="https://github.com/leiweibau/Pi.Alert/tree/main/docs" target="_blank" rel="noopener noreferrer" aria-label="<?= h($pia_lang['V4_Help']); ?>"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></a></li>
       <li class="nav-item d-none d-md-block">

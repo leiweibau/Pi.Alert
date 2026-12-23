@@ -1377,6 +1377,7 @@ $pia_lang['V4_UI_Header_Color'] = 'A fejléc színe'; // @machine-translated
 $pia_lang['V4_UI_Previous_Color'] = 'Meglévő szín'; // @machine-translated
 $pia_lang['V4_UI_Color_Help'] = 'A színek azonnal előnézetben vannak, kivéve, hogy megtartsák őket.'; // @machine-translated
 $pia_lang['V4_UI_Pihole'] = 'Pi-hole gomb';
+$pia_lang['V4_UI_WoL'] = 'WoL gomb az eszközlistában';
 $pia_lang['V4_UI_Pihole_Help'] = 'Hagyd üresen a gombot.'; // @machine-translated
 $pia_lang['V4_UI_Widgets'] = 'Fejlécek'; // @machine-translated
 $pia_lang['V4_UI_Save'] = 'Beállítások mentése';

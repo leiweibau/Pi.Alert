@@ -1391,6 +1391,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Hovedfarge'; // @machine-translated
 $pia_lang['V4_UI_Previous_Color'] = 'Eksisterende farge'; // @machine-translated
 $pia_lang['V4_UI_Color_Help'] = 'Farger forhåndsvisning umiddelbart; lagre for å beholde dem.'; // @machine-translated
 $pia_lang['V4_UI_Pihole'] = 'Pi-hull-knappen'; // @machine-translated
+$pia_lang['V4_UI_WoL'] = 'WoL-knapp i enhetslisten';
 $pia_lang['V4_UI_Pihole_Help'] = 'La tom for å skjule knappen.'; // @machine-translated
 $pia_lang['V4_UI_Widgets'] = 'Topptekstelementer'; // @machine-translated
 $pia_lang['V4_UI_Save'] = 'Lagre innstillinger'; // @machine-translated

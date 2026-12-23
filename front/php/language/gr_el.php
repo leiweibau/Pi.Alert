@@ -1377,6 +1377,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Χρώμα κεφαλίδας'; // @machine-t
 $pia_lang['V4_UI_Previous_Color'] = 'Υφιστάμενο χρώμα'; // @machine-translated
 $pia_lang['V4_UI_Color_Help'] = 'Προεπισκόπηση χρωμάτων αμέσως? Αποθήκευση για να τα κρατήσει.'; // @machine-translated
 $pia_lang['V4_UI_Pihole'] = 'Κουμπί Pi-hole';
+$pia_lang['V4_UI_WoL'] = 'Κουμπί WoL στη λίστα συσκευών';
 $pia_lang['V4_UI_Pihole_Help'] = 'Αφήστε το κενό για να κρύψει το κουμπί.'; // @machine-translated
 $pia_lang['V4_UI_Widgets'] = 'Γραφικά συστατικά κεφαλίδας'; // @machine-translated
 $pia_lang['V4_UI_Save'] = 'Αποθήκευση ρυθμίσεων';

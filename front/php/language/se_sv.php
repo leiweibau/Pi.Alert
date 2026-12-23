@@ -1391,6 +1391,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Huvudfärg'; // @machine-translated
 $pia_lang['V4_UI_Previous_Color'] = 'Befintlig färg'; // @machine-translated
 $pia_lang['V4_UI_Color_Help'] = 'Färger förhandsgranska omedelbart; spara för att hålla dem.'; // @machine-translated
 $pia_lang['V4_UI_Pihole'] = 'Pi-hål knapp'; // @machine-translated
+$pia_lang['V4_UI_WoL'] = 'WoL-knapp i enhetslistan';
 $pia_lang['V4_UI_Pihole_Help'] = 'Lämna tom för att dölja knappen.'; // @machine-translated
 $pia_lang['V4_UI_Widgets'] = 'Widgetar i sidhuvudet'; // @machine-translated
 $pia_lang['V4_UI_Save'] = 'Spara inställningar'; // @machine-translated

@@ -1377,6 +1377,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Galvenes krāsa'; // @machine-translated
 $pia_lang['V4_UI_Previous_Color'] = 'Esoša krāsa'; // @machine-translated
 $pia_lang['V4_UI_Color_Help'] = 'Krāsu priekšskatījums nekavējoties; saglabājiet, lai saglabātu.'; // @machine-translated
 $pia_lang['V4_UI_Pihole'] = 'Pi-hole poga';
+$pia_lang['V4_UI_WoL'] = 'WoL poga ierīču sarakstā';
 $pia_lang['V4_UI_Pihole_Help'] = 'Atstājiet tukšu, lai paslēptu pogu.'; // @machine-translated
 $pia_lang['V4_UI_Widgets'] = 'Galvenes logdaļas'; // @machine-translated
 $pia_lang['V4_UI_Save'] = 'Saglabāt iestatījumus';

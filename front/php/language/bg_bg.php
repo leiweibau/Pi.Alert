@@ -1377,6 +1377,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Цвят на заглавната част';
 $pia_lang['V4_UI_Previous_Color'] = 'Съществуващ цвят'; // @machine-translated
 $pia_lang['V4_UI_Color_Help'] = 'Цветовете се виждат незабавно; запазете ги.'; // @machine-translated
 $pia_lang['V4_UI_Pihole'] = 'Бутон за Pi-hole';
+$pia_lang['V4_UI_WoL'] = 'Бутон WoL в списъка с устройства';
 $pia_lang['V4_UI_Pihole_Help'] = 'Оставете празно, за да скриете бутона.'; // @machine-translated
 $pia_lang['V4_UI_Widgets'] = 'Заглавни джаджи'; // @machine-translated
 $pia_lang['V4_UI_Save'] = 'Запазване на настройките';

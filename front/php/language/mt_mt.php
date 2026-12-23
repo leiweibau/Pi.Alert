@@ -1377,6 +1377,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Kulur tal-intestatura'; // @machine-translate
 $pia_lang['V4_UI_Previous_Color'] = 'Kulur eżistenti'; // @machine-translated
 $pia_lang['V4_UI_Color_Help'] = 'Kuluri preview immedjatament; ħlief biex iżommuhom.'; // @machine-translated
 $pia_lang['V4_UI_Pihole'] = 'Buttuna Pi-hole';
+$pia_lang['V4_UI_WoL'] = 'Buttuna WoL fil-lista tal-apparati';
 $pia_lang['V4_UI_Pihole_Help'] = 'Ħallih vojt biex taħbi l-buttuna.'; // @machine-translated
 $pia_lang['V4_UI_Widgets'] = 'Widgets ta\' header'; // @machine-translated
 $pia_lang['V4_UI_Save'] = 'Issejvja s-settings';

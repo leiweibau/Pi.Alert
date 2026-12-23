@@ -1391,6 +1391,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Antraštės spalva'; // @machine-translated
 $pia_lang['V4_UI_Previous_Color'] = 'Esama spalva'; // @machine-translated
 $pia_lang['V4_UI_Color_Help'] = 'Spalvos vaizdas nedelsiant; išsaugoti juos.'; // @machine-translated
 $pia_lang['V4_UI_Pihole'] = 'Pi- hole mygtukas'; // @machine-translated
+$pia_lang['V4_UI_WoL'] = 'WoL mygtukas įrenginių sąraše';
 $pia_lang['V4_UI_Pihole_Help'] = 'Palikite tuščią, kad paslėptumėte mygtuką.'; // @machine-translated
 $pia_lang['V4_UI_Widgets'] = 'Antraštiniai raštai'; // @machine-translated
 $pia_lang['V4_UI_Save'] = 'Išsaugoti nustatymus'; // @machine-translated

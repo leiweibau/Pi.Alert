@@ -1377,6 +1377,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Dath an chinnte'; // @machine-translated
 $pia_lang['V4_UI_Previous_Color'] = 'Dath láithreach'; // @machine-translated
 $pia_lang['V4_UI_Color_Help'] = 'Dathanna réamhamharc láithreach; ach iad a choinneáil.'; // @machine-translated
 $pia_lang['V4_UI_Pihole'] = 'Cnaipe Pi-hole';
+$pia_lang['V4_UI_WoL'] = 'Cnaipe WoL sa liosta gléasanna';
 $pia_lang['V4_UI_Pihole_Help'] = 'Fág folamh a cheilt ar an gcnaipe.'; // @machine-translated
 $pia_lang['V4_UI_Widgets'] = 'giuirléidí Ceanntásc'; // @machine-translated
 $pia_lang['V4_UI_Save'] = 'Sábháil na socruithe';

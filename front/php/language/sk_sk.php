@@ -1377,6 +1377,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Farba hlavičky'; // @machine-translated
 $pia_lang['V4_UI_Previous_Color'] = 'Existujúce farby'; // @machine-translated
 $pia_lang['V4_UI_Color_Help'] = 'Farby náhľad okamžite; uložiť, aby ich.'; // @machine-translated
 $pia_lang['V4_UI_Pihole'] = 'Tlačidlo Pi-hole';
+$pia_lang['V4_UI_WoL'] = 'Tlačidlo WoL v zozname zariadení';
 $pia_lang['V4_UI_Pihole_Help'] = 'Nechaj prázdne, aby si skryl tlačidlo.'; // @machine-translated
 $pia_lang['V4_UI_Widgets'] = 'Komponenty hlavičky'; // @machine-translated
 $pia_lang['V4_UI_Save'] = 'Uložiť nastavenia';

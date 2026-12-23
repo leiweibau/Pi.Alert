@@ -1391,6 +1391,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Колір заголовка'; // @machine-t
 $pia_lang['V4_UI_Previous_Color'] = 'Поточний колір'; // @machine-translated
 $pia_lang['V4_UI_Color_Help'] = 'Кольори відображаються відразу; збережіть їх, щоб застосувати.'; // @machine-translated
 $pia_lang['V4_UI_Pihole'] = 'Кнопка Pi-hole'; // @machine-translated
+$pia_lang['V4_UI_WoL'] = 'Кнопка WoL у списку пристроїв';
 $pia_lang['V4_UI_Pihole_Help'] = 'Залиште порожній, щоб приховати кнопку.'; // @machine-translated
 $pia_lang['V4_UI_Widgets'] = 'Головні віджети'; // @machine-translated
 $pia_lang['V4_UI_Save'] = 'Зберегти налаштування'; // @machine-translated

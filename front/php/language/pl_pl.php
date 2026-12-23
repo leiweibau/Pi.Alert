@@ -1395,6 +1395,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Kolor nagłówka'; // @machine-translated
 $pia_lang['V4_UI_Previous_Color'] = 'Istniejący kolor'; // @machine-translated
 $pia_lang['V4_UI_Color_Help'] = 'Kolory podgląd natychmiast; zapisać je zachować.'; // @machine-translated
 $pia_lang['V4_UI_Pihole'] = 'Przycisk otworu'; // @machine-translated
+$pia_lang['V4_UI_WoL'] = 'Przycisk WoL na liście urządzeń';
 $pia_lang['V4_UI_Pihole_Help'] = 'Pozostawić pusty, aby ukryć przycisk.'; // @machine-translated
 $pia_lang['V4_UI_Widgets'] = 'Widżety nagłówka'; // @machine-translated
 $pia_lang['V4_UI_Save'] = 'Zapisz ustawienia'; // @machine-translated

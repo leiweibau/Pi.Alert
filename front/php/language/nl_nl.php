@@ -1394,6 +1394,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Kleur kop'; // @machine-translated
 $pia_lang['V4_UI_Previous_Color'] = 'Bestaande kleur'; // @machine-translated
 $pia_lang['V4_UI_Color_Help'] = 'Kleurenvoorbeeld onmiddellijk; opslaan om ze te bewaren.'; // @machine-translated
 $pia_lang['V4_UI_Pihole'] = 'Pi-gat knop'; // @machine-translated
+$pia_lang['V4_UI_WoL'] = 'WoL-knop in de apparatenlijst';
 $pia_lang['V4_UI_Pihole_Help'] = 'Laat leeg om de knop te verbergen.'; // @machine-translated
 $pia_lang['V4_UI_Widgets'] = 'Header-widgets'; // @machine-translated
 $pia_lang['V4_UI_Save'] = 'Instellingen opslaan'; // @machine-translated

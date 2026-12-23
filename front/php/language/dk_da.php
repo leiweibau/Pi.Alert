@@ -1394,6 +1394,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Header farve'; // @machine-translated
 $pia_lang['V4_UI_Previous_Color'] = 'Eksisterende farve'; // @machine-translated
 $pia_lang['V4_UI_Color_Help'] = 'Farver forhåndsvisning straks; gemme for at holde dem.'; // @machine-translated
 $pia_lang['V4_UI_Pihole'] = 'Pilehul'; // @machine-translated
+$pia_lang['V4_UI_WoL'] = 'WoL-knap på enhedslisten';
 $pia_lang['V4_UI_Pihole_Help'] = 'Lad tom for at skjule knappen.'; // @machine-translated
 $pia_lang['V4_UI_Widgets'] = 'Hovedkontroller'; // @machine-translated
 $pia_lang['V4_UI_Save'] = 'Gem indstillinger'; // @machine-translated

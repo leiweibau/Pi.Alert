@@ -1377,6 +1377,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Culoare antet'; // @machine-translated
 $pia_lang['V4_UI_Previous_Color'] = 'Culoare existentă'; // @machine-translated
 $pia_lang['V4_UI_Color_Help'] = 'Culorile previzualizarea imediat; cu excepția pentru a le păstra.'; // @machine-translated
 $pia_lang['V4_UI_Pihole'] = 'Buton Pi-hole';
+$pia_lang['V4_UI_WoL'] = 'Buton WoL în lista de dispozitive';
 $pia_lang['V4_UI_Pihole_Help'] = 'Lasă-l gol pentru ascunde butonul.'; // @machine-translated
 $pia_lang['V4_UI_Widgets'] = 'widget-uri antet'; // @machine-translated
 $pia_lang['V4_UI_Save'] = 'Salvează setările';

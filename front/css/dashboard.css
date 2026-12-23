@@ -2,6 +2,21 @@
 .dashboard-speedtest-chart { height: 13rem; }
 .dashboard-donut-chart { height: 15rem; max-width: 17rem; margin-inline: auto; }
 .dashboard-history-chart { height: 180px; }
+/* Match the adjacent history card and keep a scroll area when the cards stack. */
+#dashboard-page .dashboard-events { padding: 0; overflow: auto; max-height: 23rem; }
+@media (min-width: 1200px) {
+  #dashboard-page .dashboard-events { flex-basis: 0; max-height: none; }
+}
+#tableEvents thead { position: sticky; top: 0; z-index: 1; background: var(--bs-body-bg); }
+#tableEvents th:first-child, #tableEvents td:first-child { padding-left: 1rem; }
+#tableEvents td:first-child { overflow-wrap: anywhere; }
+#tableEvents td:nth-child(2) { white-space: nowrap; }
+#tableEvents th:last-child, #tableEvents td:last-child { padding-right: 1rem; }
+@media (min-width: 768px) and (max-width: 991.98px) {
+  .pialert-dashboard-no-sidebar .app-header .nav-link { padding-inline: .5rem; }
+  .pialert-dashboard-brand { margin-right: .25rem; }
+  #dashboardRefreshCountdown { height: auto; font-size: .875rem; line-height: 1.15; text-align: center; text-wrap: balance; }
+}
 .dashboard-report-list { max-height: 13rem; overflow-y: auto; }
 .dashboard-report-list li { display: flex; justify-content: space-between; gap: .5rem; padding-block: .25rem; border-bottom: 1px solid var(--bs-border-color); }
 .dashboard-modal-content { white-space: pre-wrap; max-height: 65vh; overflow: auto; border: 0; color: var(--bs-body-color); }

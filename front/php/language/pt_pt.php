@@ -1377,6 +1377,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Cor do cabeçalho'; // @machine-translated
 $pia_lang['V4_UI_Previous_Color'] = 'Cor existente'; // @machine-translated
 $pia_lang['V4_UI_Color_Help'] = 'Visualização das cores imediatamente; salve para mantê- las.'; // @machine-translated
 $pia_lang['V4_UI_Pihole'] = 'Botão do Pi-hole';
+$pia_lang['V4_UI_WoL'] = 'Botão WoL na lista de dispositivos';
 $pia_lang['V4_UI_Pihole_Help'] = 'Deixe vazio para esconder o botão.'; // @machine-translated
 $pia_lang['V4_UI_Widgets'] = 'Elementos de cabeçalho'; // @machine-translated
 $pia_lang['V4_UI_Save'] = 'Guardar definições';

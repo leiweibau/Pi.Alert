@@ -33,7 +33,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $piholeUrl = $_POST['pihole_url'] ?? null;
         $favicon = $_POST['favicon'] ?? null;
         if (!is_string($pageLength) || !preg_match('/^-?\d+$/D', $pageLength) || !is_string($icmpPageLength) || !preg_match('/^-?\d+$/D', $icmpPageLength) || !is_string($language) || !is_string($theme) || !is_string($sidebarColor) || !is_string($headerColor) || !is_string($piholeUrl) || !pialert_v4_ui_valid_favicon($favicon)) throw new InvalidArgumentException('Invalid form data');
-        pialert_v4_ui_update_many(array(
+        $patch = array(
             'devices.columns'=>$columns,
             'devices.page_length'=>(int) $pageLength,
             'icmp.columns'=>$icmpColumns,
@@ -55,7 +55,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             'appearance.pihole_url'=>$piholeUrl,
             'appearance.favicon'=>$favicon,
             'appearance.header_widgets'=>$widgets,
-        ), (int) $revision);
+        );
+        if (isset($_POST['wol_types_present'])) $patch['devices.wol_types'] = $_POST['wol_types'] ?? array();
+        pialert_v4_ui_update_many($patch, (int) $revision);
         header('Location: ./ui_settings.php?saved=1', true, 303);
         exit;
     } catch (DomainException $e) {
@@ -76,6 +78,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 }
 
 $settings = pialert_v4_ui_read();
+$wolTypes = pialert_v4_ui_wol_options($settings['devices']['wol_types']);
 require_once __DIR__ . '/php/shell.php';
 $strings = array(
     'title'=>$pia_lang['V4_UI_Title'],
@@ -255,10 +258,24 @@ pialert_v4_shell_start(
             <label class="visually-hidden" for="ui-tempunit-selector"><?= h($pia_lang['V4_Temperature']); ?></label><select class="form-select" id="ui-tempunit-selector"><option value="C">°C</option><option value="F">°F</option><option value="K">K</option></select>
             <div class="form-text mt-2"><?= h($pia_lang['V4_UI_Temperature_Help']); ?></div>
           </div></div>
-          <div class="col-12 col-lg-4"><div class="pialert-ui-button-group rounded-3 p-3 h-100">
-            <h4 class="h6 mb-3"><?= h($uiText('pihole')); ?></h4>
-            <label class="form-label" for="ui-pihole">URL</label><input class="form-control" id="ui-pihole" type="url" name="pihole_url" maxlength="2048" placeholder="https://pi.hole/" value="<?= h($settings['appearance']['pihole_url']); ?>"><div class="form-text"><?= h($uiText('pihole_help')); ?></div>
-          </div></div>
+          <div class="col-12 col-lg-8 d-grid gap-3 ui-button-pair">
+            <div class="pialert-ui-button-group rounded-3 p-3">
+              <h4 class="h6 mb-3"><?= h($uiText('pihole')); ?></h4>
+              <label class="form-label" for="ui-pihole">URL</label><input class="form-control" id="ui-pihole" type="url" name="pihole_url" maxlength="2048" placeholder="https://pi.hole/" value="<?= h($settings['appearance']['pihole_url']); ?>"><div class="form-text"><?= h($uiText('pihole_help')); ?></div>
+            </div>
+            <div class="pialert-ui-button-group rounded-3 p-3 d-flex flex-column">
+              <h4 id="ui-wol-heading" class="h6 mb-3"><?= h($pia_lang['V4_UI_WoL']); ?></h4>
+              <div class="ui-wol-types" role="group" aria-labelledby="ui-wol-heading">
+                <?php foreach ($wolTypes as $index => $type): ?>
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="ui-wol-<?= $index; ?>" name="wol_types[]" value="<?= h($type); ?>"<?= in_array($type, $settings['devices']['wol_types'], true) ? ' checked' : ''; ?>>
+                    <label class="form-check-label" for="ui-wol-<?= $index; ?>"><?= h($type); ?></label>
+                  </div>
+                <?php endforeach; ?>
+                <input type="hidden" name="wol_types_present" value="1">
+              </div>
+            </div>
+          </div>
         </div>
         <div class="mt-4 pt-3 border-top">
           <h3 class="h6"><?= h($pia_lang['MT_Tools_Tab_Subheadline_e']); ?></h3>

@@ -4,6 +4,7 @@
   var configElement = document.getElementById('devices-page-config');
   if (!configElement || !$) return;
   var config = JSON.parse(configElement.textContent || '{}');
+  var wolTypes = new Set(config.wolTypes);
   var labels = config.labels || {};
   var logical = window.pialertLogicalDevices;
   var logicalLabels = config.logicalLabels || {};
@@ -212,7 +213,7 @@
   }
 
   function makeWakeOnLanButton (deviceType, mac, ip, name) {
-    if (['Mini PC','Server','Laptop','NAS','PC','Hypervisor','VM Guest'].indexOf(text(deviceType).trim()) === -1 || text(mac).startsWith('Internet')) return null;
+    if (!wolTypes.has(text(deviceType).trim()) || text(mac).startsWith('Internet')) return null;
     var button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-sm btn-outline-danger pialert-device-wol';
     button.setAttribute('aria-label', labels.wolTitle + ': ' + text(name)); button.title = button.getAttribute('aria-label');
     var icon = document.createElement('i'); icon.className = 'fa-solid fa-power-off'; icon.setAttribute('aria-hidden','true'); button.append(icon);

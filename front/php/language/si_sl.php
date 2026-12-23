@@ -1377,6 +1377,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Barva glave'; // @machine-translated
 $pia_lang['V4_UI_Previous_Color'] = 'Obstoječa barva'; // @machine-translated
 $pia_lang['V4_UI_Color_Help'] = 'Barve si takoj ogledajo; shranite jih, da jih obdržite.'; // @machine-translated
 $pia_lang['V4_UI_Pihole'] = 'Gumb Pi-hole';
+$pia_lang['V4_UI_WoL'] = 'Gumb WoL na seznamu naprav';
 $pia_lang['V4_UI_Pihole_Help'] = 'Pusti prazno, da skriješ gumb.'; // @machine-translated
 $pia_lang['V4_UI_Widgets'] = 'Gradniki z glavami'; // @machine-translated
 $pia_lang['V4_UI_Save'] = 'Shrani nastavitve';

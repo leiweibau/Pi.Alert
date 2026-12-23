@@ -145,6 +145,7 @@ $labels = array(
 );
 $logicalLabels = array_filter($pia_lang, static fn($key): bool => str_starts_with((string) $key, 'LD_'), ARRAY_FILTER_USE_KEY);
 $pageConfig = array('viewMode'=>$uiSettings['devices']['view_mode'],'logicalLabels'=>$logicalLabels,'scanSource'=>$SCANSOURCE,'predefinedFilter'=>$predefined_filter,'filterId'=>$filter_id,'filterFields'=>$filter_fields,'hiddenColumns'=>$hiddenColumns,'columnIds'=>array_keys($deviceColumns),'pageLength'=>$uiSettings['devices']['page_length'],'order'=>pialert_v4_ui_numeric_order($uiSettings),'labels'=>$labels,
+    'wolTypes'=>$uiSettings['devices']['wol_types'],
     'history'=>array('time'=>array_reverse($history[0]),'down'=>array_reverse($history[1]),'online'=>array_reverse($history[3]),'archived'=>array_reverse($history[4])));
 
 pialert_v4_shell_start($title, 'home', array('lib/datatables/datatables.net-bs5-3.1.2/css/dataTables.bootstrap5.min.css','css/devices.css','css/entity-actions.css'));

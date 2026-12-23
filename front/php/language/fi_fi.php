@@ -1391,6 +1391,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Otsikkoväri'; // @machine-translated
 $pia_lang['V4_UI_Previous_Color'] = 'Olemassa oleva väri'; // @machine-translated
 $pia_lang['V4_UI_Color_Help'] = 'Värit esikatselu välittömästi; tallenna pitää ne.'; // @machine-translated
 $pia_lang['V4_UI_Pihole'] = 'Pi-reikänappi'; // @machine-translated
+$pia_lang['V4_UI_WoL'] = 'WoL-painike laiteluettelossa';
 $pia_lang['V4_UI_Pihole_Help'] = 'Jätä tyhjän päälle.'; // @machine-translated
 $pia_lang['V4_UI_Widgets'] = 'Otsikko'; // @machine-translated
 $pia_lang['V4_UI_Save'] = 'Tallenna asetukset'; // @machine-translated

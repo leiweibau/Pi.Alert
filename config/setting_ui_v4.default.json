@@ -1,8 +1,9 @@
 {
-    "schema": 15,
+    "schema": 16,
     "revision": 0,
     "devices": {
         "view_mode": "interfaces",
+        "wol_types": ["Hypervisor", "Laptop", "Mini PC", "NAS", "PC", "Server", "VM Guest"],
         "columns": {
             "ConnectionType": false,
             "Owner": true,

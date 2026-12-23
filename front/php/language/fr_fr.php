@@ -1391,6 +1391,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Couleur de l\'en-tête'; // @machine-translat
 $pia_lang['V4_UI_Previous_Color'] = 'Couleur existante'; // @machine-translated
 $pia_lang['V4_UI_Color_Help'] = 'Prévisualiser les couleurs immédiatement ; enregistrer pour les garder.'; // @machine-translated
 $pia_lang['V4_UI_Pihole'] = 'Bouton Pi-hole'; // @machine-translated
+$pia_lang['V4_UI_WoL'] = 'Bouton WoL dans la liste des appareils';
 $pia_lang['V4_UI_Pihole_Help'] = 'Laissez vide pour cacher le bouton.'; // @machine-translated
 $pia_lang['V4_UI_Widgets'] = 'En-têtes'; // @machine-translated
 $pia_lang['V4_UI_Save'] = 'Enregistrer les paramètres'; // @machine-translated

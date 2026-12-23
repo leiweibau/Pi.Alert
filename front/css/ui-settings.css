@@ -1,6 +1,11 @@
 #v4-ui-settings .ui-favicon-menu { max-height: min(22rem, 60vh); overflow-y: auto; min-width: min(24rem, 90vw); }
 #v4-ui-settings #ui-favicon-preview { object-fit: contain; background: var(--bs-tertiary-bg); border: 0; border-radius: .375rem; }
 #v4-ui-settings .pialert-ui-button-group { background: var(--pa-surface-soft, var(--bs-tertiary-bg)); }
+#v4-ui-settings .ui-button-pair { grid-auto-columns: minmax(0, 1fr); grid-auto-rows: 1fr; }
+@media (min-width: 992px) {
+  #v4-ui-settings .ui-button-pair { grid-auto-flow: column; }
+}
+#v4-ui-settings .ui-wol-types { flex: 1 1 0; min-height: 5.5rem; overflow-y: auto; overflow-wrap: anywhere; padding-inline: .25rem; }
 /* Match the widget palette, using each theme's tint for its gradient cards. */
 #v4-ui-settings .pialert-widget-switch { --pialert-widget-color: var(--bs-primary); }
 #v4-ui-settings .pialert-widget-switch[data-widget-tone="success"] { --pialert-widget-color: rgb(var(--pa-kpi-success, var(--bs-success-rgb))); }

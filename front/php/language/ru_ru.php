@@ -1504,6 +1504,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Цвет шапки'; // @machine-translated
 $pia_lang['V4_UI_Previous_Color'] = 'Текущий цвет'; // @machine-translated
 $pia_lang['V4_UI_Color_Help'] = 'Цвета предпросмотра применяются сразу; нажмите «Сохранить», чтобы применить их на постоянной основе.'; // @machine-translated
 $pia_lang['V4_UI_Pihole'] = 'Кнопка Pi-hole'; // @machine-translated
+$pia_lang['V4_UI_WoL'] = 'Кнопка WoL в списке устройств';
 $pia_lang['V4_UI_Pihole_Help'] = 'Оставьте поле пустым, чтобы скрыть кнопку.'; // @machine-translated
 $pia_lang['V4_UI_Widgets'] = 'Виджеты шапки'; // @machine-translated
 $pia_lang['V4_UI_Save'] = 'Сохранить настройки'; // @machine-translated

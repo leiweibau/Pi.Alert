@@ -1392,6 +1392,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Color de cabeza'; // @machine-translated
 $pia_lang['V4_UI_Previous_Color'] = 'Color existente'; // @machine-translated
 $pia_lang['V4_UI_Color_Help'] = 'Colores previsualizar inmediatamente; guardar para guardarlos.'; // @machine-translated
 $pia_lang['V4_UI_Pihole'] = 'Botón de tubo'; // @machine-translated
+$pia_lang['V4_UI_WoL'] = 'Botón WoL en la lista de dispositivos';
 $pia_lang['V4_UI_Pihole_Help'] = 'Deja vacío para ocultar el botón.'; // @machine-translated
 $pia_lang['V4_UI_Widgets'] = 'widgets Header'; // @machine-translated
 $pia_lang['V4_UI_Save'] = 'Guardar configuración'; // @machine-translated

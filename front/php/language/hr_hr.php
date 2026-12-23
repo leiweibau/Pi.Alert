@@ -1377,6 +1377,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Boja zaglavlja'; // @machine-translated
 $pia_lang['V4_UI_Previous_Color'] = 'Boja postojećeg'; // @machine-translated
 $pia_lang['V4_UI_Color_Help'] = 'Pregled boja odmah; spremi da ih zadržiš.'; // @machine-translated
 $pia_lang['V4_UI_Pihole'] = 'Gumb Pi-hole';
+$pia_lang['V4_UI_WoL'] = 'Gumb WoL na popisu uređaja';
 $pia_lang['V4_UI_Pihole_Help'] = 'Ostavi prazno da sakriješ dugme.'; // @machine-translated
 $pia_lang['V4_UI_Widgets'] = 'Zaglavlja'; // @machine-translated
 $pia_lang['V4_UI_Save'] = 'Spremi postavke';

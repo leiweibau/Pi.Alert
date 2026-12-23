@@ -1377,6 +1377,7 @@ $pia_lang['V4_UI_Header_Color'] = 'Päise värvus'; // @machine-translated
 $pia_lang['V4_UI_Previous_Color'] = 'Olemasolev värvus'; // @machine-translated
 $pia_lang['V4_UI_Color_Help'] = 'Värvid eelvaatluse kohe; salvestada, et neid hoida.'; // @machine-translated
 $pia_lang['V4_UI_Pihole'] = 'Pi-hole’i nupp';
+$pia_lang['V4_UI_WoL'] = 'WoL-nupp seadmete loendis';
 $pia_lang['V4_UI_Pihole_Help'] = 'Nuppu peitmiseks jätta tühjaks.'; // @machine-translated
 $pia_lang['V4_UI_Widgets'] = 'Päisevidinad'; // @machine-translated
 $pia_lang['V4_UI_Save'] = 'Salvesta seaded';
