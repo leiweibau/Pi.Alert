@@ -1,13 +1,23 @@
 # Pi.Alert documentation
 
-Start with the [installation instructions](../README.md#installation) or [first steps after installation](FIRST_START_GUIDE.md). For an existing installation, use the [configuration reference](PIALERT_CONF.md) or look up a [command](PIALERTCLI.md).
+Start with the [installation instructions](../README.md#installation) or the [illustrated first start guide](FIRST_START_GUIDE.md). For an existing installation, use the [configuration reference](PIALERT_CONF.md) or look up a [command](PIALERTCLI.md).
+
+## First visit
+
+[Open Pi.Alert and explore the device list](FIRST_START_GUIDE.md) or [choose a chapter](FIRST_START_GUIDE.md#take-the-tour). The screenshots follow a newly discovered phone and a printer that goes offline.
+
+| Goal | First start guide |
+| --- | --- |
+| Find your way around | [1 · Navigation and reports](guide/001.md) · [2 · Check the first scan](guide/002.md) · [3 · Scans and imports](guide/003.md) |
+| Identify a device and follow its history | [4 · Device list](guide/004.md) · [5 · Device details](guide/005.md) · [6 · Events, presence and journal](guide/006.md) |
+| Explore the other pages | [7 · Network, web services and ICMP](guide/007.md) · [8 · Dashboard and appearance](guide/008.md) · [9 · Alerts and backups](guide/009.md) |
 
 ## Set up Pi.Alert
 
 | Task | Guide |
 | --- | --- |
 | Install or upgrade | [Linux distributions](LINUX-DISTRIBUTIONS.md) · [Updating](../README.md#updating) · [Moving to /opt](MIGRATION_HOME_TO_OPT.md) |
-| Find your way around | [Navigation and reports](guide/001.md) · [Settings](guide/002.md) · [More guides](guide/004.md) · [Screenshots](SCREENSHOTS.md) |
+| Preview the interface | [Screenshots and themes](SCREENSHOTS.md) |
 | Protect access | [Security](SECURITY.md) · [Two-factor authentication](OTP.md) · [Lost authenticator](OTP.md#recover-access) |
 | Configure discovery | [Scan sources and schedules](SCANNING.md) · [Imports](guide/003.md) · [Offline mode](OFFLINE_MODE.md) |
 | Connect remote sites | [Satellites](SATELLITES.md) · [Proxy server](PROXY_MODE.md) |
