@@ -17,6 +17,10 @@ interface with your Pi.Alert password and a code from an authenticator app.
   reset button on the login page and no recovery code to enter in the browser.
 - Check that the host and the device running the app keep accurate time.
 
+If **Enable TOTP** is unavailable, check the login setting first. Set a private password with [pialert-cli](PIALERTCLI.md) before enabling protection.
+
+![Security controls before password protection is enabled](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/guide/totp.png)
+
 ## Set up the authenticator app
 
 1. Sign in over HTTPS. Open **Settings and Maintenance → Settings → Security**
@@ -38,6 +42,10 @@ from configuration and database downloads and the updater's backup archive.
 Restoring a configuration or database on this host does not reset TOTP.
 When migrating to a new host, transfer the private directory securely with
 its permissions or enroll a new authenticator before allowing access.
+
+## Check the journal
+
+Open **Journal** after signing in again. Look for **TOTP enabled** at the enrollment time. Failed verification and reset have separate entries. If you did not initiate a change, restrict access to the installation and investigate from a trusted host. Keep QR codes, setup keys and recovery data private.
 
 ## If Pi.Alert rejects a code
 
@@ -77,3 +85,5 @@ Codes use SHA-1 and 30-second intervals. Pi.Alert accepts a clock difference of
 one interval in either direction and rejects previously used intervals.
 Five consecutive failed checks block verification for five minutes across
 all browsers. If the login expires, enter the password again.
+
+[Documentation](README.md)

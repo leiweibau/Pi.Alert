@@ -1,30 +1,23 @@
-## Things to keep in mind when using different Linux distributions
+# Installation on Debian-based systems
 
-## DietPi
+The standard [installer](../install/pialert_install.sh) uses `/opt/pialert` and serves `/pialert/` through lighttpd. Check for an existing installation, occupied web ports and a customized web root before proceeding. Use [migration](MIGRATION_HOME_TO_OPT.md) for a home-directory install and [updating](../README.md#updating) for an existing installation under `/opt`.
 
-- If you want to install both Pi-hole and Pi.Alert, use the installation script provided by me to install both services. If you have already installed Pi-hole via "dietpi-software", uninstall it and then install it again using my installation script. The background here is that the way Pi-hole is installed via the DietPi software manager breaks the installation of Pi.Alert, in particular the web server configuration.
-- Normally, the standard user has sudo rights and is also in the sudoers group. In this case, both Pi-hole and Pi.Alert can be installed without "sudo". In this case, the "working directory" of Pi.Alert is the folder "/home/[username]/pialert". In the event that the installation was carried out with "sudo", it is "/root/pialert"
-- In the case that the "Shutdown" and "Reboot" buttons do not work, follow these steps.
-```
-sudo systemctl unmask systemd-logind.service
-sudo systemctl enable systemd-logind.service
-sudo systemctl start systemd-logind.service
-sudo reboot
-```
+## DietPi and existing Pi-hole installations
+
+Keep a working Pi-hole installation. Record its current addresses, web ports and any reverse proxy settings. Check the running services with `systemctl status pihole-FTL lighttpd` and `sudo ss -ltnp`. A missing service on a fresh host is expected.
+
+If the installer detects a running Pi-hole 6, it asks to move Pi-hole HTTP to port 8080. Declining stops installation. Accepting changes the FTL web listeners, including HTTPS on 443, and restarts FTL. Check custom listeners and other applications first. When asked about the default website, consider any existing site at the web root.
+
+Afterwards, check both `http://HOST/pialert/` and `http://HOST:8080/admin/` from the trusted network. For the Pi-hole 6 import, enter the reachable **base** address such as `http://HOST:8080` in `PIHOLE6_URL`. Prefer a working HTTPS endpoint when available. See [Pi-hole connection errors](TROUBLESHOOTING.md#pi-hole-6-url-or-json-errors-during-a-scan).
+
+If host power controls fail, check whether the host permits them and inspect `systemctl status systemd-logind`. A container or a deliberately restricted system may delegate these controls to the host administrator.
 
 ## Ubuntu Server
 
-- Tested with Ubuntu Server 24.0x LTS and 25.0x
-- It may happen that during the installation, the installation pauses after the text output "Scanning linux images..." without any further notice. At this point, pressing the Enter key will continue the installation. This can be repeated several times.
-  
-  ![linuxdist1][linuxdist1] 
+On Ubuntu Server, for example 24.04 LTS, the package manager may pause after “Scanning linux images…”. Review the prompt and pending service restarts in the installation terminal before continuing.
 
-- To set the time zone correctly, use the command:
-```
-tzselect
-```
+![Package installation prompt on Ubuntu Server](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/install_hints_linuxdist.png)
 
-[Back](https://github.com/leiweibau/Pi.Alert#installation)
+Use `timedatectl status` to inspect the system clock. `tzselect` helps identify a zone name. Set `SYSTEM_TIMEZONE` in [pialert.conf](PIALERT_CONF.md) separately, then compare the system and PHP zones on **System information**.
 
-
-[linuxdist1]: https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/install_hints_linuxdist.png       "linuxdist1"
+[Documentation](README.md) · [First sign-in](FIRST_START_GUIDE.md)

@@ -58,4 +58,10 @@ successful WAN lookup replaces the placeholder. Subsequent public IP changes
 are recorded normally and follow the Internet device's event notification
 setting.
 
-[Configuration reference](PIALERT_CONF.md) · [Back to Pi.Alert](../README.md)
+## Check an isolated installation
+
+After saving, confirm **Offline mode → Active** in System information. Wait for the next scheduled task and one full main scan. Check the scheduled task log, verify the local Internet placeholder and confirm that a known local host still updates. Test a local report channel separately. If a target is timing out, review DNS and every destination configured for that service.
+
+![Active offline mode under General](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/guide/offline-mode.png)
+
+[Configuration reference](PIALERT_CONF.md) · [Scanning](SCANNING.md) · [Documentation](README.md)

@@ -60,7 +60,9 @@ unchecked to preserve each device's existing setting.
 **Save** applies the changes immediately. **DELETE DEVICES** asks for
 confirmation before removing the selected entries from the database.
 
-[Back to documentation](../README.md#documentation)
+For a first edit, filter the list to two known clients, choose **Select visible** and clear the search to check the selection. Enable only **Location**, enter `Office` and save. Reopen each entry to confirm that the owner and alert flags are unchanged.
+
+[Device assignments](DEVICE_MANAGEMENT.md) · [Documentation](README.md)
 
 [open_bulkeditor]:    https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/bulkeditor_open.png           "Open bulkeditor"
 [bulkeditor_list]:    https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/bulkeditor_list.png           "Bulkeditor list"

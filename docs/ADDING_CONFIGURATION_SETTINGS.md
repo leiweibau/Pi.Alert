@@ -1,4 +1,4 @@
-# Adding a Configuration Setting
+# Adding a configuration setting for contributors
 
 This document describes every code change required when adding a setting to
 `config/pialert.conf`. Pi.Alert configuration uses a deliberately restricted
@@ -28,18 +28,16 @@ Use an uppercase name such as `EXAMPLE_SETTING`. For every new setting:
    when editor behavior is relevant, `back/test_config_editor.py`.
 9. Run all checks listed at the end of this document.
 
-The example configuration must contain every key in `ALL_KEYS` exactly once.
-It is never read, modified, backed up, migrated, or deleted by the updater,
-backend, or WebGUI. Users may manually copy it to `pialert.conf`.
+The example configuration must contain every key in `ALL_KEYS` exactly once. Keep it separate from the active configuration and its backups. Use a copy for testing.
 
-The updater does not depend on section headings or key order. It preserves
+The migration reads assignments independently of section headings and key order. It preserves
 existing assignments and adds missing keys from its internal defaults.
 Deprecated settings are removed by exact assignment name, never by deleting a
 range between comment headings.
 
 ## Supported Configuration Syntax
 
-The loader accepts comments, blank lines, and one assignment per known key.
+The loader accepts comments, blank lines, and one assignment per known key. See the [raw service password syntax](PIALERT_CONF.md#passwords-the-same-text-in-the-web-editor-and-the-shell) for the exception to ordinary Python string syntax.
 Values are limited to the types documented below. General expressions,
 function calls, imports, attribute access, comprehensions, dictionaries,
 tuples, f-strings, and string concatenation are rejected.
@@ -159,16 +157,9 @@ replacement secret. When the submitted value exactly matches the mask derived
 from the newly verified backup, `back/config_editor.py` restores the real
 value before validation and storage.
 
-New secret values are serialized as Python string data. Neither real values nor
-masks may appear in HTTP errors, journals, server logs, test output, or diffs.
+`MASKED_SECRET_KEYS` controls redaction in the web editor. `RAW_PASSWORD_KEYS` selects masked service credentials ending in `_PASS` or `_PASSWORD`, excluding the web login hash. API keys, tokens and `PIALERT_WEB_PASSWORD` keep quoted literal syntax. Use `config_value_literal` to serialize a replacement in the active format. Keep real credentials out of errors, journals, diffs and tests.
 
-If a secret is consumed by `pialert.py` or `pialert_reporting_test.py` and
-requires the legacy opaque-backslash compatibility layer, add it to the
-corresponding runtime recovery list. Preserve this order:
-
-1. structurally parse the configuration;
-2. recover the legacy opaque value;
-3. run typed validation.
+Test both an existing legacy file and a migrated file with `CONFIG_PASSWORDS_RAW = True`. Include an apostrophe at the end, backslashes, spaces and a hash character. Check that the migration preserves decoded values and that an unchanged mask survives a second save. A changed value must reach the consumer without an extra escaping step. Check that satellite authentication settings stay together below `SATELLITE_PROXY_URL`.
 
 ## Tests
 
@@ -183,21 +174,28 @@ For every new setting, add at least:
 - a WebEditor round trip when the value can be changed there;
 - masked-secret retention and replacement cases for secrets.
 
-Run from the Pi.Alert root:
+Run from a development checkout containing the test fixtures. Packaged installations can omit `_workspace/tests`. Run configuration tests in an isolated tree with an example `config/pialert.conf`. Ensure `PIALERT_PATH` in both test files matches that tree. The example commands below assume `/opt/pialert`.
 
 ```bash
+set -e
+candidate=$(mktemp)
+cp config/pialert.example.conf "$candidate"
+# Apply a proposed change to this private candidate file.
 php -l front/php/server/config_file.php
 php -l front/php/server/files.php
 python3 -m py_compile \
   back/config_validation.py back/config_editor.py back/validate_pialert_config.py
-python3 -m unittest back/test_config_validation.py back/test_config_editor.py
+python3 -m unittest back/test_config_validation.py back/test_config_editor.py back/test_raw_passwords.py
 php _workspace/tests/php/test_config_editor_roundtrip.php
 python3 back/validate_pialert_config.py \
-  config/pialert.conf --expected-pialert-path /opt/pialert
+  "$candidate" --expected-pialert-path /opt/pialert
 python3 back/validate_pialert_config.py \
   config/pialert.example.conf --expected-pialert-path /opt/pialert
+rm -- "$candidate"
 ```
 
 Automated editor tests must use temporary files and must never modify the
 active `config/pialert.conf`. Never use production secrets in fixtures or
 paste them into logs, issue reports, or diffs.
+
+[Documentation](README.md)

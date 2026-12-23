@@ -1,98 +1,32 @@
-# Pi.Alert - Device Management
-<!--- --------------------------------------------------------------------- --->
-To edit device information:
-  - Select "Devices" in the menu on the left of the screen
-  - Find the device you want to edit in the central table
-  - Go to the device page by clicking on the device name or status
-  - Press "Details" tab of the device
-  - Edit the device data
-  - Press the "Save" button
+# Devices and device assignments
 
+Open **Devices**, choose the scan source and select the name of a device. Each MAC address has its own settings, history and alert state. Check **Last IP**, **First connection**, **Last connection** and the vendor before identifying an unfamiliar entry. For a locally administered address, see [private MAC addresses](RAMDOM_MAC.md).
 
-![Device Details][screen1]
+![Device details with network settings and alerts](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/device-details.png)
 
+## Edit an individual entry
 
-## Main Info
-  - **MAC**: MAC addres of the device. Not editable.
-  - **Name**: Friendly device name
-  - **Owner**: Device owner (The list is self-populated with existing owners)
-  - **Type**: Select a device type from the dropdown list (Smartphone, Table,
-      Laptop, TV, router, ....) or type a new device type
-  - **Vendor**: Automatically updated by Pi.Alert when empty
-  - **Model**: The model name to describe the device in more detail
-  - **Serial Number**: Here you can enter any existing serial number for unique identification
-  - **Group**: Select a grouper ('Always on', 'Personal', Friends') or type your own Group name
-  - **Location**: Select a location ('Hall', 'Kitchen', ....) of the device
-  - **Favorite**: Mark the device as favorite and then it will appears at the begining of the device list
-  - **Comments**: Type any comments for the device
+- Fill in **Name**, owner, type, group and location. **Group** is a searchable category. Use **Assigned device** to combine interfaces. Leave the vendor empty for a [vendor lookup](VENDOR_ASSIGNMENT.md).
+- Set **Network node** and **Target Port Number** for the [network map](NETWORK_RELATIONSHIP.md). Connection type, link speed and **Static IP** describe the device. They do not configure its network interface.
+- Set **Favorite** for quick filtering. Clear **New Device** when you recognize the device. **Archived** keeps the entry for reference. **Show on "Presence"** controls calendar visibility.
+- **Scan Cycle** selects whether the device is scanned (1 or 0). **Scan Validation** delays the offline decision. With 2, the first two consecutive misses show **Online***. A third miss confirms absence. Detection clears pending validation.
+- **Alert All Events** covers events such as connections, disconnections and address changes. Enable **Alert Down** for devices expected to stay online. **Skip repeated notifications during** limits repeated reports for the configured hours. Check the [delivery channel](NOTIFICATIONS.md) as well.
+- Choose **Save**. Clearing **New Device** updates the sidebar count. Disabling **Alert Down** on an absent device removes it from the down count. Use **Sessions**, **Presence** and **Events** for the individual history. Review [Actions and Tools](TOOLS.md) before running tests. Satellite entries hide the Tools tab.
 
-## Session Info
-  - **Status**: Show device status : Online / Offline
-  - **First Session**: Date and time of the first connection
-  - **Last Session**: Date and time of the last connection
-  - **Last IP**: Last known IP used during the last connection
-  - **Static IP**: Check this box to identify devices that always use the
-      same IP
+## Group a laptop's Ethernet and Wi-Fi addresses
 
-## Network
-  - **Uplink Target**: A switch, router or similar device created on the network side.
-  - **Target Port Number**: The port number of this device to which the host is connected.
-  - **Connection Type**: Self explanatory
-  - **Link Speed**: Self explanatory
+1. Open **Device assignments** in the device table header. Choose **Create grouped device**, enter a unique name such as *Office laptop*, complete any shared information and save.
+2. Open each MAC entry under **Devices**. Set **Assigned device** to *Office laptop* and save each one. An entry belongs to one device at a time.
+3. Return to **Device assignments** and check the member list. Enable **Show grouped devices** and return to the list. Switch back to individual entries when investigating a specific interface.
 
+![Office laptop with two assigned MAC entries](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/guide/assignments.png)
 
-## Events & Alerts config
-  - **Scan Cycle**: Select the scan cycle: 0, 1'
-  - **Alert All Events**: Send a notification in each event (connection,
-      disconnection, IP Changed, ...)
-  - **Alert Down**: Send a notification when the device is down
-    - *(Userful with "always connected" devices: Router, AP, Camera, Alexa,
-      ...)*
-  - **Skip repeated notifications during**: Do not send more than one
-      notification to this device for X hours
-    - *(Useful to avoid notification saturation on devices that frequently
-      connects and disconnects)*
-  - **Scan Validation**: The "Scan Validation" parameter determines how many consecutive scans 
-      must detect a device as offline before its status is officially changed to "offline" or 
-      "down." If a validation is pending, the device is marked as "online*" (with an asterisk as an indicator).
-  - **Show on "Presence"**: The device can be hidden on the “Presence” page, 
-    e.g. to increase the overview or because presence tracking is not necessary.
+Select the grouped name to see its members and open a MAC entry for details. The grouped name, owner, type, group, location and vendor come from the assignment. The group is a favorite if any active member is a favorite.
 
-# Random MAC's
-<!--- --------------------------------------------------------------------- --->
+The status and online count use non-archived members. **Online** means all active members are present, **Partial** means some are present and **Offline** means none are present. If every member is archived, the group is **Archived**. The IP count reflects active members with a valid last IP. A filter can match only one member while the row still summarizes the group.
 
-These **random MACs** are used for software-based network interfaces. Here, however, **Random** does not mean that they necessarily change every time, but merely that they were created **randomly**. 
-Such **Random MACs** can currently be recognized by the characters "2", "6", "A", or "E" as the 2nd character in the Mac address.
+The activity graph and [bulk editor](BULKEDITOR.md) continue to use individual MAC entries. Grouping does not merge histories or turn off alerts on an unused interface.
 
-The newer versions of some operating systems (IOS and Android) also have a function to improve data protection: **Random MACs**.
-This functionality allows you to **hide the true MAC** of the device and **assign a random MAC** when we connect to WIFI networks.
+To release one MAC address, select **No assignment** in its details and save. Deleting a grouped device removes the assignments while preserving the MAC entries, their settings and history. **Delete Device** on a MAC entry and **Delete Events** have different effects. [Back up](BACKUP_RESTORE.md) before removing records.
 
-This behavior is especially useful when connecting to WIFI's that we do not know, but it **is totally useless when connecting to our own WIFI's** or known networks.
-
-**I recommend disabling this operation when connecting our devices to our own WIFI's**, in this way, Pi.Alert will be able to identify the device, and it
-will not identify it as a new device every so often (every time IOS or Android decides to change the MAC).
-
-### IOS
-![ios][ios]
-
-  - [Use private Wi-Fi addresses in iOS 14](https://support.apple.com/en-us/HT211227)
-
-### Android
-![Android][Android]
-
-  - [How to Disable MAC Randomization in Android 10](https://support.boingo.com/s/article/How-to-Disable-MAC-Randomization-in-Android-10-Android-Q)
-  - [How do I disable random Wi-Fi MAC address on Android 10](https://support.plume.com/hc/en-gb/articles/360052070714-How-do-I-disable-random-Wi-Fi-MAC-address-on-Android-10-)
-
-### License
-  GPL 3.0
-  [Read more here](../LICENSE.txt)
-  
-  ***Suggestions and comments are welcome***
-
-
-<!--- --------------------------------------------------------------------- --->
-[main]:    https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/1_devices.jpg      "Main screen"
-[screen1]: https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/device-details.png  "Screen 1"
-[ios]:     https://9to5mac.com/wp-content/uploads/sites/6/2020/08/how-to-use-private-wifi-mac-address-iphone-ipad.png?resize=2048,1009 "ios"
-[Android]: https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/android_random_mac.jpg  "Android"
-
+[Documentation](README.md) · [Filters and appearance](APPEARANCE.md)

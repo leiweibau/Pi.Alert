@@ -21,14 +21,22 @@ To help keep your installation secure, please follow these recommendations:
 - **Protect the host system.** Use a firewall, restrict unnecessary services, and regularly review your system's security configuration.
 - **Create regular backups.** Ensure you can recover your configuration and data in the event of hardware failure or a security incident.
 
+## Protect credentials and recovery data
+
+- Use HTTPS and a trusted management network. Enable the web login and [TOTP](OTP.md). Test shell access before enrollment. An API key grants its own access independent of the web login.
+- A configuration download contains unmasked credentials. Protect [backups](BACKUP_RESTORE.md), `config/.auth/`, MQTT settings, satellite tokens and any proxy configuration export. Restrict access to diagnostic pages and the web root.
+- Never share a TOTP key or QR code, session cookies, API responses, webhook URLs, report files or satellite installation commands publicly. Rotate exposed credentials and check the journal.
+
 ## Reporting Security Vulnerabilities
+
+Use the [project contact](../README.md#contact) to contact the maintainer privately at `leiweibau@gmail.com`. Start with a short summary and the affected version. Arrange a private transfer for sensitive details. Avoid public issue reports containing exploitable details or private data.
 
 If you discover a security vulnerability, please include as much information as possible:
 
 - A clear description of the vulnerability
 - Steps to reproduce the issue
 - The affected version(s)
-- Relevant logs, screenshots, or proof-of-concept code
+- Minimal redacted logs or screenshots from an isolated example
 - A suggested mitigation or fix, if available
 
 Responsible disclosure gives me the opportunity to investigate the issue, develop a fix, and protect other users before the vulnerability becomes public.
@@ -42,3 +50,5 @@ I take security reports seriously and will make every reasonable effort to inves
 While I will always try to respond promptly, I cannot guarantee response times or release dates for security fixes. Your patience and understanding are greatly appreciated.
 
 Thank you for helping improve the security of this project.
+
+[Documentation](README.md)

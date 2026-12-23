@@ -1,4 +1,4 @@
-# CSRF protection
+# CSRF protection for contributors
 
 Pi.Alert separates read-only browser requests from state-changing requests.
 Read operations use `GET`; every state-changing action uses `POST` and a token
@@ -19,7 +19,7 @@ bound to the current PHP session.
    and a missing or invalid token returns 403.
 
 Browser mutations should use `pialertPost(url, data, callback)` from
-`front/js/pialert_common.js`. It moves query parameters into the POST body,
+`front/js/pialert-common.js`. It moves query parameters into the POST body,
 adds the CSRF header only for the same origin, suppresses identical concurrent
 requests, and adds an operation identifier used to reject replay of critical
 operations. Plain jQuery `$.post()` is also protected by the global same-origin
@@ -32,8 +32,7 @@ token in a URL.
 
 ## Authentication and cookies
 
-The CSRF token is rotated after password login and successful remember-me
-login. It remains stable during the authenticated session so multiple tabs and
+The CSRF token rotates on successful login or restoration from a remember-me cookie. With [TOTP](OTP.md) enabled, verify both steps in tests. The pending enrollment or challenge must not grant an authenticated session. Reopen the login form after a session expires. It remains stable during the authenticated session so multiple tabs and
 parallel refresh requests continue to work. Logout validates CSRF before it
 revokes the remember token or destroys the session.
 After the PHP session expires, a GET request can restore it from the valid
@@ -51,7 +50,7 @@ protected by POST-only routing and per-session CSRF validation.
 
 ## Regression checks
 
-Run:
+Run these from a development checkout containing `_workspace/tests/php`. Packaged installations can omit these test files.
 
 ```sh
 php _workspace/tests/php/test_csrf_security.php
@@ -60,3 +59,5 @@ php _workspace/tests/php/test_auth_cookie_security.php
 
 The CSRF test also fails if production PHP code reintroduces `$_REQUEST` or if
 a central dispatcher loses its method-aware allowlist.
+
+[Documentation](README.md)

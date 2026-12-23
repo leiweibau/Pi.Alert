@@ -1,61 +1,31 @@
-# Pi.Alert Uninstallation Guide
-<!--- --------------------------------------------------------------------- --->
+# Remove Pi.Alert
 
-## One-step Automated Uninstall:
-<!--- --------------------------------------------------------------------- --->
-  #### `sudo bash -c "$(wget -qLO - https://github.com/leiweibau/Pi.Alert/raw/main/install/pialert_uninstall.sh)"`
+Removing `/opt/pialert` deletes both databases, device history, configuration, local backups, reports, satellite credentials and the TOTP store in `config/.auth/`. If you are moving a home-directory installation, use the [migration guide](MIGRATION_HOME_TO_OPT.md) first.
 
-## Uninstallation process (step by step)
-<!--- --------------------------------------------------------------------- --->
+## Before removal
 
-1.1 - Remove Pi.Alert files
-  ```
-  sudo rm -r "/opt/pialert"
-  ```
+1. [Back up the installation and test a restore](BACKUP_RESTORE.md) outside the directory being removed. Save a copy of the relevant crontab and web server configuration.
+2. Identify the installation path with `readlink -f /var/www/html/pialert`. For the standard layout the result is `/opt/pialert/front`. Check `sudo crontab -l` and the installation user's `crontab -l` against [the supplied jobs](../install/pialert.opt.cron). Check system cron files or custom timers if you deployed them.
+3. Stop incoming satellite uploads and any external automation. Wait for active scans and backups to finish. Pause Pi.Alert and prevent scheduled jobs from restarting during removal.
 
-1.2 - Remove Pi.Alert web front
-  ```
-  sudo rm "/var/www/html/pialert"
-  ```
+## Standard installation
 
-1.3 - Remove lighttpd Pi.Alert config
-  ```
-  sudo rm "/etc/lighttpd/conf-available/pialert_front.conf"
-  sudo rm "/etc/lighttpd/conf-enabled/pialert_front.conf"
-  ```
+Review the [uninstaller](../install/pialert_uninstall.sh) supplied with your installation. It targets `/opt/pialert` and edits the **invoking account's** crontab. For the standard root installation, run it from outside the installation tree.
 
-1.4 - Remove lighttpd Pi.Alert cache
-  ```
-  sudo rm -r /var/cache/lighttpd/compress/pialert
-  ```
+```bash
+cd "$HOME"
+sudo bash /opt/pialert/install/pialert_uninstall.sh
+```
 
-1.5 - Remove Pi.Alert crontab jobs
-  ```
-  crontab -l 2>/dev/null | sed ':a;N;$!ba;s/#-------------------------------------------------------------------------------\n#  Pi.Alert\n#  Open Source Network Guard \/ WIFI & LAN intrusion detector \n#\n#  pialert.cron - Back module. Crontab jobs\n#-------------------------------------------------------------------------------\n#  Puche 2021        pi.alert.application@gmail.com        GNU GPLv3\n#-------------------------------------------------------------------------------//g' | crontab -
-  crontab -l 2>/dev/null | sed '/pialert.py/d' | crontab -
-  ```
-1.6 - Remove Pi.Alert helper
-  ```
-  sudo rm /etc/sudoers.d/pialert-backend
-  sudo rm /etc/sudoers.d/pialert-frontend
-  sudo rm /etc/bash_completion.d/pialert-cli
-  sudo rm /usr/share/bash-completion/completions/pialert-cli
-  ```
+Confirm the displayed path. The script removes the application directory, web link, Pi.Alert lighttpd configuration and cache, sudoers entries and shell completion. Check the relevant crontabs again. Jobs with custom paths, wrappers or another account may remain.
 
-### Uninstallation Notes
-<!--- --------------------------------------------------------------------- --->
-  - If you installed Pi-hole during the Pi.Alert installation process,
- 
-    Pi-hole will still be available after uninstalling Pi.Alert
+## Manual or custom installations
 
+- Use `sudo crontab -u ACCOUNT -e` for the verified owner. Remove only the lines that invoke this installation. Preserve other jobs, including those of separate satellites.
+- Check the target of the web link and disable only this site's configuration. Review `/etc/lighttpd/conf-{available,enabled}/pialert_front.conf`, `/var/www/html/pialert` and `/var/cache/lighttpd/compress/pialert`. Verify that other sites still work.
+- Remove only the matching entries in `/etc/sudoers.d/pialert-frontend` and `pialert-backend` and the Pi.Alert completion file in `/etc/bash_completion.d/` or `/usr/share/bash-completion/completions/`. Check the remaining sudoers configuration with `sudo visudo -c`.
+- Remove the verified installation directory last. Keep the off-host recovery copy. Check that no scheduled job recreates files or reports missing paths.
 
-  - lighttpd, PHP, arp-scan & Python have not been uninstalled
- 
-    They may be required by other software
-    
-    You can uninstall them manually with command 'apt-get remove XX'
+Shared dependencies such as PHP, lighttpd, Python and arp-scan may serve other applications. Pi-hole remains installed. Its [web port change](LINUX-DISTRIBUTIONS.md) is separate. Check for conflicts before restoring earlier ports. Retire credentials and retained MQTT topics no longer in use.
 
-### License
-  GPL 3.0
-  [Read more here](../LICENSE.txt)
-
+[Documentation](README.md)

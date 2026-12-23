@@ -1,71 +1,35 @@
-## Help/FAQ
+# Frequently asked questions
 
-<hr>
+## Why does the login page stay hidden after a password change?
 
-### General
+Password and protection are separate settings. Check `PIALERT_WEB_PROTECTION` and try a private browser window to exclude an existing session or remembered login. On the host, use [pialert-cli](PIALERTCLI.md) to set a password and `set_login` to enable login. Use [TOTP recovery](OTP.md#recover-access) if you lost your authenticator. Disabling login alone preserves the enrollment.
 
-#### _My network seems to slow down, streaming "freezes"_
+## How do I paste a password with quotes and backslashes?
 
-It may well be that low-performance devices reach their performance limits with the way Pi.Alert detects new devices in the network. This is further exacerbated if these devices 
-communicate with the network via WLAN. Solutions here would be, if possible, to switch to a cable connection or, if the device is only to be used for a limited period of time, 
-to pause the arp scan on the maintenance page.
+Check [the password format](PIALERT_CONF.md#passwords-the-same-text-in-the-web-editor-and-the-shell) before editing a legacy file. In raw mode you can paste the password immediately after `=` or use one space and an outer pair of single quotes. Two final quotes preserve one literal quote. Tokens and the web password hash use different syntax.
 
-#### _The login page does not appear, even after changing the password_
+## Why is a device new again after deletion?
 
-In addition to the password, the parameter PIALERT_WEB_PROTECTION must also be set to True in the configuration file `~/pialert/config/pialert.conf` or `/opt/pialert/config/pialert.conf`.
+Check its scan source. A router, lease file, Pi-hole or a satellite may still supply a known record. A phone may use a [private address](RAMDOM_MAC.md). Confirm the identity and clear **New Device**, archive the entry or narrowly adjust an [ignore list](SCANNING.md). Check for matching devices before ignoring a prefix.
 
-#### _How do I regain access if I lose my authenticator app?_
+## Why does the network slow down during a scan?
 
-Run `sudo /opt/pialert/back/pialert-cli reset_otp` on the Pi.Alert host.
-Sign in with your web password and [set up TOTP again](OTP.md#recover-access).
-There is no browser reset.
+Compare the timestamps in the scan, speed test and tool logs. Pause one scheduled activity at a time and repeat the observation. Review subnet size, overlapping sources and detailed scans. Move bandwidth-heavy speed tests to a quiet period. See [scan timing](SCANNING.md) and [Tools](TOOLS.md).
 
-#### _Why does a password entered in the GUI with `\` sometimes appear as `\\` in `pialert.conf`?_
+## Why are group counts different from the activity graph?
 
-Pi.Alert stores the configuration file as Python syntax. Because of that, backslashes inside sensitive values such as passwords may be escaped when the file is written by the GUI. For example, a password entered as `abc\123` in the GUI may appear as `abc\\123` in `pialert.conf`. This is expected and is done to keep the configuration valid and to preserve the original password value correctly.
+The [device list](DEVICE_MANAGEMENT.md) can group a laptop's Ethernet and Wi-Fi addresses. The history graph records individual MAC entries. Check the source, archive filter and view mode before comparing numbers.
 
-#### _There is an update available. How do I proceed if I want to update Pi.Alert?_
+## Why is a website returning a warning instead of a down alert?
 
-1. Check in the status box on the setup page that no scan is currently being performed
-2. Further down, in the Security section, stop Pi.Alert for 15 minutes. This prevents the database from being processed during the update.
-3. Now switch to the terminal of the device on which Pi.Alert is installed.
-4. Execute the command: 
-```
-sudo bash -c "$(wget -qLO - https://github.com/leiweibau/Pi.Alert/raw/main/install/pialert_update.sh)"
-```
-5. Now follow the instructions
-6. After the successful update, Pi.Alert should start again on its own. Alternatively, you can also restart it manually on the installation page.
+An HTTP error such as 503 still gives a response. Select **All Events** if a status-code change must be reported. Check [web service alerts](WEBSERVICES.md#choose-alerts) and the [web service notification switches](NOTIFICATIONS.md).
 
-<hr>
+## Why is a detailed Nmap scan still pending?
 
-### Devices / Device Details
+The [background queue](TOOLS.md) is processed by the scheduled three-minute job. Check that the job runs and look at the Nmap log. Avoid requeueing while a scan is already pending.
 
-#### _I have devices in my list that are unknown to me or that I no longer use. After deleting them, they always appear again._
+## How do I update or move Pi.Alert?
 
-If you are using Pi-hole, please note that Pi.Alert retrieves information from Pi-hole. Pause Pi.Alert, go to the Settings page in Pi-hole and delete the relevant DHCP lease if necessary. 
-Then check, also in Pi-hole, under Tools -> Network, whether the recurring hosts can be found there. If so, delete them there too. If these devices keep reappearing in Pi-hole even after 
-deletion, restart the pihole-FTL service. Now you can start Pi.Alert again. Now the device(s) should no longer appear. If in doubt, a restart can also do no harm. If such a device continues 
-to appear again and again, the MAC address can be added to an ignore list MAC_IGNORE_LIST in pialert.conf.
+Make and test an [independent backup](BACKUP_RESTORE.md), then follow the [update instructions](../README.md#updating) or [migration guide](MIGRATION_HOME_TO_OPT.md). Check the updater log before resuming scans.
 
-
-#### _What does “Random MAC” mean and why can't I select it?_
-
-For data protection reasons, some modern devices generate random MAC addresses that can no longer be assigned to a manufacturer and which change with every new connection. Pi.Alert 
-recognizes whether it is such a random MAC address and activates this “field” automatically. To stop this behavior, you must look in your end device to see how to deactivate MAC address 
-generation. MAC addresses with the following scheme are marked as “random”: 									
-* x2:xx:xx:xx:xx:xx:xx
-* x6:xx:xx:xx:xx:xx:xx
-* xA:xx:xx:xx:xx:xx:xx
-* xE:xx:xx:xx:xx:xx:xx
-
-
-#### _What is Nmap and what is it used for?_
-
-Nmap is a network scanner with a wide range of options. When a new device appears in your list, you have the option of using the Nmap scan to obtain more detailed information about the device. 									
-Pi.Alert offers 3 different preset scans: 									
-- Quick scan: Checks only the most important 100 ports (a few seconds)
-- Standard Scan: Nmap scans the first 1,000 ports for each requested scan protocol. (approx. 5-10 seconds)
-- Detailed scan (timeout 60s): The scan is extended by some UDP ports. The range of TCP ports has also been increased.
-
-
-[Back](https://github.com/leiweibau/Pi.Alert)
+[Documentation](README.md) · [Troubleshooting](TROUBLESHOOTING.md)

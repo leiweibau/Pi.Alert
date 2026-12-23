@@ -1,51 +1,25 @@
-# Guide for the first start
-<!--- --------------------------------------------------------------------- --->
+# First steps after installation
 
-This guide is for those users who were successfully able to complete the installation and are now looking for help with the first steps.
+1. Open the URL printed by the installer, usually `http://<host>/pialert/`. Use the password printed for this installation if login is enabled. Keep the interface on a trusted network and use HTTPS. For a new random password, run `sudo /opt/pialert/back/pialert-cli set_autopassword` from a private terminal and store the result securely. Enable login with `sudo /opt/pialert/back/pialert-cli set_login` if needed. If the password is lost, use [pialert-cli](PIALERTCLI.md) on the host. A password change alone preserves [TOTP](OTP.md#recover-access).
+2. Open **Settings**. Check **Status** and the scan log. Verify the host clock, time zone and [network interfaces](SCANNING.md). On a host without Internet access, configure [offline mode](OFFLINE_MODE.md).
+3. Review the enabled imports. Start with one known network. Let a full scan finish before comparing the device list with your router. With the installed schedule, main scans start every five minutes.
+4. Open **Devices**, select the correct scan source and clear any saved filter. Open a familiar device, set its name and owner, review the alert switches, clear **New Device** and save. Use the [bulk editor](BULKEDITOR.md) to review other known devices together. If the list is empty, check [scan troubleshooting](TROUBLESHOOTING.md).
+5. Check [reports and notification delivery](NOTIFICATIONS.md) and create a [tested backup](BACKUP_RESTORE.md).
 
-To access the web interface for the first time, start the web browser of your choice and enter the IP address or the host name of the 
-device on which you have installed Pi.Alert, followed by `/pialert` (e.g. http://192.168.1.25/pialert or http://pialerthost/pialert). 
-The Pi.Alert page will now open. Depending on whether you have selected to mark devices as "new" during installation or not, you will 
-now have corresponding information in the sidebar.
+![Device list with status filters and device actions](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/guide/devices.png)
 
-![Guide_001][Guide_001] 
+## Read the device list
 
-The "**1**" (🟥) is the button for the device list. The colored badges show you the following: 
-- in green the currently active (online) devices
-- the yellow ones are "new" devices that can be both online and offline
-- red are devices in which the notification for "Down" has been activated, i.e. certain devices that are offline
+Select a header widget to filter the table. The visible widgets and columns depend on [appearance settings](APPEARANCE.md). **New** and **Favorite** describe flags. A device can be both new and online.
 
-You can filter the device list accordingly using the tiles in area "**2**" (🟦)
+| Status | Meaning |
+| --- | --- |
+| Online | The device was detected. |
+| Online* | The device was missed and scan validation is pending. With validation set to 2, two misses are tolerated and the third changes the status. |
+| Offline | The device is absent and has no down alert enabled. |
+| Down | The device is absent and **Alert Down** is enabled. |
+| Archived | The individual record is kept outside the normal active list. |
 
-The "**3**" (🟩) represents the device list, which is filled by the various scans and imports. For devices with the name "(unknown)", an 
-attempt is made to determine the host name with each scan. However, the options here are limited. To speed up the scan a bit, it is 
-advisable to enter a reasonable host name.
-Various badges can appear in the "Status" column: 
- - "red" = offline, "Down" notification activated
- - "gray" = offline
- - "green" = online
- - "green" = online*, pending Scan Validation
- - "yellow, green" = new and online
- - "yellow, gray" = new and offline
+In grouped view, open a group to review individual interfaces. [Device assignments](DEVICE_MANAGEMENT.md) explains how to interpret a partly connected device and why the activity graph may show different counts.
 
-‼️ ***Especially after the first start, many devices appear in the list where there is a need to enter additional information into the 
-database over a longer period of time. In this case, it is advisable to activate the "Pause" timer in the settings after 5-10 minutes 
-for a predefined time in order to make these changes undisturbed without the database being repeatedly blocked for changes by the scans.***
-
-The basis of this device list is the MAC address that each device has. The device can define this Mac address randomly or use its own 
-permanently programmed address. In the first case, there are fixed rules according to which Pi.Alert can recognize these addresses and 
-then displays the "Random Mac" indicator. Pi.Alert cannot recognize devices that are located behind other routers or possibly also behind 
-repeaters. However, if this is desired, the network must be reconfigured so that Pi.Alert has direct access to every network area. Pi.Alert 
-must also be configured separately in this case. Another option for monitoring the accessibility of a device in a non-scannable area 
-would be ICMP monitoring. However, this cannot be used to detect new devices, only whether a device is online or offline. With the 
-satellite function, I offer a possibility to place a satellite in such a separate network, which independently executes scans there and 
-sends the results to a previously configured Pi.Alert instance. These satellites can also be used to detect new devices in separate networks.
-
-The "**4**" (🟪) is a link to the “docs” path in this repository
-
-
-[Next (2) - Discreet buttons and menus](./guide/001.md)
-
-[Back to Readme](https://github.com/leiweibau/Pi.Alert)
-
-[Guide_001]:             https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/guide/devices.png         "Guide_001"
+[Next • Navigation and reports](guide/001.md) · [Documentation](README.md)

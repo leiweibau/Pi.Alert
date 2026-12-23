@@ -35,6 +35,8 @@ bot. For a group, add the bot to the group and send a command addressed to it.
 
 ## Discover a chat ID in the browser
 
+The request URL contains the bot token. Use a private, trusted client and keep the URL out of screenshots, shared histories and logs. Revoke a token that has been exposed.
+
 1. Send a new message such as `/start` to the bot. For a group, send a bot
    command in that group. For a channel, add the bot with the required access
    and create a channel post.
@@ -122,4 +124,8 @@ URL contains the bot token and must be protected like any other secret.
 - Errors do not include the bot token or token-bearing API URL.
 - Each configured chat receives its own API request.
 
-[Back](https://github.com/leiweibau/Pi.Alert#back)
+## Verify delivery
+
+For a single private destination, use a quoted ID such as `TELEGRAM_CHAT_IDS = ['123456789']` and a complete direct token. If you see `Telegram direct configuration is incomplete`, supply both direct values or clear both to use the legacy URL. No Shoutrrr executable is required or shipped. Run [Test Notifications](NOTIFICATIONS.md) and check each chat.
+
+[Documentation](README.md)

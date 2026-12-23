@@ -1,69 +1,35 @@
-## Web service monitoring
+# Web service monitoring
 
-To use the web service monitoring it is necessary that the corresponding entry in the configuration file is set to "True".
+Enable `SCAN_WEBSERVICES = True`. Open **Web Services → New service** and enter a complete URL such as `https://app.example.test/`. Choose a tag, optionally associate a device, select the desired alerts and save. Use an endpoint Pi.Alert is authorized to check. A local service works in [offline mode](OFFLINE_MODE.md).
 
-![Enable WSM][enable_wsm]
+![New service dialog](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/wsm_addURL_2.png)
 
-Web service monitoring is used to check web pages or web services for availability every 10 min. For this purpose, an HTTP request is sent to the stored URL and the server response is stored in the database in the form of the 
-HTTP status code. If the web service / website does not respond within 10 seconds, a response time of "99999999" is stored in the database. This value stands for "No Response".
+Saving can take a moment because the first check runs during the request. A valid target that cannot be reached can still be saved with status 0. For a rejected URL, check [target and redirect handling](PIALERT_CONF.md#web-service-target-handling). Avoid credentials and sensitive query parameters in monitored URLs.
 
-For host names that resolve to both IPv4 and IPv6, the monitor tries IPv4 first and uses IPv6 as a fallback. IPv6-only services and URLs containing an explicit IPv6 address remain supported.
+## Interpret results
 
-To add a web service, use the green button next to the heading.
+With the [installed schedule](SCANNING.md), periodic checks run every ten minutes. The monitor can try a target up to three times. For a dual-stack host it prefers IPv4 and can fall back to IPv6. Check the **Web Services** log for DNS, transport, TLS and redirect errors.
 
-![WSM add URL][wsm_addURL_1]
+| Overview | Meaning | Example |
+| --- | --- | --- |
+| HTTP Code 2xx | Successful HTTP response | 200 or 204 |
+| Warning | A response outside the success range | 301, 404 or 503 |
+| Down | No usable response. Code 0 or the internal latency marker `99999999` | Timeout |
 
-In the dialog that opens, you can enter the web service/web page including the protocol (http:// or https://).
+**Web Services - Events** shows changes across services. Open a service to review its individual **Events** and **Stats**. The latency tooltip rounds to three decimal places. The no-response marker is not a measured time. The location display requires a local GeoLite2 country database. The resolved IP may belong to a proxy.
 
-![WSM add URL Details][wsm_addURL_2]
+![Service change journal](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/wsm_servicejournal.png)
 
-| Input&nbsp;field | Description |
-|-------------|-------------|
-| URL         | The complete URL incl. http::// or https:// as well as a possibly configured port number. The standard port numbers 80 and 443 do not have to be specified separately. |
-| Tag         | The tag serves as a short description of the URL in order to better assign the service (e.g. media server, homepage, etc.). |
-| Device      | Here you can select a device from the device list, which provides the web service / web page. All services assigned to a device are displayed in a separate box. |
-| All Events  | Allert changes IP / response or no response / HTTP status code |
-| Down Events | Allert response or no response |
+## Choose alerts
 
-URLs that are saved without a device are displayed by tag, sorted alphabetically, in a separate box named "General".
+| Switch | When a notification is selected |
+| --- | --- |
+| All Events | A tracked change such as a different status code, destination IP, certificate information or recovery. |
+| Down Events | The transition into no response. A change from HTTP 200 to HTTP 503 produces a warning and does not trigger this switch alone. |
+| Up | Recovery from code 0 to HTTP 200. A recovery to 204 is successful in the overview but does not meet the Up condition. |
 
-When the service is saved, a check is already performed, which is why a status code can be seen even before the actual scan. A gray segment in the bar indicates that there are no scan results yet.
+Enable a [web service reporting channel](NOTIFICATIONS.md) as well. If you need a report for 503 or recovery to 204, enable **All Events**.
 
-![WSM new URL][wsm_newURL_1]
+Edit the tag, device, note and alert settings on **Details**. **Close** becomes **Cancel** when an edit is pending. **Cancel** discards the edits. After a successful **Save**, the button returns to **Close**. Review the saved state before leaving.
 
-Hovering the mouse over one of the segments in the bar, you will get information about the corresponding scan.
-
-![WSM new URL Scans][wsm_newURL_2]
-
-If you hover over the box with the status code, you will get a short explanation about the current status code.
-
-![WSM statuscode][wsm_statuscode]
-
-By clicking on the blue URL, you will get to the details page of the service, where you can change the tag, the assigned device and the desired alert. You also have the option to delete the service or view more details. Information about the colors used and a list of the different HTTP status codes can be found on the Help/FAQ page in Pi.Alert.
-
-In addition, this page also shows you the current information from the SSL certificate of the web server. If these change, this is also recognized as an event and a notification can be sent. The notification does not contain the changed data, but a code that indicates the changed field. The code is composed as follows:
-
-| Code | Field |
-| ---- | ------|
-| 8 | Subject |
-| 4 | Issuer |
-| 2 | Valid from |
-| 1 | Valid to |
-
-A code "12" therefore means changes in the fields "Subject" and "Issuer", a code "11" means changes in the fields "Subject", "Valid from" and "Valid to". After the change is detected, the fields are updated accordingly and the code "0" appears again in the following scan. There is no notification for the change back to code "0".
-
-In addition to displaying individual web services with corresponding detail pages, there is also a “general journal” at the top that covers all web services. This journal contains the 50 newest entries and has a total length of 500 entries. It is automatically shortened to the 500 newest entries by the database maintenance task. In the journal, for example, the SSL status code is resolved again to provide a better overview of the changes. In addition, messages about unusually high latencies are also provided here. Of course, changes to the HTTP status code and failure/recovery events are also listed here.
-
-![WSM servicejournal][wsm_servicejournal]
-
-
-[Back](https://github.com/leiweibau/Pi.Alert#front)
-
-
-[enable_wsm]:         https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/wsm_enable.png             "Enable WSM"
-[wsm_addURL_1]:       https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/wsm_addURL_1.png   		   "WSM add URL"
-[wsm_addURL_2]:       https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/wsm_addURL_2.png   		   "WSM add URL Details"
-[wsm_newURL_1]:       https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/wsm_newURL_1.png   		   "WSM new URL"
-[wsm_newURL_2]:       https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/wsm_newURL_2.png   		   "WSM new URL Scans"
-[wsm_statuscode]:     https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/wsm_statuscode.png   	   "WSM statuscode"
-[wsm_servicejournal]:     https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/wsm_servicejournal.png   	   "WSM servicejournal"
+[Documentation](README.md) · [ICMP monitoring](ICMP_MONITORING.md)

@@ -1,477 +1,182 @@
-# Pi.Alert API Usage
-<!--- --------------------------------------------------------------------- --->
-This is my first attempt at building an API, so if I've done basic things wrong, I'm happy to see improvements.
+# Query the Pi.Alert API
 
-Depending on the system configuration, it may be necessary to specify the path "/pialert" (e.g. `http://192.168.0.10` or `http://192.168.0.10/pialert/`) in the URL in 
-addition to the IP or host name. Whether "http" or "https" is used also depends on the configuration you are using.
+Use the read-only status endpoint at `https://HOST/pialert/api/`. Keep the trailing slash. The [satellite upload endpoint](SATELLITES.md) has a different purpose and authentication scheme.
 
-* [API Values](#api-values)
-* [Home Assistant Integration](#home-assistant-integration)
-* [Homepage (gethomepage.dev)](#homepage)
+1. In **Settings → Settings → Security**, choose **Set API-Key** or run `sudo /opt/pialert/back/pialert-cli set_apikey`. This replaces any previous key. Update all clients after rotation.
+2. Copy the key from the **Status** card into a protected secret store. Restrict access to the API even if web login is enabled. Never rely on an unset or empty key to disable access.
+3. Send an HTTP **POST** with form fields `api-key` and `get`. For `mac-status` also send `mac`. Use URL-encoded or multipart form data. Do not send the key in the URL or a JSON body. Keep TLS certificate verification enabled. For a private CA, configure the client's trust store or use curl's `--cacert`.
 
-<hr>
+[Shell](#shell) · [PHP](#php) · [Status](#system-status) · [Device](#mac-status) · [Lists](#presence-lists) · [Home Assistant](#home-assistant) · [Homepage](#homepage)
 
-* [Example - PHP (system-status)](#example---php-system-status)
-* [Example - PHP (mac-status)](#example---php-mac-status)
-* [Example - PHP (all-online, all-offline, all-online-icmp, all-offline-icmp)](#example---php-all-online-all-offline-all-online-icmp-all-offline-icmp)
-* [Example - curl (system-status)](#example---curl-system-status)
-* [Example - curl (mac-status)](#example---curl-mac-status)
-* [Example - curl (all-online or all-offline, all-online-icmp, all-offline-icmp)](#example---curl-all-online-or-all-offline-all-online-icmp-all-offline-icmp)
-* [Use API-Call for Home Assistant](#use-api-call-for-home-assistant)
-* [Use API-Call for Homepage](#use-api-call-for-homepage)
+## Shell
 
+In Bash, set the URL and read the API key without echoing it. Use the same function for all six requests. Supplying the key on standard input keeps it out of curl's arguments.
 
-## API Values
-
-For the API, I limited myself to basic things. There are only 6 queries possible at the moment (system-status, mac-status, all-online, 
-all-offline, all-online-icmp, all-offline-icmp). For a query we need the API key, which can be created via the frontend (maintenance page) or 
-via the pialer-cli in the "/back" directory.
-The API key must be transmitted with "post", at least that's how it's written on my part at the moment.
-
-The following fields are returned with the API call "system-status".
-
-```
-"Scanning":"<String>",
-"Last_Scan":"<String>",
-"All_Devices":<Integer>,
-"Online_Devices":<Integer>,
-"New_Devices":<Integer>,
-"Down_Devices":<Integer>,
-"Offline_Devices":<Integer>,
-"Archived_Devices":<Integer>,
-"local":{"All_Devices":<Integer>,
-         "Online_Devices":<Integer>,
-         "New_Devices":<Integer>,
-         "Down_Devices":<Integer>,
-         "Offline_Devices":<Integer>,
-         "Archived_Devices":<Integer>},
-"<Satellite_Name>":{
-         "All_Devices":<Integer>,
-         "Online_Devices":<Integer>,
-         "New_Devices":<Integer>,
-         "Down_Devices":<Integer>,
-         "Offline_Devices":<Integer>,
-         "Archived_Devices":<Integer>},
-"All_Devices_ICMP":<Integer>,
-"Offline_Devices_ICMP":<Integer>,
-"Online_Devices_ICMP":<Integer>,
-"All_Services":<Integer>
-
+```bash
+PIALERT_URL='https://pialert.example.org/pialert/api/'
+read -rs -p 'Pi.Alert API key: ' PIALERT_APIKEY
+printf '\n'
+pialert_query() {
+    printf '%s' "$PIALERT_APIKEY" | curl --silent --show-error --fail --max-time 15 \
+        --data-urlencode 'api-key@-' --data-urlencode "get=$1" \
+        "${@:2}" "$PIALERT_URL"
+}
+pialert_query system-status
+pialert_query mac-status --data-urlencode 'mac=02:00:00:00:00:02'
+pialert_query all-online
+pialert_query all-offline
+pialert_query all-online-icmp
+pialert_query all-offline-icmp
+unset PIALERT_APIKEY
 ```
 
-[Query with PHP](https://github.com/leiweibau/Pi.Alert/blob/main/docs/API-USAGE.md#example-of-a-query-with-php-system-status), 
-[Query with curl](https://github.com/leiweibau/Pi.Alert/blob/main/docs/API-USAGE.md#example-of-a-query-with-the-commandline-tool-curl-system-status)
+GET returns HTTP 405. A successful HTTP status alone does not guarantee a successful query. A missing key setting, a wrong key or an invalid MAC can produce plain text. An unknown action can return an empty body. Check the HTTP status, parse JSON and check the expected shape. Avoid logging the request or the full response.
 
-The following fields are returned with the API call "mac-status".
+## PHP
 
-```
-"dev_MAC":"<String>",
-"dev_Name":"<String>",
-"dev_Owner":"<String>",
-"dev_DeviceType":"<String>",
-"dev_Vendor":"<String>",
-"dev_Favorite":<Integer>,
-"dev_Group":"<String>",
-"dev_Comments":"<String>",
-"dev_FirstConnection":"<String>",
-"dev_LastConnection":"<String>",
-"dev_LastIP":"<String>",
-"dev_StaticIP":<Integer>,
-"dev_ScanCycle":<Integer>,
-"dev_LogEvents":<Integer>,
-"dev_AlertEvents":<Integer>,
-"dev_AlertDeviceDown":<Integer>,
-"dev_SkipRepeated":<Integer>,
-"dev_LastNotification":"<String>",
-"dev_PresentLastScan":<Integer>,
-"dev_NewDevice":<Integer>,
-"dev_Location":"<String>",
-"dev_Archived":<Integer>,
-"dev_Infrastructure":<Integer>,
-"dev_Infrastructure_port":<Integer>,
-"dev_Model":"<String>",
-"dev_Serialnumber":"<String>",
-"dev_ConnectionType":"<String>"
-```
-[Query with PHP](https://github.com/leiweibau/Pi.Alert/blob/main/docs/API-USAGE.md#example-of-a-query-with-php-mac-status), 
-[Query with curl](https://github.com/leiweibau/Pi.Alert/blob/main/docs/API-USAGE.md#example-of-a-query-with-the-commandline-tool-curl-mac-status)
+This example requires PHP with curl. Supply the key through the process environment. Change `get` and add `mac` to the fields for a device lookup.
 
-The following fields are returned with the API call "all-online" or "all-offline" for each device.
-
-```
-"dev_MAC":"<String>",
-"dev_Name":"<String>",
-"dev_Vendor":"<String>",
-"dev_LastIP":"<String>",
-"dev_Infrastructure":<Integer>,
-"dev_Infrastructure_port":<Integer>
+```php
+<?php
+$key = getenv('PIALERT_APIKEY');
+if (!$key) throw new RuntimeException('API key missing');
+$fields = ['api-key' => $key, 'get' => 'system-status'];
+$ch = curl_init('https://pialert.example.org/pialert/api/');
+curl_setopt_array($ch, [
+    CURLOPT_POST => true,
+    CURLOPT_POSTFIELDS => http_build_query($fields),
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_TIMEOUT => 15,
+    CURLOPT_FAILONERROR => true,
+]);
+$body = curl_exec($ch);
+if ($body === false) throw new RuntimeException(curl_error($ch));
+$status = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+if (!isset($status['Online_Devices'])) throw new RuntimeException('Unexpected response');
+echo $status['Online_Devices'], PHP_EOL;
 ```
 
-[Query with PHP](https://github.com/leiweibau/Pi.Alert/blob/main/docs/API-USAGE.md#example-of-a-query-with-php-all-online-or-all-offline), 
-[Query with curl](https://github.com/leiweibau/Pi.Alert/blob/main/docs/API-USAGE.md#example-of-a-query-with-the-commandline-tool-curl-all-online-or-all-offline)
+## system-status
 
-The following fields are returned with the API call "all-online-icmp" for each device.
+Counts refer to device records across scan sources, regardless of the grouped display in the browser. `All_Devices` excludes archived entries. Absent records with a Down alert count as `Down_Devices`, other absent records as `Offline_Devices`. `New_Devices` can overlap with any active category. `local` and each satellite name repeat the six counters by source. Replace “Branch Office” with the actual satellite name when consuming the response.
 
+```json
+{
+  "Scanning": "On", "Last_Scan": "18:00:00",
+  "All_Devices": 5, "Online_Devices": 3, "New_Devices": 1,
+  "Down_Devices": 1, "Offline_Devices": 1, "Archived_Devices": 1,
+  "local": {
+    "All_Devices": 5, "Online_Devices": 3, "New_Devices": 1,
+    "Down_Devices": 1, "Offline_Devices": 1, "Archived_Devices": 1
+  },
+  "Branch Office": {
+    "All_Devices": 0, "Online_Devices": 0, "New_Devices": 0,
+    "Down_Devices": 0, "Offline_Devices": 0, "Archived_Devices": 0
+  },
+  "All_Devices_ICMP": 3, "Offline_Devices_ICMP": 2,
+  "Online_Devices_ICMP": 1, "All_Services": 4
+}
 ```
-"icmp_ip":"<String>",
-"icmp_hostname":"<String>",
-"icmp_avgrtt":<Float>
+
+With no records the counts are zero. `Last_Scan` is the time of day from the latest local history entry. It can be absent until the first entry. ICMP counters likewise depend on ICMP history. `All_Services` counts configured services.
+
+**Known limitation.** `Scanning` is a localized legacy indicator. It can still read `On` during a pause because the API checks an older pause file. For a running scan or pause, check **Settings → Status** and the scan log. Do not base automation on this field.
+
+## mac-status
+
+Use a six-octet MAC. Hyphens are converted to colons and letters to lowercase. A valid but unknown MAC returns JSON `null`. A match returns the full device row, including optional values, for example:
+
+```json
+{
+  "dev_MAC": "02:00:00:00:00:02", "dev_Name": "Office laptop",
+  "dev_Owner": "Alice", "dev_DeviceType": "Laptop", "dev_Vendor": "Example Devices",
+  "dev_Favorite": 1, "dev_Group": "Clients", "dev_Comments": "Online client",
+  "dev_FirstConnection": "2026-12-10 09:00:00", "dev_LastConnection": "2026-12-23 12:00:00",
+  "dev_LastIP": "192.0.2.20", "dev_StaticIP": 0, "dev_ScanCycle": 1,
+  "dev_LogEvents": 1, "dev_AlertEvents": 1, "dev_AlertDeviceDown": 0,
+  "dev_SkipRepeated": 0, "dev_LastNotification": null,
+  "dev_PresentLastScan": 1, "dev_NewDevice": 0, "dev_Location": "Office",
+  "dev_Archived": 0, "dev_Infrastructure": "02:00:00:00:00:01",
+  "dev_Infrastructure_port": 2, "dev_Model": "Notebook 14", "dev_Serialnumber": null,
+  "dev_ConnectionType": "Wi-Fi", "dev_LinkSpeed": "866 Mbit/s",
+  "dev_ScanSource": "local", "dev_PresencePage": 1,
+  "dev_Scan_Validation": 0, "dev_Scan_Validation_State": 0,
+  "dev_MQTTDevice": 0, "dev_MQTTDevice_cleanup": 0, "dev_LogicalDeviceID": null
+}
 ```
 
-[Query with PHP](https://github.com/leiweibau/Pi.Alert/blob/main/docs/API-USAGE.md#example-of-a-query-with-php-all-online-or-all-offline), 
-[Query with curl](https://github.com/leiweibau/Pi.Alert/blob/main/docs/API-USAGE.md#example-of-a-query-with-the-commandline-tool-curl-all-online-or-all-offline)
+Allow for schema additions. `dev_ScanSource` can contain a satellite token. Redact it, device identifiers, names, notes and addresses before sharing examples. `dev_LogicalDeviceID` links an assigned MAC to its [combined device](DEVICE_MANAGEMENT.md). The validation fields hold the configured allowance and its current state. MQTT publication and pending cleanup have separate flags.
 
-The following fields are returned with the API call "all-offline-icmp" for each device.
+## Presence lists
 
+Each query returns an array or `[]` when no rows match. The examples below show one record each. The filters test only presence in the last scan. They can include archived entries and the offline lists include Down entries. Counts can therefore differ from `system-status`.
+
+**all-online**
+
+```json
+[{"dev_MAC":"02:00:00:00:00:02","dev_Name":"Office laptop","dev_Vendor":"Example Devices","dev_LastIP":"192.0.2.20","dev_Infrastructure":"02:00:00:00:00:01","dev_Infrastructure_port":2}]
 ```
-"icmp_ip":"<String>",
-"icmp_hostname":"<String>"
+
+**all-offline**
+
+```json
+[{"dev_MAC":"02:00:00:00:00:03","dev_Name":"Printer","dev_Vendor":"Example Devices","dev_LastIP":"192.0.2.30","dev_Infrastructure":null,"dev_Infrastructure_port":null}]
 ```
 
-[Query with PHP](https://github.com/leiweibau/Pi.Alert/blob/main/docs/API-USAGE.md#example-of-a-query-with-php-all-online-or-all-offline), 
-[Query with curl](https://github.com/leiweibau/Pi.Alert/blob/main/docs/API-USAGE.md#example-of-a-query-with-the-commandline-tool-curl-all-online-or-all-offline)
+**all-online-icmp** includes average round-trip time in milliseconds.
 
+```json
+[{"icmp_ip":"198.51.100.1","icmp_hostname":"Office router","icmp_avgrtt":12.4}]
+```
 
-## Home Assistant Integration
+**all-offline-icmp** omits the latency.
 
-The API can also be used to make information available in Home Assistant.
+```json
+[{"icmp_ip":"198.51.100.2","icmp_hostname":"Printer"}]
+```
 
-[Use API-Call for Home Assistant](https://github.com/leiweibau/Pi.Alert/blob/main/docs/API-USAGE.md#use-api-call-for-home-assistant)
+## Home Assistant
 
+First check the response with curl. Adapt the [RESTful Sensor](https://www.home-assistant.io/integrations/sensor.rest/) configuration below to your installation. Add the entry to the existing `sensor` list if present. In `secrets.yaml` define `pialert_form` as the entire quoted form body `'get=system-status&api-key=REPLACE_WITH_URL_ENCODED_KEY'`.
+
+```yaml
+sensor:
+  - platform: rest
+    name: PiAlert Status
+    resource: https://pialert.example.org/pialert/api/
+    method: POST
+    headers:
+      Content-Type: application/x-www-form-urlencoded
+    payload: !secret pialert_form
+    scan_interval: 300
+    value_template: "{{ value_json.Online_Devices }}"
+    json_attributes:
+      - Last_Scan
+      - All_Devices
+      - Offline_Devices
+      - New_Devices
+      - Down_Devices
+      - local
+      - All_Services
+```
+
+Check the configuration with Home Assistant, then reload or restart as appropriate. In **Developer Tools → States**, compare the sensor value and its attributes with the API response. Add satellite names exactly as returned if needed. This is a configuration example. Verify it against your Home Assistant version.
+
+![Example German Home Assistant dashboard using Pi.Alert data][pialert_card]
 
 ## Homepage
 
-The API can also be used to make information available in Homepage. Homepage is a dashboard on which you can easily display a wide range of status data for your Homelab services and devices.
+The earlier Homepage examples used GET with a key in the URL. They are incompatible with this endpoint. Remove those URLs and rotate keys that appeared in URLs or logs. Before using a [Custom API widget](https://gethomepage.dev/widgets/services/customapi/), verify that your version sends a POST with **form fields**. A JSON POST alone will not populate the fields. No working direct widget configuration has been verified here.
 
-[Use API-Call for Homepage](https://github.com/leiweibau/Pi.Alert/blob/main/docs/API-USAGE.md#use-api-call-for-homepage)
+<details><summary>Historical dashboard layouts for reference</summary>
 
+![Historical row layout][homepage_card_rows]
+![Historical list layout][homepage_card_list]
 
-<hr>
+</details>
 
-### Example - PHP (system-status)
+[Documentation](README.md) · [API key management](PIALERTCLI.md)
 
-Prepare post fields
-```php
-$api_url = 'http://[URL]/api/'; //Pi.Alert URL
-$api_key = 'YourApi-Key'; //api-key
-$api_action = 'system-status';
-```
-
-Set post fields
-```php
-$post = ['api-key' => $api_key, 'get' => $api_action];
-```
-
-Init PHP curl
-```php
-$apicall = curl_init($api_url);
-curl_setopt($apicall, CURLOPT_RETURNTRANSFER, true);
-curl_setopt($apicall, CURLOPT_POSTFIELDS, $post);
-curl_setopt($apicall, CURLOPT_SSL_VERIFYPEER, false);
-```
-
-Execute PHP curl
-```php
-$response = curl_exec($apicall);
-```
-
-Close the PHP curl connection
-```php
-curl_close($apicall);
-```
-
-Demo output
-```php
-print_r(json_decode($response));
-```
-
-### Example - PHP (mac-status)
-
-Prepare post fields
-```php
-$api_url = 'http://[URL]/api/'; //Pi.Alert URL
-$api_key = 'YourApi-Key'; //api-key
-$api_action = 'mac-status';
-$api_macquery = '00:0d:93:89:15:90'; // single mac address
-```
-
-Set post fields
-```php
-$post = ['api-key' => $api_key, 'get' => $api_action,  'mac' => $api_macquery];
-```
-
-Init PHP curl
-```php
-$apicall = curl_init($api_url);
-curl_setopt($apicall, CURLOPT_RETURNTRANSFER, true);
-curl_setopt($apicall, CURLOPT_POSTFIELDS, $post);
-curl_setopt($apicall, CURLOPT_SSL_VERIFYPEER, false);
-```
-
-Execute PHP curl
-```php
-$response = curl_exec($apicall);
-```
-
-Close the PHP curl connection
-```php
-curl_close($apicall);
-```
-
-Demo output
-```php
-print_r(json_decode($response));
-```
-
-### Example - PHP (all-online, all-offline, all-online-icmp, all-offline-icmp)
-
-Prepare post fields
-```php
-$api_url = 'http://[URL]/api/'; //Pi.Alert URL
-$api_key = 'YourApi-Key'; //api-key
-$api_action = 'all-online'; //all-online, all-offline
-```
-
-Set post fields
-```php
-$post = ['api-key' => $api_key, 'get' => $api_action];
-```
-
-Init PHP curl
-```php
-$apicall = curl_init($api_url);
-curl_setopt($apicall, CURLOPT_RETURNTRANSFER, true);
-curl_setopt($apicall, CURLOPT_POSTFIELDS, $post);
-curl_setopt($apicall, CURLOPT_SSL_VERIFYPEER, false);
-```
-
-Execute PHP curl
-```php
-$response = curl_exec($apicall);
-```
-
-Close the PHP curl connection
-```php
-curl_close($apicall);
-```
-
-Demo output
-```php
-print_r(json_decode($response));
-```
-<hr>
-
-### Example - curl (system-status)
-```bash
-curl -k -X POST -F 'api-key=yourApi-Key' -F 'get=system-status' http://[URL]/api/
-```
-
-### Example - curl (mac-status)
-```bash
-curl -k -X POST -F 'api-key=yourApi-Key' -F 'get=mac-status' -F 'mac=00:11:22:aa:bb:cc' http://[URL]/api/
-```
-
-### Example - curl (all-online or all-offline, all-online-icmp, all-offline-icmp)
-
-```bash
-curl -k -X POST -F 'api-key=yourApi-Key' -F 'get=all-offline' http://[URL]/api/
-```
-<hr>
-
-### Use API-Call for Home Assistant
-
-For possibly better integrations in Home Assistant a pull request is welcome. First, the sensors must be added manually to the "configuration.yaml" file. If you don't use HTTPS, you have to replace it with HTTP in the following code.
-
-For actual versions of Home Assistant
-```yaml
-command_line:
-  - sensor:
-      name: "PiAlert Status"
-      command: curl -k -X POST -F 'api-key=[APIKEY]' -F 'get=system-status' http://[URL]/pialert/api/
-      scan_interval: 200
-      json_attributes:
-        - Last_Scan
-        - All_Devices
-        - Online_Devices
-        - Offline_Devices
-        - New_Devices
-        - Scanning
-        - Juliet
-        - Ophelia
-        - local
-        - Offline_Devices_ICMP
-        - Online_Devices_ICMP
-        - All_Devices_ICMP
-        - All_Services
-      value_template: "{{ value_json.Last_Scan }}"
-      unique_id: pialert.status
-
-template:
-  - sensor:
-      - name: "PiAlert - Last Scan"
-        state: "{{ state_attr('sensor.pialert_status', 'Last_Scan') }}"
-        unique_id: pialert.status.lastscan
-
-      - name: "PiAlert - All Devices"
-        state: "{{ state_attr('sensor.pialert_status', 'All_Devices') }}"
-        unique_id: pialert.status.alldevices
-        unit_of_measurement: ""
-
-      - name: "PiAlert - Online Devices"
-        state: "{{ state_attr('sensor.pialert_status', 'Online_Devices') }}"
-        unique_id: pialert.status.onlinedevices
-        unit_of_measurement: ""
-
-      - name: "PiAlert - Offline Devices"
-        state: "{{ state_attr('sensor.pialert_status', 'Offline_Devices') }}"
-        unique_id: pialert.status.offlinedevices
-        unit_of_measurement: ""
-
-      - name: "PiAlert - New Devices"
-        state: "{{ state_attr('sensor.pialert_status', 'New_Devices') }}"
-        unique_id: pialert.status.newdevices
-        unit_of_measurement: ""
-
-      - name: "PiAlert - Down Devices"
-        state: "{{ state_attr('sensor.pialert_status', 'Down_Devices') }}"
-        unique_id: pialert.status.downdevices
-        unit_of_measurement: ""
-
-      - name: "PiAlert - Scanning"
-        state: "{{ state_attr('sensor.pialert_status', 'Scanning') }}"
-        unique_id: pialert.status.scanning
-
-      - name: "PiAlert - Offline Devices ICMP"
-        state: "{{ state_attr('sensor.pialert_status', 'Offline_Devices_ICMP') }}"
-        unique_id: pialert.status.offlinedevicesicmp
-        unit_of_measurement: ""
-
-      - name: "PiAlert - Online Devices ICMP"
-        state: "{{ state_attr('sensor.pialert_status', 'Online_Devices_ICMP') }}"
-        unique_id: pialert.status.onlinedevicesicmp
-        unit_of_measurement: ""
-
-      - name: "PiAlert - Local All Devices"
-        state: >
-          {% set data = state_attr('sensor.pialert_status', 'local') %}
-          {{ data['All_Devices'] if data and 'All_Devices' in data else 'unavailable' }}
-        unique_id: pialert.status.local_alldevices
-        unit_of_measurement: ""
-
-      - name: "PiAlert - Local Online Devices"
-        state: >
-          {% set data = state_attr('sensor.pialert_status', 'local') %}
-          {{ data['Online_Devices'] if data and 'Online_Devices' in data else 'unavailable' }}
-        unique_id: pialert.status.local_onlinedevices
-        unit_of_measurement: ""
-
-      - name: "PiAlert - Local Offline Devices"
-        state: >
-          {% set data = state_attr('sensor.pialert_status', 'local') %}
-          {{ data['Offline_Devices'] if data and 'Offline_Devices' in data else 'unavailable' }}
-        unique_id: pialert.status.local_offlinedevices
-        unit_of_measurement: ""
-
-      - name: "PiAlert - Local New Devices"
-        state: >
-          {% set data = state_attr('sensor.pialert_status', 'local') %}
-          {{ data['New_Devices'] if data and 'New_Devices' in data else 'unavailable' }}
-        unique_id: pialert.status.local_newdevices
-        unit_of_measurement: ""
-
-```
-
-Restart Home Assistant after the change. Then open the developer tools in Home Assistant and switch to the States tab. Here you should now find the PiAlert sensors. 
-Now you can create a new card on the dashboard and add the individual sensors as you wish. For illustration here is a picture of my Pi.Alert Card (It is configured 
-in german for me, but it should be enough for understanding)
-
-![pialert_card.png][pialert_card] 
-
-### Use API-Call for Homepage
-
-It is possible to display the widget in 2 different views (list and rows). For the icon, you can either use your own, or use the various FavIcons, which I have 
-listed [here](https://github.com/leiweibau/Pi.Alert/blob/main/docs/ICONS.md).
-
-#### Rows
-
-```
-    - Pi.Alert:
-        href: https://<IP or Hostname>:<Port>/pialert/
-        descriptionn: Network Scanner
-        icon: https://<IP or Hostname>:<Port>/pialert/img/favicons/flat_red_white.png
-        widget:
-          type: customapi
-          url: https://<IP or Hostname>:<Port>/pialert/api/?get=system-status&api-key=<Your API-Key>
-          refreshInterval: 10000
-          display: rows
-          mappings:
-            - field: All_Devices
-              label: All
-              type: number
-            - field: Offline_Devices
-              label: Offline
-              type: number 
-            - field: Online_Devices
-              label: Online
-              type: number 
-            - field: New_Devices
-              label: New
-              type: number
-            - field: All_Devices_ICMP
-              label: All ICMP
-              type: number 
-            - field: Offline_Devices_ICMP
-              label: Offline ICMP
-              type: number 
-            - field: Online_Devices_ICMP
-              label: Online ICMP
-              type: number
-
-```
-
-![homepage_card_rows.png][homepage_card_rows]
-
-#### List
-
-```
-    - Pi.Alert:
-        href: https://<IP or Hostname>:<Port>/pialert/
-        descriptionn: Network Scanner
-        icon: https://<IP or Hostname>:<Port>/pialert/img/favicons/flat_red_white.png
-        widget:
-          type: customapi
-          url: https://<IP or Hostname>:<Port>/pialert/api/?get=system-status&api-key=<Your API-Key>
-          refreshInterval: 10000
-          display: list
-          mappings:
-            - field: All_Devices
-              label: All
-              type: number
-            - field: Offline_Devices
-              label: Offline
-              type: number 
-            - field: Online_Devices
-              label: Online
-              type: number 
-            - field: New_Devices
-              label: New
-              type: number
-            - field: All_Devices_ICMP
-              label: All ICMP
-              type: number 
-            - field: Offline_Devices_ICMP
-              label: Offline ICMP
-              type: number 
-            - field: Online_Devices_ICMP
-              label: Online ICMP
-              type: number
-
-```
-
-![homepage_card_list.png][homepage_card_list] 
-
-[Back](https://github.com/leiweibau/Pi.Alert#api)
-
-[pialert_card]:          https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/pialert_card.png         "pialert_card.png"
-[homepage_card_rows]:    https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/homepage_card_rows.png   "homepage_card_rows.png"
-[homepage_card_list]:    https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/homepage_card_list.png   "homepage_card_list.png"
+[pialert_card]: https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/pialert_card.png
+[homepage_card_rows]: https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/homepage_card_rows.png
+[homepage_card_list]: https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/homepage_card_list.png

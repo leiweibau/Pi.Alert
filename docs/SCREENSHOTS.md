@@ -1,51 +1,93 @@
 # Screenshots
-<!--- --------------------------------------------------------------------- --->
 
-### Reports
+These views use example devices and addresses. Select an image for a closer look. See [Appearance](APPEARANCE.md) to change the theme, columns and widgets.
 
-  | ![Report 1][report1] | ![Report 2][report2] | ![Report 3][report3] |
-  | -------------------- | -------------------- | -------------------- |
+## Reports
 
-### Dashboard
+| Internet IP change | New and down devices |
+| --- | --- |
+| ![Internet IP change](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/report_01.jpg) | ![New and down devices](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/report_02.jpg) |
 
-  | ![dashboard_light](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/standard/dashboard.png)  | ![dashboard_dark](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-dark-1400x900/standard/dashboard.png) |
-  | ----------------------------------- | --------------------------------- |
-  | ![dashboard_glas](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/glas/dashboard.png) | ![dashboard_piano](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/piano/dashboard.png) |
+![Report list with example notifications](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/report_gui_03.jpg)
 
+[Internet email template output](report_sample_1.html) · [Device email template output](report_sample_2.html) · [Configure delivery](NOTIFICATIONS.md)
 
-### Frontend - Device-List
+## Dashboard and device list
 
-  | ![Screen Dev. List 01](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/standard/devices.png) | ![Screen Dev. List 02](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/piano/devices.png) | ![Screen Dev. List 03](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/glas/devices.png) | 
-  | -------------------------------------------- | ------------------------------------------ | ------------------------------------------- |
-  | ![Screen Dev. List 04](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-dark-1400x900/standard/devices.png) | 
+| Standard dashboard | Standard device list |
+| --- | --- |
+| ![Standard dashboard](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/dashboard.png) | ![Standard device list](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/devices.png) |
 
-### Frontend - Devices
+| Dark dashboard | Dark devices |
+| --- | --- |
+| ![Dark dashboard](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-dark-1400x900/standard/dashboard.png) | ![Dark devices](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-dark-1400x900/standard/devices.png) |
 
-  | ![Screen Devices 01](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/standard/device-details.png)   | ![Screen Devices 02](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/standard/device-details-actions.png) | ![Screen Devices 03](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/standard/device-details-tools.png)  | 
-  | ------------------------------------- | ----------------------------------- | ------------------------------------ |
-  | ![Screen Devices 04](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/standard/device-details-sessions.png)   | ![Screen Devices 05](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/standard/device-details-presence.png) | ![Screen Devices 06](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/standard/device-details-events.png)  |
-  | ![Screen Devices 07](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/standard/device-details-internet-speedtest.png)   |                                     |                                      |
+| Piano dashboard | Piano devices |
+| --- | --- |
+| ![Piano dashboard](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/piano/dashboard.png) | ![Piano devices](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/piano/devices.png) |
 
-### Frontend - Web Service Monitoring
+| Glas dashboard | Glas devices |
+| --- | --- |
+| ![Glas dashboard](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/glas/dashboard.png) | ![Glas devices](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/glas/devices.png) |
 
-  | ![Screen WebServ 01](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/standard/webservices.png)  | ![Screen WebServ 02](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/standard/webservices-details.png) |
-  | ----------------------------------------- | --------------------------------------- |
+## Device details
 
-### Frontend - ICMP Monitoring
+| Details | URL actions |
+| --- | --- |
+| ![Details](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/device-details.png) | ![URL actions](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/device-details-actions.png) |
 
-  | ![Screen ICMPHost 01](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/standard/icmp.png) | ![Screen ICMPHost 02](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/standard/icmp-details.png) | ![Screen ICMPHost 03](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/standard/icmp-details-actions.png) | 
-  | ------------------------------------------- | ----------------------------------------- | ----------------------------------------- |
-  | ![Screen ICMPHost 04](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/standard/icmp-details-nmap.png) | ![Screen ICMPHost 05](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/standard/icmp-details-events.png)   | ![Screen ICMPHost 06](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/standard/icmp-details-graph.png)   |  
+| Tools | Sessions |
+| --- | --- |
+| ![Tools](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/device-details-tools.png) | ![Sessions](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/device-details-sessions.png) |
 
-### Frontend - Settings
+| Presence | Events |
+| --- | --- |
+| ![Presence](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/device-details-presence.png) | ![Events](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/device-details-events.png) |
 
-  | ![Screen Settings 01](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/standard/settings-statusbox.png)   | ![Screen Settings 02](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/standard/settings.png)| ![Screen Settings 03](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/standard/settings-gui.png) | 
-  | ------------------------------------------- | ----------------------------------------- | ------------------------------------------ |
-  | ![Screen Settings 04](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/standard/settings-tools.png)   | ![Screen Settings 05](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/standard/settings-backup.png) | ![Screen Settings 06](https://github.com/leiweibau/Pi.Alert/blob/assets/desktop-1400x900/standard/settings-satellites.png) |
+| Internet tools | Speedtest history |
+| --- | --- |
+| ![Internet tools](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/device-details-internet-tools.png) | ![Speedtest history](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/device-details-internet-speedtest.png) |
 
+## Web services
 
-[Back](https://github.com/leiweibau/Pi.Alert)
+| Overview | Details |
+| --- | --- |
+| ![Overview](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/webservices.png) | ![Details](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/webservices-details.png) |
 
-[report1]: https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/report_01.jpg               "Report sample 1"
-[report2]: https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/report_02.jpg               "Report sample 2"
-[report3]: https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/report_gui_03.jpg           "Report sample 3"
+| Events | Statistics |
+| --- | --- |
+| ![Events](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/webservices-details-events.png) | ![Statistics](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/webservices-details-graph.png) |
+
+## ICMP monitoring
+
+| Hosts | Host details |
+| --- | --- |
+| ![Hosts](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/icmp.png) | ![Host details](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/icmp-details.png) |
+
+| Actions | Tools |
+| --- | --- |
+| ![Actions](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/icmp-details-actions.png) | ![Tools](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/icmp-details-nmap.png) |
+
+| Events | Statistics |
+| --- | --- |
+| ![Events](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/icmp-details-events.png) | ![Statistics](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/icmp-details-graph.png) |
+
+## Settings and Maintenance
+
+| Status and backup counters | Settings |
+| --- | --- |
+| ![Status and backup counters](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/settings-statusbox.png) | ![Settings](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/settings.png) |
+
+| GUI and saved filters | Maintenance |
+| --- | --- |
+| ![GUI and saved filters](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/settings-gui.png) | ![Maintenance](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/settings-tools.png) |
+
+| Data backup | Satellites |
+| --- | --- |
+| ![Data backup](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/settings-backup.png) | ![Satellites](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/settings-satellites.png) |
+
+## Mobile device list
+
+![Device list in a narrow viewport](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/guide/mobile.png)
+
+[Documentation](README.md)
