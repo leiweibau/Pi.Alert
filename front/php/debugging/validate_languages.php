@@ -1,10 +1,7 @@
 <?php
 require_once __DIR__ . '/debug-layout.php';
 $debugLanguage = $pia_lang;
-$codes = array(
-    'de_de', 'en_us', 'es_es', 'fr_fr', 'it_it', 'pl_pl', 'nl_nl', 'cz_cs',
-    'fi_fi', 'lt_lt', 'dk_da', 'no_no', 'ru_ru', 'se_sv', 'ua_uk'
-);
+$codes = pialert_v4_ui_language_options();
 $loadLanguage = static function (string $code): array {
     $pia_lang = $pia_journ_lang = array();
     require __DIR__ . '/../language/' . $code . '.php';
