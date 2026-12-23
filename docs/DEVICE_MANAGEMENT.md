@@ -13,7 +13,7 @@ To edit device information:
 
 
 ## Main Info
-  - **MAC**: MAC addres of the device. Not editable.
+  - **MAC**: MAC address of the device. Not editable.
   - **Name**: Friendly device name
   - **Owner**: Device owner (The list is self-populated with existing owners)
   - **Type**: Select a device type from the dropdown list (Smartphone, Table,
@@ -23,7 +23,7 @@ To edit device information:
   - **Serial Number**: Here you can enter any existing serial number for unique identification
   - **Group**: Select a grouper ('Always on', 'Personal', Friends') or type your own Group name
   - **Location**: Select a location ('Hall', 'Kitchen', ....) of the device
-  - **Favorite**: Mark the device as favorite and then it will appears at the begining of the device list
+  - **Favorite**: Mark the device as favorite and then it will appears at the beginning of the device list
   - **Comments**: Type any comments for the device
 
 ## Session Info
@@ -46,7 +46,7 @@ To edit device information:
   - **Alert All Events**: Send a notification in each event (connection,
       disconnection, IP Changed, ...)
   - **Alert Down**: Send a notification when the device is down
-    - *(Userful with "always connected" devices: Router, AP, Camera, Alexa,
+    - *(Useful with "always connected" devices: Router, AP, Camera, Alexa,
       ...)*
   - **Skip repeated notifications during**: Do not send more than one
       notification to this device for X hours
