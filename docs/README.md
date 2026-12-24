@@ -27,6 +27,7 @@ Start with the [installation instructions](../README.md#installation) or the [il
 | Task | Guide |
 | --- | --- |
 | Identify devices | [Device details and assignments](DEVICE_MANAGEMENT.md) · [Private MAC addresses](RAMDOM_MAC.md) · [Vendors](VENDOR_ASSIGNMENT.md) |
+| Keep a phone recognizable on home Wi-Fi | [iPhone and iPad](DEVICE_MANAGEMENT.md#ios) · [Android](DEVICE_MANAGEMENT.md#android) · [After an address change](DEVICE_MANAGEMENT.md#after-changing-the-wi-fi-address) |
 | Organize the inventory | [Bulk editor](BULKEDITOR.md) · [Network map and ports](NETWORK_RELATIONSHIP.md) · [Actions and tools](TOOLS.md) |
 | Customize the interface | [Appearance and sidebar filters](APPEARANCE.md) · [Favicon catalog](ICONS.md) |
 | Check availability | [Web services](WEBSERVICES.md) · [ICMP hosts](ICMP_MONITORING.md) |
