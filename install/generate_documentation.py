@@ -95,8 +95,9 @@ AREAS = [
     ]),
     ('Maintenance and security', 'shield', [
         ('Back up and restore', 'BACKUP_RESTORE.md'),
-        ('Update Pi.Alert', '../README.md#updating'),
+        ('Update Check', 'MAINTENANCE.md#update-check'),
         ('Set up two-factor authentication', 'OTP.md'),
+        ('Update Pi.Alert from the terminal', '../README.md#updating'),
         ('Secure your installation', 'SECURITY.md'),
         ('Maintain and clean up records', 'MAINTENANCE.md'),
         ('Move or reinstall Pi.Alert', 'MIGRATION_HOME_TO_OPT.md'),
