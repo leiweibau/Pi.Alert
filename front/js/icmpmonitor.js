@@ -52,20 +52,32 @@
     $('#tableDevices').on('draw.dt search.dt order.dt',saveVisibleRows);
     $('#tableDevices tbody').on('click','.delete-icmp-host',function(){pendingDelete=this.dataset.hostIp||'';window.showModalWarning(labels.deleteTitle,labels.deleteText,labels.cancel,labels.delete,'deleteICMPHost');});
     document.querySelectorAll('.icmp-filter').forEach(function(button){button.addEventListener('click',function(){getDevicesList(button.dataset.icmpStatus);});});
-    getTotals(); getDevicesList('all');
+    getTotals();
+    updateFilterUI();
   }
   function saveVisibleRows () {
     if (!table) return;
     var hosts = table.rows({ search: 'applied', order: 'applied' }).data().toArray().map(function (row) { return text(row[1]); }).filter(Boolean);
     setCookie('icmpHostsList', JSON.stringify(hosts));
   }
-  function getDevicesList (nextStatus) {
-    status=nextStatus;var tones={all:'primary',connected:'success',favorites:'warning',down:'danger',archived:'secondary'};var box=document.getElementById('tableDevicesBox');box.className='card card-'+(tones[status]||'secondary')+' card-outline';document.getElementById('tableDevicesTitle').textContent=labels[status]||labels.hosts;document.querySelectorAll('.icmp-filter').forEach(function(button){button.setAttribute('aria-pressed',String(button.dataset.icmpStatus===status));});if(table)table.ajax.url(endpoint('getDevicesList',{status:status})).load();
+  function updateFilterUI () {
+    var tones = {all:'primary',connected:'success',favorites:'warning',down:'danger',archived:'secondary'};
+    document.getElementById('tableDevicesBox').className = 'card card-' + (tones[status] || 'secondary') + ' card-outline';
+    document.getElementById('tableDevicesTitle').textContent = labels[status] || labels.hosts;
+    document.querySelectorAll('.icmp-filter').forEach(function (button) {
+      button.setAttribute('aria-pressed', String(button.dataset.icmpStatus === status));
+    });
   }
-  window.addEventListener('pageshow',function(event){if(event.persisted && table)table.ajax.reload(null,false);});
+  function getDevicesList (nextStatus) {
+    status = nextStatus;
+    updateFilterUI();
+    table.ajax.url(endpoint('getDevicesList', {status:status}));
+    window.pialertReloadTable(table, true);
+  }
+  window.addEventListener('pageshow',function(event){if(event.persisted && table)window.pialertReloadTable(table, false);});
   function getTotals () { $.get(endpoint('getICMPHostTotals'),function(data){var totals=typeof data==='string'?JSON.parse(data):data;['devicesAll','devicesDown','devicesConnected','devicesFavorites','devicesArchived'].forEach(function(id,index){var node=document.getElementById(id);if(node)node.textContent=Number(totals[index]||0).toLocaleString();});}); }
-  function insertHost (event) { event.preventDefault();var form=document.getElementById('icmp-host-form');if(!form.reportValidity())return;var button=document.getElementById('btnInsert');button.disabled=true;window.pialertPost(endpoint('insertNewICMPHost'),{icmp_ip:document.getElementById('icmphost_ip').value.trim(),icmp_hostname:document.getElementById('icmphost_name').value.trim(),icmp_fav:+document.getElementById('insFavorite').checked,alertdown:+document.getElementById('insAlertDown').checked,alertevents:+document.getElementById('insAlertEvents').checked},function(message){if(modal)modal.hide();window.showMessage(message);form.reset();if(table)table.ajax.reload(null,false);getTotals();}).always(function(){button.disabled=false;}); }
-  window.deleteICMPHost=function(){if(!pendingDelete)return;window.pialertPost(endpoint('deleteICMPHost'),{icmp_ip:pendingDelete},function(message){window.showMessage(message);pendingDelete='';if(table)table.ajax.reload(null,false);getTotals();});};
+  function insertHost (event) { event.preventDefault();var form=document.getElementById('icmp-host-form');if(!form.reportValidity())return;var button=document.getElementById('btnInsert');button.disabled=true;window.pialertPost(endpoint('insertNewICMPHost'),{icmp_ip:document.getElementById('icmphost_ip').value.trim(),icmp_hostname:document.getElementById('icmphost_name').value.trim(),icmp_fav:+document.getElementById('insFavorite').checked,alertdown:+document.getElementById('insAlertDown').checked,alertevents:+document.getElementById('insAlertEvents').checked},function(message){if(modal)modal.hide();window.showMessage(message);form.reset();if(table)window.pialertReloadTable(table, false);getTotals();}).always(function(){button.disabled=false;}); }
+  window.deleteICMPHost=function(){if(!pendingDelete)return;window.pialertPost(endpoint('deleteICMPHost'),{icmp_ip:pendingDelete},function(message){window.showMessage(message);pendingDelete='';if(table)window.pialertReloadTable(table, false);getTotals();});};
   window.insertNewICMPHost=function(){document.getElementById('icmp-host-form').requestSubmit();};
   function initializeList () {
     document.getElementById('icmp-host-form').addEventListener('submit',insertHost);

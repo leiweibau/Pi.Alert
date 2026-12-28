@@ -69,9 +69,9 @@ pialert_v4_shell_start($title, 'presence', array(
   <section class="card card-primary card-outline" id="tableDevicesBox" aria-labelledby="tableDevicesTitle"><div class="card-header"><h2 class="card-title" id="tableDevicesTitle"><?= h($config['labels']['all']); ?></h2></div><div class="card-body position-relative"><div id="loading" class="presence-loading" hidden role="status"><?= h($pia_lang['V4_Loading']); ?></div><div id="calendar"></div></div></section>
 </section>
 <?php pialert_v4_shell_end(array(
-    'lib/fullcalendar-scheduler-6.1.21/index.global.min.js',
-    'lib/fullcalendar-6.1.21/locales-all.global.min.js',
+    'lib/fullcalendar-scheduler-6.1.22/index.global.min.js',
+    'lib/fullcalendar-6.1.22/locales-all.global.min.js',
     'js/calendar-locales.js',
-    'lib/chart.js-4.5.1/chart.umd.js',
+    'lib/chart.js-4.6.4/chart.umd.js',
     'js/presence.js',
 )); ?>

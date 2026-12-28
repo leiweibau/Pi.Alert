@@ -34,9 +34,9 @@ def entries(css, pattern, prefix, family, base, font):
 
 
 items = []
-items += entries('lib/bootstrap-icons-1.13.1/font/bootstrap-icons.css',
+items += entries('lib/bootstrap-icons-1.13.2/font/bootstrap-icons.css',
                  r'\.bi-([a-z0-9-]+)::before\s*\{\s*content:\s*"\\([0-9a-fA-F]+)"',
-                 'bi', 'Bootstrap Icons', 'bi', 'lib/bootstrap-icons-1.13.1/font/fonts/bootstrap-icons.woff2')
+                 'bi', 'Bootstrap Icons', 'bi', 'lib/bootstrap-icons-1.13.2/font/fonts/bootstrap-icons.woff2')
 fa_css = (ROOT / 'lib/font-awesome-7.3.1/css/all.css').read_text()
 fa_pattern = r'\.fa-([a-z0-9-]+)\s*\{\s*--fa:\s*"([^"]+)"\s*;'
 brand_start = fa_css.index('font-family: "Font Awesome 7 Brands";')

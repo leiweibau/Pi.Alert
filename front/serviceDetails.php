@@ -151,11 +151,11 @@ if ($location['country'] !== null && $location['continent'] !== null) $locationL
 $displayTitle = '[' . strtoupper($service_details_title_array[0]) . '] ' . ($service_details_title_array[1] ?? '');
 
 $serviceStyles = array(
-    'lib/datatables/datatables.net-bs5-3.1.2/css/dataTables.bootstrap5.min.css',
+    'lib/datatables/datatables.net-bs5-3.1.8/css/dataTables.bootstrap5.min.css',
     'css/service-details.css',
     'css/presence-calendar.css',
 );
-if ($geoDatabaseInstalled) array_unshift($serviceStyles, 'lib/jsvectormap-1.7.0/jsvectormap.min.css');
+if ($geoDatabaseInstalled) array_unshift($serviceStyles, 'lib/jsvectormap-1.7.1/jsvectormap.min.css');
 pialert_v4_shell_start($displayTitle, 'services', $serviceStyles, mobileBackRoute: 'services');
 ?>
 <section id="service-details-page" data-service-url="<?= h($service_details_title); ?>" data-filter="<?= h((string) $http_filter); ?>"
@@ -266,16 +266,16 @@ pialert_v4_shell_start($displayTitle, 'services', $serviceStyles, mobileBackRout
 </section>
 <?php
 $serviceScripts = array(
-    'lib/datatables/datatables.net-3.1.2/dataTables.min.js',
-    'lib/datatables/datatables.net-bs5-3.1.2/js/dataTables.bootstrap5.min.js',
-    'lib/fullcalendar-scheduler-6.1.21/index.global.min.js',
-    'lib/fullcalendar-6.1.21/locales-all.global.min.js',
+    'lib/datatables/datatables.net-3.1.8/dataTables.min.js',
+    'lib/datatables/datatables.net-bs5-3.1.8/js/dataTables.bootstrap5.min.js',
+    'lib/fullcalendar-scheduler-6.1.22/index.global.min.js',
+    'lib/fullcalendar-6.1.22/locales-all.global.min.js',
     'js/calendar-locales.js',
     'js/service-details.js',
 );
 if ($geoDatabaseInstalled) {
-    $serviceScripts[] = 'lib/jsvectormap-1.7.0/jsvectormap.min.js';
-    $serviceScripts[] = 'lib/jsvectormap-1.7.0/maps/world.js';
+    $serviceScripts[] = 'lib/jsvectormap-1.7.1/jsvectormap.min.js';
+    $serviceScripts[] = 'lib/jsvectormap-1.7.1/maps/world.js';
     $serviceScripts[] = 'js/service-location-map.js';
 }
 pialert_v4_shell_end($serviceScripts); ?>

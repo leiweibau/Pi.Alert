@@ -115,7 +115,8 @@
     state.table.column(7).visible(sessionColumns, false);
     state.table.clear().draw(false);
     state.table.order([[0, 'desc'], [3, 'desc'], [5, 'desc']]);
-    state.table.ajax.url('php/server/events.php?action=getEvents&type=' + encodeURIComponent(type) + '&period=' + encodeURIComponent(state.period)).load();
+    state.table.ajax.url('php/server/events.php?action=getEvents&type=' + encodeURIComponent(type) + '&period=' + encodeURIComponent(state.period));
+    window.pialertReloadTable(state.table, true);
   }
 
   function getEventsTotals () {

@@ -191,11 +191,11 @@ function pialert_v4_shell_start(string $title, string $activePage = 'home', arra
   <meta name="csrf-token" content="<?= h(pialert_csrf_token()); ?>"><meta http-equiv="x-dns-prefetch-control" content="off"><meta http-equiv="cache-control" content="max-age=60,private">
   <title><?= h($title); ?> | Pi.Alert</title>
   <link rel="icon" type="image/x-icon" href="<?= h($favicon); ?>"><link rel="apple-touch-icon" href="<?= h($favicon); ?>">
-  <link rel="stylesheet" href="<?= h(pialert_v4_asset('lib/adminlte-4.10.1/css/adminlte.min.css')); ?>">
-  <link rel="stylesheet" href="<?= h(pialert_v4_asset('lib/adminlte-4.10.1/css/adminlte-colors.min.css')); ?>">
-  <link rel="stylesheet" href="<?= h(pialert_v4_asset('lib/bootstrap-icons-1.13.1/font/bootstrap-icons.min.css')); ?>">
+  <link rel="stylesheet" href="<?= h(pialert_v4_asset('lib/adminlte-4.10.5/css/adminlte.min.css')); ?>">
+  <link rel="stylesheet" href="<?= h(pialert_v4_asset('lib/adminlte-4.10.5/css/adminlte-colors.min.css')); ?>">
+  <link rel="stylesheet" href="<?= h(pialert_v4_asset('lib/bootstrap-icons-1.13.2/font/bootstrap-icons.min.css')); ?>">
   <link rel="stylesheet" href="<?= h(pialert_v4_asset('lib/font-awesome-7.3.1/css/all.min.css')); ?>">
-  <link rel="stylesheet" href="<?= h(pialert_v4_asset('lib/ionicons/css/ionicons.min.css')); ?>">
+  <link rel="stylesheet" href="<?= h(pialert_v4_asset('lib/ionicons/css/ionicons.min.css')); ?>?v=4.6.3">
   <link rel="stylesheet" href="<?= h(pialert_v4_asset('lib/material-design-icons/css/materialdesignicons.min.css')); ?>">
   <link rel="stylesheet" href="<?= h(pialert_v4_asset('css/pialert-v4.css')); ?>?v=<?= $assetVersion; ?>">
   <?php foreach (($pialertV4PageStyles ?? array()) as $pageStyle): ?><link rel="stylesheet" href="<?= h(pialert_v4_asset($pageStyle)); ?>?v=<?= $assetVersion; ?>"><?php endforeach; ?>
@@ -225,7 +225,8 @@ function pialert_v4_shell_start(string $title, string $activePage = 'home', arra
           <small class="d-block"><?= h($pia_lang['V4_Next_Scan_In']); ?>: <span id="nextscancountdown">--:--</span></small>
         </div>
       </li>
-      <li class="nav-item dropdown">
+      <?php // Anchor the menu to its toggle even on narrow screens in AdminLTE 4.10.5. ?>
+      <li class="nav-item position-relative">
         <button class="nav-link position-relative" type="button" data-bs-toggle="dropdown" data-bs-auto-close="<?= $withoutSidebar ? 'outside' : 'true'; ?>" aria-expanded="false" aria-label="<?= h($pia_lang['V4_User_Menu']); ?>"><svg class="pialert-user-logo" width="25" height="25" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="67" width="76" height="23" rx="5" stroke-width="5"></rect><path d="M44 67V39" stroke-width="5"></path><circle cx="44" cy="35" r="4" fill="currentColor" stroke="none"></circle><path d="M28 28a23 23 0 0 0 0 31M36 36a12 12 0 0 0 0 15M60 52a12 12 0 0 0 5-9M66 59a23 23 0 0 0 9-17" stroke-width="5"></path><circle cx="68" cy="27" r="14" stroke-width="5"></circle><path d="m79 38 16 16" stroke-width="7"></path><circle cx="21" cy="78.5" r="3" fill="currentColor" stroke="none"></circle><circle cx="50" cy="78.5" r="2" fill="currentColor" stroke="none"></circle><circle cx="61" cy="78.5" r="2" fill="currentColor" stroke="none"></circle><circle cx="72" cy="78.5" r="2" fill="currentColor" stroke="none"></circle></svg><span class="position-absolute top-0 end-0 badge rounded-pill text-bg-danger" id="Menu_Report_Counter_Badge"></span></button>
         <div class="dropdown-menu dropdown-menu-end p-3 pialert-user-menu" data-bs-theme="<?= h($theme['mode']); ?>">
           <?php if ($withoutSidebar): ?><div class="d-flex align-items-center justify-content-center gap-2 mb-3" role="group" aria-label="<?= h($pia_lang['V4_Dashboard_Zoom']); ?>"><button class="btn btn-sm btn-primary" type="button" data-dashboard-zoom="out" aria-label="<?= h($pia_lang['V4_Zoom_Out']); ?>">−</button><span id="zoom-percent" aria-live="polite">100%</span><button class="btn btn-sm btn-primary" type="button" data-dashboard-zoom="in" aria-label="<?= h($pia_lang['V4_Zoom_In']); ?>">+</button><button class="btn btn-sm btn-success" type="button" data-dashboard-zoom="reset"><?= h($pia_lang['V4_Reset']); ?></button></div><?php endif; ?>
@@ -285,15 +286,15 @@ function pialert_v4_shell_end(array $pageScripts = array()): void {
   <footer class="app-footer"><a class="link-body-emphasis" href="https://leiweibau.net/" target="_blank" rel="noopener noreferrer">leiweibau</a><span class="float-end d-none d-sm-inline"><?= h($GLOBALS['pia_lang']['V4_Version']); ?>: <?= h($version); ?></span></footer>
 </div>
 <script type="application/json" id="pialert-v4-labels"><?= json_encode(array_filter($pia_lang, static fn($key): bool => str_starts_with((string) $key, 'V4_'), ARRAY_FILTER_USE_KEY), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE); ?></script>
-<script src="<?= h(pialert_v4_asset('lib/jquery-4.0.0/jquery.min.js')); ?>"></script>
-<script src="<?= h(pialert_v4_asset('lib/bootstrap-5.3.8/js/bootstrap.bundle.min.js')); ?>"></script>
-<script src="<?= h(pialert_v4_asset('lib/adminlte-4.10.1/js/adminlte.min.js')); ?>"></script>
+<script src="<?= h(pialert_v4_asset('lib/jquery-4.1.0/jquery.min.js')); ?>"></script>
+<script src="<?= h(pialert_v4_asset('lib/bootstrap-5.3.9/js/bootstrap.bundle.min.js')); ?>"></script>
+<script src="<?= h(pialert_v4_asset('lib/adminlte-4.10.5/js/adminlte.min.js')); ?>"></script>
 <script src="<?= h(pialert_v4_asset('js/pialert-common.js')); ?>?v=<?= $assetVersion; ?>"></script>
 <script src="<?= h(pialert_v4_asset('js/pialert-shell-runtime.js')); ?>?v=<?= $assetVersion; ?>"></script>
 <?php foreach (($pialertV4PageScripts ?? array()) as $pageScript): ?>
 <script src="<?= h(pialert_v4_asset($pageScript)); ?>?v=<?= $assetVersion; ?>"></script>
-<?php if ($pageScript === 'lib/datatables/datatables.net-bs5-3.1.2/js/dataTables.bootstrap5.min.js'): ?><script src="<?= h(pialert_v4_asset('js/pialert-datatables.js')); ?>?v=<?= $assetVersion; ?>"></script><?php endif; ?>
-<?php if ($pageScript === 'lib/chart.js-4.5.1/chart.umd.js'): ?><script src="<?= h(pialert_v4_asset('js/pialert-theme-chart.js')); ?>?v=<?= $assetVersion; ?>"></script><?php endif; ?>
+<?php if ($pageScript === 'lib/datatables/datatables.net-bs5-3.1.8/js/dataTables.bootstrap5.min.js'): ?><script src="<?= h(pialert_v4_asset('js/pialert-datatables.js')); ?>?v=<?= $assetVersion; ?>"></script><?php endif; ?>
+<?php if ($pageScript === 'lib/chart.js-4.6.4/chart.umd.js'): ?><script src="<?= h(pialert_v4_asset('js/pialert-theme-chart.js')); ?>?v=<?= $assetVersion; ?>"></script><?php endif; ?>
 <?php endforeach; ?>
 <script src="<?= h(pialert_v4_asset('js/pialert-v4.js')); ?>?v=<?= $assetVersion; ?>"></script>
 </body></html>

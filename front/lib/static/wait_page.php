@@ -14,8 +14,8 @@ $pia_lang = array();
 require __DIR__ . '/../../php/language/' . $language . '.php';
 $prefix = PIALERT_WAIT_ACTION === 'reboot' ? 'Wait_Reboot_' : 'Wait_Shutdown_';
 $escape = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-$languageTags = array('cz_cs'=>'cs', 'dk_da'=>'da', 'se_sv'=>'sv', 'ua_uk'=>'uk');
-$htmlLanguage = $languageTags[$language] ?? str_replace('_', '-', $language);
+require_once __DIR__ . '/../../php/language-selection.php';
+$htmlLanguage = pialert_language_tag($language);
 $script = PIALERT_WAIT_ACTION === 'reboot' ? 'static_reload.js' : 'static_stop_spinner.js';
 $bootId = $_GET['boot'] ?? '';
 if (!is_string($bootId) || !preg_match('/^[a-f0-9-]{36}$/D', $bootId)) {

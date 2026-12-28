@@ -7,6 +7,27 @@
     window.DataTable.defaults.column.orderSequence = ['asc', 'desc'];
   }
 
+  // DataTables 3.1.8 parses an aborted request as empty JSON. Only handle the
+  // synchronous abort of the request superseded by this reload. Responses from
+  // the new request (including actual JSON errors) use normal error handling.
+  window.pialertReloadTable = function (table, resetPaging) {
+    var previous = table.settings()[0].jqXHR;
+    if (!previous || previous.readyState === 4) {
+      table.ajax.reload(null, resetPaging);
+      return;
+    }
+    var node = window.jQuery(table.table().node());
+    function cancelled (event, settings, json, xhr) {
+      if (xhr === previous && xhr.status === 0 && json === null) event.preventDefault();
+    }
+    node.on('xhr.dt', cancelled);
+    try {
+      table.ajax.reload(null, resetPaging);
+    } finally {
+      node.off('xhr.dt', cancelled);
+    }
+  };
+
   // DataTables 3 marks the hidden data column as sorted when orderData points
   // away from the visible header (for example Last IP -> numeric IP order).
   // Mirror that state onto the header the user actually clicked.

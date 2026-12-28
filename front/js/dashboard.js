@@ -226,7 +226,7 @@
   function refresh () {
     if (document.hidden) return;
     loadDeviceStatus(); reportCounts(); latestReports(); history('main_scan'); history('icmp_scan');
-    if (eventsTable) eventsTable.ajax.reload(null, false);
+    if (eventsTable) window.pialertReloadTable(eventsTable, false);
   }
   function updateCountdown () {
     var target = byId('dashboardRefreshCountdownValue');
@@ -281,7 +281,8 @@
   byId('showLog').addEventListener('click', showLog);
   document.querySelectorAll('[data-log-direction]').forEach(function (button) { button.addEventListener('click', function () { navigateLog(Number(button.dataset.logDirection)); }); });
   document.querySelectorAll('[data-dashboard-zoom]').forEach(function (button) { button.addEventListener('click', function () { zoom(button.dataset.dashboardZoom); }); });
-  applyZoom(); initializeEvents(); loadSpeedtest(7); refresh(); startPolling();
+  // DataTables fetches the first page itself. Refresh the other cards before creating it.
+  applyZoom(); loadSpeedtest(7); refresh(); initializeEvents(); startPolling();
   document.addEventListener('visibilitychange', function () { if (document.hidden) stopPolling(); else { refresh(); startPolling(); } });
   window.addEventListener('pagehide', function () {
     stopPolling();
