@@ -1,5 +1,7 @@
 # Pi.Alert first start guide
 
+[Documentation](README.md) / [Getting started and appearance](README.md#getting-started-and-appearance)
+
 Pi.Alert builds a list of the devices it sees on your network. Each scan checks which devices joined, stayed connected or went offline. In this tour you will check the first scan, find a phone, give it a name and see why a printer triggered an alert.
 
 The examples use the English interface, the standard theme and a small sample network. The numbered outlines point to the controls described below each screenshot. Your counts, columns and available menus will depend on your installation.
@@ -20,7 +22,7 @@ On a new installation, use the random password printed by the installer. If the 
 2. **Status filters.** Select **New Devices** to narrow the table, then **All Devices** to return. You can try both without changing any records.
 3. **Device presence over time.** Each bar represents a scan. Hover over one to read the counts. A fresh installation needs several scans before a pattern emerges.
 4. **Device table.** Each ordinary row represents a network interface. Select a blue name to inspect it. The phone in the first row is both **New** and online. The printer is **Down**. The [status guide](guide/004.md) explains the difference.
-5. **Question mark.** Open the documentation on GitHub in another tab. Hover over the icon to see keyboard shortcuts.
+5. **Question mark.** Open the [local English manual](OFFLINE_MODE.md#local-documentation) in a new tab. Hover over the icon to see keyboard shortcuts.
 6. **Popup menu.** The icon to the right of the server clock opens shortcuts such as **Dashboard** and **Settings**. Its red counter counts reports. The red badge beside **Devices** counts devices with a down alert.
 
 **No devices yet?** The standard schedule starts a main scan every five minutes. Allow a full run to finish, then reload the page. [Check the scan log](guide/002.md#check-the-first-scan) if the list is still empty. A list with devices and no yellow badge is also possible, depending on how the initial scan was set up.

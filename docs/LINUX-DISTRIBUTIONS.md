@@ -1,5 +1,7 @@
 # Installation on Debian-based systems
 
+[Documentation](README.md) / [Getting started and appearance](README.md#getting-started-and-appearance)
+
 The standard [installer](../install/pialert_install.sh) uses `/opt/pialert` and serves `/pialert/` through lighttpd. Check for an existing installation, occupied web ports and a customized web root before proceeding. Use [migration](MIGRATION_HOME_TO_OPT.md) for a home-directory install and [updating](../README.md#updating) for an existing installation under `/opt`.
 
 ## DietPi and existing Pi-hole installations

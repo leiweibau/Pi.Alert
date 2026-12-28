@@ -1,5 +1,7 @@
 # Pi.Alert feature comparison
 
+[Documentation](README.md) / [Reference](README.md#reference)
+
 The original-project column is a historical comparison. It does not describe current third-party forks. Green indicates availability and red indicates absence in the comparison. A dash means the historical feature was not assessed.
 
 For setup instructions use the [documentation index](README.md).
@@ -19,7 +21,7 @@ For setup instructions use the [documentation index](README.md).
 |  | Rogue DHCP Detection | 🟢 | 🔴 |
 |  | Ignorelist (MAC, Name, IP)| 🟢 | 🔴 |
 |  | Satellites (Remote Scan) | 🟢 | 🔴 |
-| | [Offline mode](OFFLINE_MODE.md) and [proxy authentication](SATELLITES.md#http-basic-authentication) | 🟢 | — |
+| | [Offline mode](OFFLINE_MODE.md) and [proxy authentication](PROXY_MODE.md#http-basic-authentication) | 🟢 | — |
 | **User Interface** | Skins / Themes / Darkmode | 🟢 / 🟢 / 🟢 | 🟢 / 🔴 / 🔴 |
 |  | FavIcon / Homescreen Icon| 🟢 | 🔴 |
 |  | Column configuration (Devicelist)| 🟢 | 🔴 |
@@ -41,7 +43,7 @@ For setup instructions use the [documentation index](README.md).
 |  | Repeated new-device notifications | 🟢 | 🔴 |
 |  | MQTT Messages (general Status) | 🟢 | 🔴 |
 |  | MQTT Messages per device | 🟢 | 🔴 |
-| | [MQTT subnet counters and retained topic cleanup](NOTIFICATIONS.md) | 🟢 | — |
+| | [MQTT subnet counters and retained topic cleanup](NOTIFICATIONS.md#mqtt-and-home-assistant) | 🟢 | — |
 | **Maintenance** | Backup / Restore Database | 🟢 | 🔴 |
 |  | Backup / Restore Configfile | 🟢 | 🔴 |
 |  | Export / Download devices as CSV file | 🟢 | 🔴 |

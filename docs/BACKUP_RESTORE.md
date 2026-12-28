@@ -1,6 +1,10 @@
 # Back up and restore Pi.Alert
 
+[Documentation](README.md) / [Maintenance and security](README.md#maintenance-and-security)
+
 Use **Settings → Data backup** for a database snapshot. For a move, a failed update or a complete rollback, keep a separate copy of the installation and the files below. Store it outside the installation directory and restrict access. Backups can contain login hashes, tokens, private addresses and service passwords.
+
+[What to keep](#what-to-keep) · [Create and verify](#create-and-check-a-backup) · [Test recovery](#test-recovery-before-replacing-production-data) · [Undo a configuration change](#recover-a-configuration-change) · [Retention and exports](#retention-and-exports)
 
 ## What to keep
 
@@ -68,4 +72,4 @@ For an older dated copy, first save the current file elsewhere. Validate a copy 
 - **Purge Backups** can select other files in `db/` in addition to old archives, including the MQTT topic list `mqtt_published_topics.json`. Avoid it when that directory contains additional files. Review dated archives individually and retain a tested recovery copy elsewhere.
 - **Backup Devices/Services to CSV File** exports individual MAC records, assignments, web services and ICMP hosts for reference. CSV cannot restore the database or its history.
 
-[Documentation](README.md) · [Troubleshooting](TROUBLESHOOTING.md)
+[Documentation](README.md) · [Maintenance and cleanup](MAINTENANCE.md) · [Troubleshooting](TROUBLESHOOTING.md)

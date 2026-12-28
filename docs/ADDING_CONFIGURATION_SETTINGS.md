@@ -1,5 +1,7 @@
 # Adding a configuration setting for contributors
 
+[Documentation](README.md) / [For contributors](README.md#for-contributors)
+
 This document describes every code change required when adding a setting to
 `config/pialert.conf`. Pi.Alert configuration uses a deliberately restricted
 subset of Python syntax. It is always parsed as untrusted data and is never

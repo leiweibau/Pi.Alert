@@ -1,5 +1,7 @@
 # Screenshots
 
+[Documentation](README.md) / [Getting started and appearance](README.md#getting-started-and-appearance)
+
 These views use example devices and addresses. Select an image for a closer look. See [Appearance](APPEARANCE.md) to change the theme, columns and widgets.
 
 ## Reports

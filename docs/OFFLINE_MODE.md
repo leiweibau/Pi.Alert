@@ -1,5 +1,7 @@
 # Offline mode
 
+[Documentation](README.md) / [Scans and imports](README.md#scans-and-imports)
+
 After installation and initial testing, you can run Pi.Alert on a host without
 Internet access. Set the following option in `config/pialert.conf` and save
 the file.
@@ -12,6 +14,12 @@ The next scheduled runs use this setting. **System information → General →
 Pi.Alert** shows the active mode below the uptime. The cron table marks
 enabled update checks and speed tests as suspended by offline mode. Their
 schedules remain saved.
+
+## Local documentation
+
+Select **?** in the header to open the English manual in a new tab. It works with either value of `OFFLINE_MODE`. The search, screenshots, examples and reports are part of the manual. Links marked **↗** open external sites and may require Internet access.
+
+To read the manual away from the Pi.Alert network, choose **Download HTML** in the manual or copy `front/documentation.html` to your device. Open the file in a browser with JavaScript enabled. The installed copy comes with each Pi.Alert release. Download a fresh copy after updating if you keep one on another device.
 
 ## Automatic tasks
 

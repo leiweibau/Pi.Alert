@@ -1,5 +1,9 @@
 # Scanning and schedules
 
+[Documentation](README.md) / [Scans and imports](README.md#scans-and-imports)
+
+[Choose a scan source](guide/003.md#which-source-do-i-need) · [Local network and VLANs](#choose-a-network) · [Import clients](IMPORTS.md) · [Remote sites](SATELLITES.md) · [Pause scanning](#timing-and-pauses) · [Unexpected DHCP servers](#detect-unexpected-dhcp-servers)
+
 Check the installed user's crontab against [the supplied schedule](../install/pialert.opt.cron). The times below assume the standard installation and the host's cron time zone.
 
 | Job | When it runs | What to check |
@@ -23,13 +27,13 @@ SCAN_SUBNETS = [
 ]
 ```
 
-The second example requires VLAN 20 to be tagged on that link. If the OS already exposes a VLAN interface, select that interface and avoid adding the tag twice. ARP works within a local broadcast domain. For a routed network use a [router import](guide/003.md) or a [satellite](SATELLITES.md).
+The second example requires VLAN 20 to be tagged on that link. If the OS already exposes a VLAN interface, select that interface and avoid adding the tag twice. ARP works within a local broadcast domain. For a routed network use a [router import](IMPORTS.md#routers-and-controllers) or a [satellite](SATELLITES.md).
 
 `ARPSCAN_ACTIVE = False` skips local ARP. Other configured sources can still detect the device. Review all sources before deleting a device that keeps returning. Check prefix matches in `MAC_IGNORE_LIST` and `IP_IGNORE_LIST` and wildcard matches in `HOSTNAME_IGNORE_LIST`. A broad prefix can hide other devices.
 
 ## Timing and pauses
 
-The three-minute job evaluates `AUTO_UPDATE_CHECK_CRON`, `AUTO_DB_BACKUP_CRON`, `REPORT_NEW_CONTINUOUS_CRON` and `SPEEDTEST_TASK_CRON` when the corresponding feature is enabled. Choose a reachable minute. For example, `6 * * * *` means minute 6 of every hour. Use the [configuration reference](PIALERT_CONF.md) for the internal weekday numbering.
+The three-minute job evaluates `AUTO_UPDATE_CHECK_CRON`, `AUTO_DB_BACKUP_CRON`, `REPORT_NEW_CONTINUOUS_CRON` and `SPEEDTEST_TASK_CRON` when the corresponding feature is enabled. Choose a reachable minute. For example, `6 * * * *` means minute 6 of every hour. Use the [configuration reference](PIALERT_CONF.md#custom-cronjobs) for the internal weekday numbering.
 
 For a timed pause use **Settings → Security** or [pialert-cli](PIALERTCLI.md). The pause marker is `config/setting_stoppialert`. The CLI pause also runs `killall arp-scan` and can affect other instances on the host. A scan already in progress may still finish other steps. Check the log before maintenance. Resume scanning and verify a fresh run.
 
@@ -42,6 +46,6 @@ DHCP_SERVER_ADDRESS = ['192.168.10.1', '192.168.10.2']
 SCAN_ROGUE_DHCP = True
 ```
 
-One server can be supplied as a single string. Check the main scan log and web reports after enabling detection. Confirm unexpected offers against the network configuration. Detection does not block a DHCP server. The [Pi-hole lease import](guide/003.md#pi-hole-dhcp) is a separate feature.
+One server can be supplied as a single string. Check the main scan log and web reports after enabling detection. Confirm unexpected offers against the network configuration. Detection does not block a DHCP server. The [Pi-hole lease import](IMPORTS.md#pi-hole-dhcp) is a separate feature.
 
-[Documentation](README.md) · [Troubleshooting](TROUBLESHOOTING.md)
+[Documentation](README.md) · [ARP settings](PIALERT_CONF.md#arp-scan-options--samples) · [No devices after a scan](TROUBLESHOOTING.md#no-devices-after-a-scan)

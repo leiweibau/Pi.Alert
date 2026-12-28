@@ -1,5 +1,7 @@
 # CSRF protection for contributors
 
+[Documentation](README.md) / [For contributors](README.md#for-contributors)
+
 Pi.Alert separates read-only browser requests from state-changing requests.
 Read operations use `GET`; every state-changing action uses `POST` and a token
 bound to the current PHP session.

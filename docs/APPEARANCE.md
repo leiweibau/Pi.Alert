@@ -1,5 +1,7 @@
 # Appearance and saved filters
 
+[Documentation](README.md) / [Getting started and appearance](README.md#getting-started-and-appearance)
+
 Open **Settings → GUI → Appearance**. Use **Save settings** at the top or bottom. These are shared installation settings. Keep a copy of **GUI settings** from [Data backup](BACKUP_RESTORE.md) before extensive changes.
 
 ![Table columns and appearance preferences](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/guide/appearance.png)
@@ -8,7 +10,7 @@ Open **Settings → GUI → Appearance**. Use **Save settings** at the top or bo
 - Select device and ICMP columns, row count and visible header widgets. Devices, ICMP and Presence have separate widget controls. The history graph counts individual MAC entries even in grouped mode.
 - Enable **WoL** under **Devices table** to show the column. Under **Configure buttons → WoL button (device list)**, check the device types that should show a wake button. The initial selection includes Hypervisor, Laptop, Mini PC, NAS, PC, Server and VM Guest. New types appear unchecked. Clearing all checkboxes hides every wake button in the list. The [Tools tab](TOOLS.md) in device details works independently.
 - Set **Settings**, **Journal** and **Reports** independently for the sidebar and popup menu. **Network** and **Events** have sidebar switches. Keep an accessible route to Settings. Hiding a link changes navigation only.
-- Set the temperature unit. Leave the Pi-hole button URL empty to hide it. This button opens a page in the browser. The [Pi-hole API base URL](guide/003.md#pi-hole-dns) is a different setting.
+- Set the temperature unit. Leave the Pi-hole button URL empty to hide it. This button opens a page in the browser. The [Pi-hole API base URL](IMPORTS.md#pi-hole-dns) is a different setting.
 - Choose a [favicon](ICONS.md). A local file avoids browser requests to an external host.
 
 ## Save and edit a sidebar filter

@@ -1,5 +1,9 @@
 # pialert.conf
 
+[Documentation](README.md) / [Reference](README.md#reference)
+
+[Find a setting](#find-a-setting) · [Password syntax](#passwords-the-same-text-in-the-web-editor-and-the-shell) · [Command-line reference](PIALERTCLI.md)
+
 Edit `config/pialert.conf` in **Settings → Edit Pi.Alert Config** or on the host. Change existing assignments in place. A masked value in the editor represents a stored secret. Avoid copying a masked configuration into a shell editor.
 
 Validate a file before replacing the active configuration. Adjust both paths for a custom installation.
@@ -10,7 +14,18 @@ sudo python3 /opt/pialert/back/validate_pialert_config.py /opt/pialert/config/pi
 
 Success is silent with exit status 0. Check any reported key, line and expected type. Validation cannot confirm interface availability, credentials or connectivity. Check the relevant log after the next run.
 
-[Scan schedule](SCANNING.md) · [Imports](guide/003.md) · [Notifications](NOTIFICATIONS.md) · [Backup and restore](BACKUP_RESTORE.md) · [Offline mode](OFFLINE_MODE.md)
+## Find a setting
+
+| Topic | Settings | Instructions |
+| --- | --- | --- |
+| General | [Passwords](#passwords-the-same-text-in-the-web-editor-and-the-shell) · [Paths, login and backups](#general-settings) · [Modules](#other-modules) · [Schedules](#custom-cronjobs) | [Backup and restore](BACKUP_RESTORE.md) · [Offline mode](OFFLINE_MODE.md) |
+| Scans | [ARP and ignore lists](#arp-scan-options--samples) · [DHCP detection](#special-protocol-scanning) · [ICMP](#icmp-monitoring-options) | [Scan schedule](SCANNING.md) · [VLANs](SCANNING.md#choose-a-network) |
+| Imports | [Pi-hole](#pi-hole-configuration) · [AdGuard Home](#adguard-configuration) · [Routers and firewalls](#imports-and-satellites) · [Satellites](#satellite-configuration) | [Import guide](IMPORTS.md) · [Proxy setup](PROXY_MODE.md) |
+| Notifications | [SMTP](#mail-account-settings) · [Email](#mail-reporting) · [Web reports](#webgui-reporting) · [MQTT](#mqtt-reporting) | [Choose a channel](NOTIFICATIONS.md#choose-a-channel) |
+| Push services | [Pushsafer](#pushsafer) · [Pushover](#pushover) · [ntfy](#ntfy) · [Telegram](#telegram) · [Discord](#discord) | [ntfy example](NOTIFICATIONS.md#example-for-a-local-ntfy-server) · [Other providers](NOTIFICATIONS.md#other-destinations) · [Telegram bot](NOTIFICATION_TELEGRAM.md) |
+| Network and history | [DynDNS and IP](#dyndns-and-ip) · [Speed tests](#automatic-speedtest) · [History](#maintenance-tasks) · [Web service URLs](#web-service-target-handling) | [Tools](TOOLS.md) · [Maintenance](MAINTENANCE.md) |
+
+## General settings and schedules
 
 ### Passwords: the same text in the Web editor and the shell
 
@@ -79,6 +94,8 @@ a password, replace the masked text, keeping the outer quotes if present.
 
 ### Special Protocol Scanning
 
+[Detect unexpected DHCP servers](SCANNING.md#detect-unexpected-dhcp-servers)
+
 | Option               | Description |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | SCAN_ROGUE_DHCP     | Activates the search for foreign, also called "rogue", DHCP servers. This function is used to detect whether there is a foreign DHCP server in the network that could take control of IP management. |
@@ -95,7 +112,11 @@ Use five fields in the order minute, hour, day of month, month and weekday. The 
 | REPORT_NEW_CONTINUOUS_CRON | Schedule for reminders about devices still marked as new. `0 * * * *` selects the start of each hour. |
 | SPEEDTEST_TASK_CRON | Five scheduling fields. `51 * * * *` runs hourly at minute 51, subject to `SPEEDTEST_TASK_ACTIVE` and offline mode. See [Tools](TOOLS.md). |
 
+## Notifications and MQTT
+
 ### Mail-Account Settings
+
+[Email setup and delivery test](NOTIFICATION_MAIL.md)
 
 | Option               | Description |
 |-----------------|---------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -122,6 +143,8 @@ Use five fields in the order minute, hour, day of month, month and weekday. The 
 | REPORT_TO_ARCHIVE    | Number of hours after which a report is moved to the archive. The value 0 disables the feature       |
 
 ### MQTT Reporting
+
+[Broker setup and Home Assistant discovery](NOTIFICATIONS.md#mqtt-and-home-assistant)
 
 | Option               | Description |
 |----------------------|---------------------------------------------------------------------------------------------------|
@@ -211,6 +234,8 @@ broker merely to remove speculative legacy topics.
 
 ### Telegram
 
+[Set up the bot and find a chat ID](NOTIFICATION_TELEGRAM.md)
+
 | Option                 | Description |
 |------------------------|---------------------------------------------------------------------------------------------|
 | REPORT_TELEGRAM        | Enables/disables notifications about changes in the network via Telegram.                   |
@@ -226,6 +251,8 @@ broker merely to remove speculative legacy topics.
 | REPORT_DISCORD        | Enables/disables notifications about network changes via Discord.                                                              |
 | REPORT_DISCORD_WEBMON | Enables/disables notifications about monitored web service changes via Discord.                                                |
 | DISCORD_BOT_TOKEN_URL | The Discord webhook URL used to send the notification.                                                                         |
+
+## Network and monitoring
 
 ### DynDNS and IP
 
@@ -272,17 +299,23 @@ SCAN_SUBNETS = [
 | ICMP_ONLINE_TEST | Number of attempts to determine if a device is online (Default 1).          |
 | ICMP_GET_AVG_RTT | Ping count used to calculate the average round-trip time (default 2). |
 
+## Imports and satellites
+
+[Pi-hole](#pi-hole-configuration) · [FRITZ!Box](#fritzbox-configuration) · [MikroTik](#mikrotik-configuration) · [UniFi](#unifi-configuration) · [OpenWrt](#openwrt-configuration) · [AsusWRT](#asus-configuration) · [pfSense](#pfsense-configuration) · [OPNsense](#opnsense-configuration) · [AdGuard Home](#adguard-configuration) · [Satellites](#satellite-configuration)
+
 ### Pi-hole Configuration
+
+[Set up a client or lease import](IMPORTS.md#pi-hole-dns) · [Diagnose URL and JSON errors](TROUBLESHOOTING.md#pi-hole-6-url-or-json-errors-during-a-scan)
 
 | Option                   | Description |
 |--------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| PIHOLE_ACTIVE | Enables the Pi-hole client import. See [versions and access](guide/003.md#pi-hole-dns). |
+| PIHOLE_ACTIVE | Enables the Pi-hole client import. See [versions and access](IMPORTS.md#pi-hole-dns). |
 | PIHOLE_VERSION | Use `5` for local FTL and lease files or `6` for HTTP API access. |
 | PIHOLE_DB | Path to the local Pi-hole 5 FTL database. The scan user needs read access. |
 | PIHOLE6_URL              | Pi-hole 6 HTTP(S) base URL, for example `https://192.168.10.4` or `http://pi.hole:8080`. Do not append `/admin` or `/api`; Pi.Alert adds the API endpoint itself. A trailing slash is optional. |
 | PIHOLE6_PASSWORD         | Enter the password for the Pi-hole web interface here.                                                                                                                      |
 | PIHOLE6_API_MAXCLIENTS   | Specifies the maximum number of clients that are returned as a response from the API                                                                                        |
-| DHCP_ACTIVE | Enable Pi-hole lease import independently of client import. See [Pi-hole DHCP](guide/003.md#pi-hole-dhcp). |
+| DHCP_ACTIVE | Enable Pi-hole lease import independently of client import. See [Pi-hole DHCP](IMPORTS.md#pi-hole-dhcp). |
 | DHCP_LEASES | Readable Pi-hole 5 lease file, normally `/etc/pihole/dhcp.leases`. |
 | DHCP_INCL_SELF_TO_LEASES | Include Pi-hole 6’s own interface addresses in the imported lease data. |
 
@@ -299,6 +332,8 @@ continue. The configuration validator does not test API connectivity or credenti
 
 ### Fritzbox Configuration
 
+[Set up the FRITZ!Box import](IMPORTS.md#fritzbox)
+
 | Option          | Description |
 |-----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | FRITZBOX_ACTIVE | If a Fritzbox is used in the network, it can be used as a data source. This can be activated or deactivated at this point.                                  |
@@ -307,6 +342,8 @@ continue. The configuration validator does not test API connectivity or credenti
 | FRITZBOX_PASS   | Password for the configured Fritzbox user.                                                                                                                 |
 
 ### Mikrotik Configuration
+
+[Set up the MikroTik import](IMPORTS.md#mikrotik)
 
 | Option          | Description |
 |-----------------|------------------------------------------------------------------------------------------------------------------------------|
@@ -317,6 +354,8 @@ continue. The configuration validator does not test API connectivity or credenti
 
 ### UniFi Configuration
 
+[Set up the UniFi import](IMPORTS.md#unifi)
+
 | Option       | Description |
 |--------------|---------------------------------------------------------------------------------------------------------------------------|
 | UNIFI_ACTIVE | If a UniFi system is used in the network, it can be used as a data source. This can be enabled or disabled at this point. |
@@ -326,6 +365,8 @@ continue. The configuration validator does not test API connectivity or credenti
 | UNIFI_PASS   | Password used to authenticate with the UniFi controller.                                                                  |
 
 ### OpenWRT Configuration
+
+[Set up the OpenWrt import](IMPORTS.md#openwrt)
 
 | Option         | Description |
 |----------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -338,6 +379,8 @@ continue. The configuration validator does not test API connectivity or credenti
 
 ### Asus Configuration
 
+[Set up the AsusWRT import](IMPORTS.md#asuswrt)
+
 | Option         | Description |
 |----------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | ASUSWRT_ACTIVE | If a Asus router is used in the network, it can be used as a data source. This can be activated or deactivated at this point. The Python package “asusrouter” is used for communication with the router, which supports a large number of devices. You can check whether your router is supported at “https://pypi.org/project/asusrouter/”. |
@@ -347,6 +390,8 @@ continue. The configuration validator does not test API connectivity or credenti
 | ASUSWRT_SSL    | Set to True for https or False for http when connecting to the router.                                                                                                                            |
 
 ### pfsense Configuration
+
+[Set up the pfSense import](IMPORTS.md#pfsense)
 
 | Option              | Description |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -361,7 +406,7 @@ continue. The configuration validator does not test API connectivity or credenti
 
 | Option               | Description |
 |----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| OPNSENSE_ACTIVE | Enable the OPNsense import. See [required privileges and DHCP backends](guide/003.md#opnsense). |
+| OPNSENSE_ACTIVE | Enable the OPNsense import. See [required privileges and DHCP backends](IMPORTS.md#opnsense). |
 | OPNSENSE_IP          | IP address or domain name of the OPNsense firewall.                                                                                                                                       |
 | OPNSENSE_PORT        | The port used by the OPNsense web interface and API. This is usually 443 for https and 80 for http.                                                                                       |
 | OPNSENSE_APIKEY      | API key created for the OPNsense API user.                                                                                                                                                  |
@@ -378,12 +423,14 @@ continue. The configuration validator does not test API connectivity or credenti
 | ADGUARD_PORT             | Port used by the AdGuard web interface and API.                                                                                                                                           |
 | ADGUARD_USER             | User name used to authenticate with the AdGuard web interface.                                                                                                                            |
 | ADGUARD_PASSWORD         | Password for the AdGuard web interface. With `CONFIG_PASSWORDS_RAW = True`, paste it directly after `=` without quotes or escaping. |
-| ADGUARD_SSL | `True` tries HTTPS first. `False` tries HTTP first. Login can fall back to the other protocol on the same port. See [AdGuard Home](guide/003.md#adguard-home). |
+| ADGUARD_SSL | `True` tries HTTPS first. `False` tries HTTP first. Login can fall back to the other protocol on the same port. See [AdGuard Home](IMPORTS.md#adguard-home). |
 | ADGUARD_QUERY_MINUTES    | Query time window, in minutes, that is used to mark AdGuard lease entries as active.                                                                                                      |
 | ADGUARD_ACTIVITY_MINUTES | Retention time, in minutes, for entries in the AdGuard activity table before they are removed as inactive.                                                                                |
 | ADGUARD_QUERY_LIMIT      | Maximum number of query log entries requested from AdGuard per run.                                                                                                                        |
 
 ### Satellite Configuration
+
+[Register a satellite](SATELLITES.md) · [Connect a proxy](PROXY_MODE.md#connect-both-ends)
 
 | Option               | Description |
 |----------------------|-----------------------------------------------------------------------------------------------------------------------------------|
@@ -395,7 +442,9 @@ continue. The configuration validator does not test API connectivity or credenti
 
 The Basic Auth credentials are sent as UTF-8, matching the Satellite. They are
 separate from each satellite's token and encryption password. See
-[the proxy authentication example](SATELLITES.md#http-basic-authentication).
+[the proxy authentication example](PROXY_MODE.md#http-basic-authentication).
+
+## Retention and web services
 
 ### Maintenance Tasks
 
@@ -406,20 +455,6 @@ separate from each satellite's token and encryption password. See
 
 ### Web service target handling
 
-The web service monitor supports internal and external HTTP and HTTPS URLs without a separate network allowlist. Private IPv4 networks, loopback, link-local addresses, private IPv6 networks, `.local` names, single-label hostnames and public Internet services can therefore be monitored directly.
+Use [`SCAN_WEBSERVICES`](#other-modules) to enable checks. Enter each URL in **Web Services → New service**. See [accepted URLs](WEBSERVICES.md#web-service-target-handling), [DNS and redirects](WEBSERVICES.md#dns-and-redirects), [certificate data](WEBSERVICES.md#first-check-and-certificate-data) and [failure diagnostics](WEBSERVICES.md#history-and-failure-diagnostics).
 
-Every URL is structurally validated before use. Credentials in URLs, fragments, control characters, ambiguous numeric IPv4 forms, invalid ports and invalid percent encoding are rejected. Commas in a path or query remain valid.
-
-DNS is resolved before connecting and connections are pinned to the validated addresses. For dual-stack host names, Pi.Alert tries IPv4 addresses first and uses IPv6 as a fallback; IPv6-only services and explicit IPv6 URL literals remain supported. Resolver order is retained within each address family. If one address cannot establish a connection, the next validated address is tried within the shared total time limit. The same validation and DNS resolution are repeated for every redirect. Up to ten redirects are followed within a fixed total time limit, and repeated URL/cookie states are reported as redirect loops instead of being confused with a longer valid redirect chain. Known cloud metadata addresses remain blocked. Response bodies are not downloaded by the monitor.
-
-Redirect cookies are held only in memory for the duration of one service check. Standard domain, path, and Secure-cookie rules apply, and cookie count, value size, and the resulting request header are bounded. Cookie values are neither logged nor stored. This allows local services that set a short-lived state cookie before redirecting to their final page to be monitored without creating a persistent browser-like session.
-
-When a new service is saved, Pi.Alert immediately performs one synchronous check with the same hardened transport used by the periodic monitor. The initial HTTP status, latency and resolved target address are stored with the service. An unreachable target is still stored with status `0` and the offline latency marker so it can recover during a later periodic scan.
-
-For HTTPS services, the certificate subject, issuer, validity start and validity end are captured from the final pinned TLS connection and stored during the initial insert. Self-signed and otherwise privately issued certificates are supported; the monitor records their metadata but does not require a trusted CA chain. The initial SSL change flag is `0`, because no previous certificate exists for comparison. HTTP services use empty SSL fields.
-
-The monitor stores the configured URL, final HTTP status, first status in a redirect chain, redirect count or failure note, total response latency, selected target IP, scan time, and HTTPS certificate metadata. Status, latency, IP, and certificate changes continue to feed the service history, journal, and notification workflow. Redirect diagnostics contain only bounded per-hop status, host/path, and target-IP information; URL query values and cookie values are redacted. Response bodies, form data, and persistent session data are not collected.
-
-Failures are classified as invalid URL, DNS resolution failure, connection failure, TLS failure, network-policy block, redirect loop, or redirect-limit exhaustion. Only a network-policy violation is described as blocked. A valid but currently unreachable service can still be saved with status `0` and will be checked again by the periodic monitor.
-
-[Documentation](README.md)
+[Find a setting](#find-a-setting) · [Documentation](README.md)

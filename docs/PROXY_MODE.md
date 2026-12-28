@@ -1,10 +1,14 @@
 # Satellite proxy setup
 
+[Documentation](README.md) / [Scans and imports](README.md#scans-and-imports)
+
 A proxy lets the satellite upload encrypted results to an intermediate web server that Pi.Alert can reach. Pi.Alert retrieves the results and decrypts them. The proxy needs no direct connection to Pi.Alert. For direct uploads use [standard satellite setup](SATELLITES.md#standard-configuration).
+
+[Server](#prepare-the-server) · [Upload](#satellite-upload) · [Download](#pialert-download) · [Basic Auth](#http-basic-authentication) · [Verification](#verify-delivery) · [Error codes](#diagnose-the-exchange)
 
 ## Prepare the server
 
-Use an HTTPS web server with PHP and uploads enabled. Take the proxy API from the matching [Pi.Alert Satellite](https://github.com/leiweibau/Pi.Alert-Satellite) release. Under **Settings → Satellites** register the satellite and choose **Export Proxy Mode Config**. Place its `config.php` next to the proxy script.
+Use an HTTPS web server with PHP and uploads enabled. Take the proxy API from the matching [Pi.Alert Satellite](https://github.com/leiweibau/Pi.Alert-Satellite) release. Under **Settings → Satellites** [register the satellite](SATELLITES.md#standard-configuration) and choose **Export Proxy Mode Config**. Save the exported file as `api/config.php` next to the proxy script.
 
 ```text
 pialert_proxy/
@@ -18,10 +22,59 @@ Allow PHP to read the configuration and write to `satellites/`. Restrict HTTP ac
 
 ## Connect both ends
 
-1. On the satellite, set `PROXY_MODE = True` and `SATELLITE_MASTER_URL` to the full proxy endpoint, for example `https://example.org/pialert_proxy/api/satellite.php`.
-2. On Pi.Alert, enable `SATELLITES_ACTIVE` and `SATELLITE_PROXY_MODE`. Set `SATELLITE_PROXY_URL` to that same endpoint.
-3. If the web server requires [HTTP Basic Authentication](SATELLITES.md#http-basic-authentication), configure the upload and download credentials on the respective hosts. The satellite token and encryption password are still required.
-4. Wait for a satellite run and a Pi.Alert import. Check **Last Update**, the scan sources and the scan log. A successful upload alone does not confirm retrieval.
+Use the same full proxy endpoint on both hosts. The example below uses `https://example.com/pialert_proxy/api/satellite.php`. If the web server requires [HTTP Basic Authentication](#http-basic-authentication), configure it on both hosts before testing.
+
+### Satellite upload
+
+In **Credentials and installation**, enable **Proxy mode** and check the proxy API URL before copying the command. Pi.Alert suggests `SATELLITE_PROXY_URL` when configured. For an existing satellite, set `PROXY_MODE = True` and set `SATELLITE_MASTER_URL` to the proxy API URL in `config/satellite.conf`.
+
+### Pi.Alert download
+
+Edit the existing [satellite settings](PIALERT_CONF.md#satellite-configuration) in Pi.Alert's `config/pialert.conf`. Replace the example URL with your endpoint.
+
+```
+# Satellite Configuration
+# -----------------------
+SATELLITES_ACTIVE = True
+SATELLITE_PROXY_MODE = True
+SATELLITE_PROXY_URL = 'https://example.com/pialert_proxy/api/satellite.php'
+```
+
+## HTTP Basic Authentication
+
+If the proxy web server requires HTTP Basic Authentication, configure credentials
+for both the Satellite's upload and Pi.Alert's download. The user must have access
+to the proxy endpoint. These web-server credentials do not replace the satellite
+token or the encryption password.
+
+In Pi.Alert's `config/pialert.conf`, after migration to the
+[raw password format](PIALERT_CONF.md#passwords-the-same-text-in-the-web-editor-and-the-shell):
+
+```text
+CONFIG_PASSWORDS_RAW = True
+SATELLITE_HTTP_BASIC_AUTH_ACTIVE = True
+SATELLITE_HTTP_BASIC_AUTH_USER = 'proxy-user'
+SATELLITE_HTTP_BASIC_AUTH_PASSWORD=p@ss'"\word#=$!
+```
+
+On the Satellite, use the same three `SATELLITE_HTTP_BASIC_AUTH_*` settings in
+`config/satellite.conf`. The Satellite accepts its Basic Auth password literally
+after `=` as introduced in [the Basic Auth commit](https://github.com/leiweibau/Pi.Alert-Satellite/commit/7870e512cd69edc2a93573b7018fe1f0d03ee5d4).
+`CONFIG_PASSWORDS_RAW` is a Pi.Alert setting; it is not needed on the Satellite.
+On the Satellite, all characters after `=` belong to the password. Pi.Alert
+also accepts `SATELLITE_HTTP_BASIC_AUTH_PASSWORD = 'password'` with one space
+and outer single quotes. Use the unquoted form shown above to copy the same
+line to both files. Credentials are encoded as UTF-8 on both sides.
+
+Set `SATELLITE_HTTP_BASIC_AUTH_ACTIVE = False` when the proxy does not require
+Basic Auth. Existing Pi.Alert configurations default to disabled authentication.
+HTTP 401 and 403 are logged as denied proxy access; their response bodies are
+not saved as scan data. Use an HTTPS endpoint for Basic Auth. Pi.Alert's proxy
+download currently disables TLS certificate verification.
+
+## Verify delivery
+
+Wait for a satellite run and a Pi.Alert import. Check **Last Update**, the scan sources and the scan log. A successful upload alone does not confirm retrieval.
 
 ## Diagnose the exchange
 

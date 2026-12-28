@@ -1,5 +1,7 @@
 # Security Policy
 
+[Documentation](README.md) / [Maintenance and security](README.md#maintenance-and-security)
+
 ## Your Responsibility as the Deployer
 
 By choosing to deploy and use this project, you are responsible for operating it in a secure environment.

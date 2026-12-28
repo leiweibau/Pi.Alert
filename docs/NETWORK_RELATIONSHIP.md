@@ -1,5 +1,7 @@
 # Map devices to network ports
 
+[Documentation](README.md) / [Devices and monitoring](README.md#devices-and-monitoring)
+
 Use **Network** to record where a device connects. The map is maintained separately from discovery. To combine several MAC addresses for one physical device, use [Device assignments](DEVICE_MANAGEMENT.md).
 
 ## Build a map

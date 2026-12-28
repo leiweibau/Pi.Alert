@@ -1,5 +1,7 @@
 # Query the Pi.Alert API
 
+[Documentation](README.md) / [Notifications and integrations](README.md#notifications-and-integrations)
+
 Use the read-only status endpoint at `https://HOST/pialert/api/`. Keep the trailing slash. The [satellite upload endpoint](SATELLITES.md) has a different purpose and authentication scheme.
 
 1. In **Settings → Settings → Security**, choose **Set API-Key** or run `sudo /opt/pialert/back/pialert-cli set_apikey`. This replaces any previous key. Update all clients after rotation.
@@ -137,6 +139,8 @@ Each query returns an array or `[]` when no rows match. The examples below show 
 
 ## Home Assistant
 
+For automatic discovery via a broker, see [MQTT and Home Assistant](NOTIFICATIONS.md#mqtt-and-home-assistant).
+
 First check the response with curl. Adapt the [RESTful Sensor](https://www.home-assistant.io/integrations/sensor.rest/) configuration below to your installation. Add the entry to the existing `sensor` list if present. In `secrets.yaml` define `pialert_form` as the entire quoted form body `'get=system-status&api-key=REPLACE_WITH_URL_ENCODED_KEY'`.
 
 ```yaml
@@ -224,7 +228,7 @@ Change `display: block` to `display: list` to show all seven counters. If you do
 
 ![Pi.Alert device and ICMP counts in a list][homepage_card_list]
 
-[Documentation](README.md) · [API key management](PIALERTCLI.md)
+[Documentation](README.md) · [API key management](PIALERTCLI.md#commands)
 
 [pialert_card]: https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/pialert_card.png
 [homepage_card_rows]: https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/homepage_card_rows.png

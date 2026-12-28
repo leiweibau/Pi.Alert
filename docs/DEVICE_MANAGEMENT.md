@@ -1,8 +1,10 @@
 # Devices and device assignments
 
+[Documentation](README.md) / [Devices and monitoring](README.md#devices-and-monitoring)
+
 Pi.Alert keeps a separate record for each MAC address. A laptop can have one entry for Ethernet and another for Wi-Fi. A phone can also appear again if its Wi-Fi address changes.
 
-[Edit a device](#edit-an-individual-entry) · [Main Info](#main-info) · [Session info](#session-info) · [Network](#network) · [Events and alerts](#events-and-alerts) · [iPhone and iPad](#ios) · [Android](#android) · [Group interfaces](#group-a-laptops-ethernet-and-wi-fi-addresses)
+[Edit a device](#edit-an-individual-entry) · [Main Info](#main-info) · [Session info](#session-info) · [Network](#network) · [Events and alerts](#events-and-alerts) · [iPhone and iPad](#ios) · [Android](#android) · [Group interfaces](#group-a-laptops-ethernet-and-wi-fi-addresses) · [Bulk edits](BULKEDITOR.md) · [Actions and tools](TOOLS.md)
 
 ## Edit an individual entry
 
@@ -96,6 +98,8 @@ The [9to5Mac example](https://9to5mac.com/2020/10/19/how-to-use-private-wifi-mac
 </details>
 
 ### Android
+
+Android 10 and 11 normally reuse a private address per network. Android 12 and later can change it on some networks.
 
 1. Open **Settings → Network & internet → Internet** and tap the gear next to your connected Wi-Fi. On many Samsung devices, use **Settings → Connections → Wi-Fi**.
 2. Find **Randomized MAC address** or **MAC address** in the network details. Compare it with **MAC** in Pi.Alert.

@@ -1,5 +1,7 @@
 # Vendor assignment
 
+[Documentation](README.md) / [Devices and monitoring](README.md#devices-and-monitoring)
+
 A scan source can supply a manufacturer directly. When the vendor is empty or `(unknown)`, Pi.Alert can look up the MAC prefix. A saved manufacturer can prevent a new lookup. [Locally administered addresses](RAMDOM_MAC.md) may have no useful vendor mapping.
 
 ## Add a local mapping

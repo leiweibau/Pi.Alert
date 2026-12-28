@@ -1,6 +1,14 @@
 # Maintenance and cleanup
 
+[Documentation](README.md) / [Maintenance and security](README.md#maintenance-and-security)
+
 Make a [verified backup](BACKUP_RESTORE.md) before deleting records. Choose a quiet period and check **Settings → Status**. Most actions under **Settings → Maintenance** affect the entire database, including records hidden by a table filter.
+
+| Before you start | Instructions |
+| --- | --- |
+| Protect the current state | [Create and verify a backup](BACKUP_RESTORE.md#create-and-check-a-backup) · [Pause scheduled scans](SCANNING.md#timing-and-pauses) |
+| Choose what to change | [Remove invalid entries](#remove-empty-or-invalid-mac-addresses) · [Compare cleanup actions](#choose-a-narrower-action-where-possible) · [Check backup retention](BACKUP_RESTORE.md#retention-and-exports) |
+| Verify or undo the change | [Review the journal](#journal-and-logs) · [Recover a configuration](BACKUP_RESTORE.md#recover-a-configuration-change) · [Test a restore](BACKUP_RESTORE.md#test-recovery-before-replacing-production-data) |
 
 ## Remove empty or invalid MAC addresses
 

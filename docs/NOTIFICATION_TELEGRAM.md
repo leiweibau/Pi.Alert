@@ -1,5 +1,7 @@
 # Telegram notifications
 
+[Documentation](README.md) / [Notifications and integrations](README.md#notifications-and-integrations)
+
 Pi.Alert sends Telegram notifications directly through the
 [Telegram Bot API](https://core.telegram.org/bots/api#sendmessage).
 
@@ -126,6 +128,6 @@ URL contains the bot token and must be protected like any other secret.
 
 ## Verify delivery
 
-For a single private destination, use a quoted ID such as `TELEGRAM_CHAT_IDS = ['123456789']` and a complete direct token. If you see `Telegram direct configuration is incomplete`, supply both direct values or clear both to use the legacy URL. No Shoutrrr executable is required or shipped. Run [Test Notifications](NOTIFICATIONS.md) and check each chat.
+For a single private destination, use a quoted ID such as `TELEGRAM_CHAT_IDS = ['123456789']` and a complete direct token. If you see `Telegram direct configuration is incomplete`, supply both direct values or clear both to use the legacy URL. No Shoutrrr executable is required or shipped. Run [Test Notifications](NOTIFICATIONS.md#trace-a-missing-notification) and check each chat.
 
-[Documentation](README.md)
+[Documentation](README.md) · [Telegram settings](PIALERT_CONF.md#telegram) · [Missing notifications](NOTIFICATIONS.md#trace-a-missing-notification)

@@ -1,5 +1,7 @@
 # Choose a favicon
 
+[Documentation](README.md) / [Getting started and appearance](README.md#getting-started-and-appearance)
+
 Open **Settings → GUI → Appearance → FavIcon**. Select a bundled image or enter a URL the browser can access. Check the preview and save. If the tab still shows an old icon, reload or open a fresh browser session. Home-screen icons may be cached separately. On isolated networks, choose a local image.
 
 The catalog below uses the files shipped in `front/img/favicons/`. The filenames identify background and symbol colors.

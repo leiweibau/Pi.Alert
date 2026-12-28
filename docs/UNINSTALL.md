@@ -1,5 +1,7 @@
 # Remove Pi.Alert
 
+[Documentation](README.md) / [Maintenance and security](README.md#maintenance-and-security)
+
 Removing `/opt/pialert` deletes both databases, device history, configuration, local backups, reports, satellite credentials and the TOTP store in `config/.auth/`. If you are moving a home-directory installation, use the [migration guide](MIGRATION_HOME_TO_OPT.md) first.
 
 ## Before removal

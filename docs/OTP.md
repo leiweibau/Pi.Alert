@@ -1,5 +1,7 @@
 # Two-factor authentication for the Pi.Alert web interface
 
+[Documentation](README.md) / [Maintenance and security](README.md#maintenance-and-security)
+
 The second factor applies to the shared web login for this installation.
 It does not change API authentication.
 

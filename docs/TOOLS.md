@@ -1,5 +1,7 @@
 # Device actions and tools
 
+[Documentation](README.md) / [Devices and monitoring](README.md#devices-and-monitoring)
+
 ## Add a shortcut
 
 Open a device or ICMP host and select **Actions**. Add up to three links. Supply an absolute HTTP or HTTPS URL such as `https://support.example.org/laptop`, choose an icon and, optionally, a label and colors. Save and test the shortcut from a trusted browser. A URL may contain up to 2,048 bytes and a label up to 80 bytes. Embedded usernames, passwords and control characters are rejected. Keep tokens out of these shared links.

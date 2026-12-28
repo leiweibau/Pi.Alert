@@ -1,6 +1,12 @@
 # pialert-cli
 
+[Documentation](README.md) / [Reference](README.md#reference)
+
 Run `/opt/pialert/back/pialert-cli help` for usage and `/opt/pialert/back/pialert-cli arg_list` for the installed command list. Use an account with the necessary file access. Administrative operations below use the standard root installation.
+
+[Commands](#commands) · [Common tasks](#common-tasks) · [TOTP recovery](#totp-recovery) · [Configuration reference](PIALERT_CONF.md)
+
+## Commands
 
 | command | explanation |
 | ------- | ----------- |
@@ -26,7 +32,7 @@ Run `/opt/pialert/back/pialert-cli help` for usage and `/opt/pialert/back/pialer
 | unset_sudoers | Removes the Pi.Alert sudoers files for the web service and backend users. Check which administrative functions depend on them first. |
 | update_db | Migrates the database schema including actions and device assignments. Back up both databases and wait for idle scans first. |
 
-### Common tasks
+## Common tasks
 
 ```bash
 sudo /opt/pialert/back/pialert-cli disable_scan 30
@@ -38,7 +44,7 @@ For a password change use `sudo /opt/pialert/back/pialert-cli set_autopassword` 
 
 After a file transfer, use `sudo /opt/pialert/back/pialert-cli set_permissions` only if permissions need repair. It sets `config/` to `1775`, mutable top-level configuration files to `0660` and several writable trees including `db/` recursively to `0775`. Check the owners and private authentication directory separately against the [migration guide](MIGRATION_HOME_TO_OPT.md). Verify that the web service can save settings and the next scan completes.
 
-### TOTP recovery
+## TOTP recovery
 
 Run `sudo /opt/pialert/back/pialert-cli reset_otp` on the Pi.Alert host.
 Changing the password or toggling the login with `unset_login` and

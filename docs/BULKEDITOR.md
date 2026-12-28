@@ -1,11 +1,13 @@
-## Bulk editor
+# Bulk editor
+
+[Documentation](README.md) / [Devices and monitoring](README.md#devices-and-monitoring)
 
 Open **Devices** and click the yellow pencil in the table header. If you opened
 a saved filter from the sidebar, return to **Devices** to see the pencil.
 
 ![Open bulkeditor][open_bulkeditor]
 
-### Reading the device cards
+## Reading the device cards
 
 Each card represents one MAC entry from the current scan source. Pi.Alert lists
 the entries alphabetically by device name, even when the main device list groups
@@ -30,7 +32,7 @@ several MAC addresses under one device.
 For example, a green left edge and a red device name mean the device was
 online at the last scan and only **Alert Down** is enabled.
 
-### Selecting devices
+## Selecting devices
 
 Click a device name or its checkbox to select or deselect it. Search by name,
 toggle online or offline entries, or choose **New Devices** to show only the
@@ -43,7 +45,7 @@ yellow cards.
 - **Filtering preserves your selection.** Hidden entries that are still checked
   will also be edited or deleted. Review the full list before proceeding.
 
-### Applying changes
+## Applying changes
 
 In **Edit fields**, check the box next to each field you want to change.
 Enter a value or set the switch on the right. Unchecking the box clears the
