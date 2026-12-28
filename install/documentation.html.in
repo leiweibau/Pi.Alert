@@ -83,8 +83,7 @@ td:first-child { min-width:7rem }
 tr[id^=key-] td:first-child { font-family:monospace; font-size:13px; overflow-wrap:normal; white-space:nowrap }
 pre { padding:16px; background:#142b44; color:#e2edf9; overflow:auto; border-radius:9px; font-size:14px }
 code { font-family:ui-monospace,monospace }
-p code,td code,li code { background:#e8eff7; color:#233f61; border-radius:3px; padding:.1em .3em; font-size:.92em }
-pre code { color:inherit }
+:is(p,td,li) code:not(pre code) { background:#e8eff7; color:#233f61; border-radius:3px; padding:.1em .3em; font-size:.92em }
 .hit { background:#fff1b7; border-radius:4px; box-shadow:0 0 0 4px #fff1b7 }
 a[target="_blank"]::after { content:" ↗"; font-size:.85em; text-decoration:none; display:inline-block; margin-left:.16em }
 .article img:focus-visible { outline:3px solid var(--blue) }
@@ -132,7 +131,7 @@ kbd { display:none }
 .read { display:block }
 .article { border:0; box-shadow:none; padding:0 }
 .scroll { overflow:visible }
-pre { white-space:pre-wrap } }
+pre { white-space:pre-wrap; color:var(--ink); background:transparent } }
 </style>
 </head>
 <body>
