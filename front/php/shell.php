@@ -218,7 +218,7 @@ function pialert_v4_shell_start(string $title, string $activePage = 'home', arra
     <ul class="navbar-nav ms-auto align-items-center">
       <?php if ($withoutSidebar): ?><li class="nav-item d-none d-sm-block"><span id="dashboardRefreshCountdown" class="nav-link small text-body-secondary"><?= h($pia_lang['DASH_refresh_counter'] ?? 'Refresh in'); ?> <strong class="text-nowrap"><span id="dashboardRefreshCountdownValue">120</span>s</strong></span></li><?php endif; ?>
       <?php if ($piholeUrl !== ''): ?><li class="nav-item"><a id="navbar-pihole-button" class="nav-link" href="<?= h($piholeUrl); ?>" target="_blank" rel="noopener noreferrer" aria-label="Pi-hole"><i class="mdi mdi-pi-hole" aria-hidden="true"></i></a></li><?php endif; ?>
-      <li class="nav-item"><a id="navbar-help-button" class="nav-link" href="https://github.com/leiweibau/Pi.Alert/tree/main/docs" target="_blank" rel="noopener noreferrer" aria-label="<?= h($pia_lang['V4_Help']); ?>"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></a></li>
+      <li class="nav-item"><a id="navbar-help-button" class="nav-link" href="<?= h(pialert_v4_route('documentation')); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?= h($pia_lang['V4_Help']); ?>"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></a></li>
       <li class="nav-item d-none d-md-block">
         <div class="pialert-server-time" aria-live="off">
           <div><strong><?= h(gethostname()); ?></strong> - <span id="PIA_Servertime_place">--:--</span></div>

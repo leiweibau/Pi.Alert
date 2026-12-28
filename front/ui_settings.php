@@ -279,7 +279,14 @@ pialert_v4_shell_start(
         </div>
         <div class="mt-4 pt-3 border-top">
           <h3 class="h6"><?= h($pia_lang['MT_Tools_Tab_Subheadline_e']); ?></h3>
-          <p class="text-body-secondary"><?= h($pia_lang['MT_Tools_Tab_Subheadline_e_Intro']); ?> (<a href="https://github.com/leiweibau/Pi.Alert/blob/main/docs/ICONS.md" target="_blank" rel="noopener noreferrer"><?= h($pia_lang['V4_UI_Favicon_Preview']); ?> <i class="fa-brands fa-github" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>)</p>
+          <p class="text-body-secondary">
+            <?= h($pia_lang['MT_Tools_Tab_Subheadline_e_Intro']); ?>
+            <?php if (pialert_v4_config_enabled('OFFLINE_MODE')): ?>
+              (<a href="<?= h(pialert_v4_route('documentation')); ?>#icons" target="_blank" rel="noopener noreferrer"><i class="bi bi-book" aria-hidden="true"></i> <?= h($pia_lang['V4_Help']); ?></a>)
+            <?php else: ?>
+              (<a href="https://github.com/leiweibau/Pi.Alert/blob/main/docs/ICONS.md" target="_blank" rel="noopener noreferrer"><?= h($pia_lang['V4_UI_Favicon_Preview']); ?> <i class="fa-brands fa-github" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>)
+            <?php endif; ?>
+          </p>
           <div class="row g-3 align-items-end">
             <div class="col-12 col-md-8 col-lg-9">
               <label class="visually-hidden" for="ui-favicon-url"><?= h($pia_lang['V4_Favicon']); ?></label>

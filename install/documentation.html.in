@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<title>Pi.Alert · Documentation</title>
+<link rel="icon" href="data:,">
+<style>
+* { box-sizing:border-box }
+:root { --ink:#172b44; --sub:#4c637a; --blue:#1254a3; --line:#d7e1eb; --bg:#f4f7fa; --teal:#02665d }
+body { margin:0; color:var(--ink); font:16px/1.53 system-ui,sans-serif; background:var(--bg) }
+a { color:var(--blue); text-decoration:none }
+a:hover { text-decoration:underline }
+button,input { font:inherit; color:inherit }
+button { cursor:pointer }
+header { background:#102944; color:white; padding:13px 0 }
+.bound { margin:auto; max-width:1180px; width:92% }
+.bar,.logo,.meta,.trail,.pillbox,.jump { display:flex; align-items:center; gap:14px; flex-wrap:wrap }
+.logo:hover { text-decoration:none }
+.logo { font-size:21px; color:white; letter-spacing:-.7px; gap:10px }
+.logo small { font-size:14px; letter-spacing:0; border-left:1px solid #6f859d; padding-left:13px }
+.bar { justify-content:space-between }
+.bar>span { font-size:13px; color:#cad9e8 }
+.tag { border-radius:5px; font-size:12px; padding:3px 7px; background:#1f4264; color:#e5f1ff }
+main { padding-bottom:48px }
+.top { margin:32px 0 24px }
+.top h1 { font-size:clamp(26px,3vw,36px); letter-spacing:-1.3px; line-height:1.15; margin:0 0 8px }
+p { margin:0 0 16px }
+.intro { color:var(--sub); font-size:15px }
+.search { display:flex; align-items:center; gap:12px; border:1px solid #b5c8dc; background:white; border-radius:10px; padding:0 17px; box-shadow:0 3px 10px #20364707 }
+.search:focus-within { outline:2px solid #4587d9 }
+.search input { padding:12px 0; width:100%; border:0; outline:0; background:transparent }
+.search svg { flex-shrink:0; color:var(--sub) }
+kbd { font-size:14px; border:1px solid var(--line); border-radius:4px; padding:1px 7px; color:var(--sub) }
+.jump { margin:16px 0 0; gap:8px }
+.jump a { padding:6px 12px; border-radius:7px; display:inline-flex; font-size:14px; font-weight:600; background:#e1ebf8 }
+.jump a:first-child { background:var(--blue); color:white }
+.jump a:hover { filter:brightness(.95) }
+.grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px }
+.card,.side,.article,.results { padding:21px 22px; background:white; border-radius:12px; border:1px solid var(--line); box-shadow:0 3px 8px #11274404 }
+.card { display:flex; flex-direction:column; min-width:0 }
+.card h2,.side h2 { display:flex; align-items:center; font-size:18px; gap:11px; letter-spacing:-.45px; margin:0 0 12px; line-height:1.2 }
+.ico { display:inline-grid; place-items:center; flex-shrink:0; width:37px; height:37px; border-radius:9px; color:#21579a; background:#e7f0fb }
+.card:nth-child(3n+2) .ico { background:#e2f5ef; color:#07695e }
+.card:nth-child(3n) .ico { background:#f1edfb; color:#644098 }
+.card a,.card summary,.sidelink { padding:5px 0; display:block; font-size:14px; line-height:1.4 }
+.card a { color:#264c70 }
+.card summary { color:var(--blue); font-weight:600; padding:11px 0 0; border-top:1px solid #e6edf4; cursor:pointer; margin-top:8px }
+.card summary:before { content:'+'; margin-right:6px }
+.card details[open] summary:before { content:'−' }
+.card details a:first-of-type { margin-top:5px }
+.cols { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-top:16px }
+.cols .card { background:#eef3f8; align-self:stretch }
+.cols .card a { display:inline-block; padding-right:14px }
+.tail { color:var(--sub); font-size:13px; margin:20px auto }
+.trail { gap:9px; font-size:14px; margin:16px 0 20px; overflow-wrap:anywhere }
+.trail span { color:var(--sub) }
+.article { min-width:0; padding:clamp(18px,3vw,42px); line-height:1.62; overflow-wrap:anywhere }
+.read { display:grid; grid-template-columns:minmax(0,1fr) 266px; align-items:start; gap:18px }
+.side { position:sticky; top:14px; max-height:calc(100vh - 28px); overflow:auto; font-size:14px; padding:18px }
+.side h2 { font-size:16px }
+.side h3 { margin:20px 0 5px; padding-top:14px; border-top:1px solid var(--line); font-size:14px }
+.side a { padding:4px 0; line-height:1.38; color:#2c557c; display:block }
+h1,h2,h3,h4,tr { scroll-margin:20px }
+.article h1 { font-size:clamp(26px,3vw,34px); line-height:1.19; letter-spacing:-1px; margin:0 0 19px }
+.article h2 { font-size:23px; margin:32px 0 12px; border-top:1px solid var(--line); padding-top:18px; line-height:1.25 }
+.article h3 { font-size:19px; margin:26px 0 8px }
+.article h4 { margin-bottom:8px }
+.article li { margin:6px 0 }
+.article ul,.article ol { padding-left:24px }
+.article a { text-decoration:underline; text-underline-offset:2px }
+.article a:hover { color:var(--teal) }
+.article img { display:block; max-width:100%; height:auto; margin:20px auto; border:1px solid var(--line); border-radius:8px; cursor:zoom-in }
+.article td img,.article th img { max-width:100%; margin:4px 0; min-width:75px }
+.article details { margin:16px 0 }
+.article summary { cursor:pointer; color:var(--blue) }
+.scroll { overflow:auto; margin:17px 0 }
+table { border-collapse:collapse; font-size:14px; width:100%; line-height:1.55 }
+td,th { padding:10px 12px; vertical-align:top; border:1px solid var(--line); text-align:left }
+th { background:#eef4f9 }
+td:first-child { min-width:7rem }
+tr[id^=key-] td:first-child { font-family:monospace; font-size:13px; overflow-wrap:normal; white-space:nowrap }
+pre { padding:16px; background:#142b44; color:#e2edf9; overflow:auto; border-radius:9px; font-size:14px }
+code { font-family:ui-monospace,monospace }
+p code,td code,li code { background:#e8eff7; color:#233f61; border-radius:3px; padding:.1em .3em; font-size:.92em }
+pre code { color:inherit }
+.hit { background:#fff1b7; border-radius:4px; box-shadow:0 0 0 4px #fff1b7 }
+a[target="_blank"]::after { content:" ↗"; font-size:.85em; text-decoration:none; display:inline-block; margin-left:.16em }
+.article img:focus-visible { outline:3px solid var(--blue) }
+.article h4 { scroll-margin:20px }
+tr.hit { box-shadow:inset 4px 0 #f7af00 }
+iframe { border:0; width:100%; min-height:790px }
+dialog { border:none; border-radius:12px; padding:12px; max-width:96vw; max-height:94vh }
+dialog::backdrop { background:#102944cc }
+dialog img { max-width:100%; display:block; max-height:82vh; margin:auto }
+dialog button { display:block; margin:0 0 10px auto; background:#e7eef7; border:0; padding:5px 13px; border-radius:6px }
+.results a { display:block; border-top:1px solid var(--line); padding:11px 2px; color:var(--blue); font-weight:600; overflow-wrap:anywhere }
+.results small { display:block; font-size:13px; font-weight:400; color:var(--sub) }
+.results h2 { font-size:18px; margin:0 0 10px }
+@media (max-width:980px) { .grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.read { display:flex; flex-direction:column }
+.article,.side { width:100% }
+.side { position:static; max-height:unset }
+.read .side { order:-1 }
+.side details[open] { max-height:45vh; overflow:auto } }
+@media (max-width:650px) { .grid,.cols { grid-template-columns:1fr; gap:12px }
+.top { margin-top:24px }
+.card { padding:17px }
+kbd { display:none }
+.bound { width:93% }
+.jump a { padding:6px 8px; font-size:13px }
+.top input { font-size:15px }
+.search { padding:0 10px; gap:8px }
+.article { font-size:15px }
+.trail { font-size:13px }
+.article h2 { font-size:20px } }
+[hidden] { display:none!important }
+.download { padding:5px 11px; border-radius:6px; border:1px solid #58738e; font-size:13px; font-weight:600; color:white }
+.download:hover { background:#1f4264; text-decoration:none }
+.bar { gap:9px }
+.card details { margin-top:auto }
+.card h2 { min-height:44px }
+.card summary:before { display:inline-block; width:10px }
+.trail span:last-child { font-weight:600 }
+.article img:focus-visible, .article img:hover { outline:2px solid #99bde8 }
+@media (max-width:520px) { .logo { font-size:18px; gap:7px }
+.logo small { padding-left:8px }
+.download { font-size:12px; padding:4px 7px }
+.bar:has(.download:not([hidden])) .tag { display:none } }
+@media print { header,.top,.side,.trail,.tail { display:none }
+.read { display:block }
+.article { border:0; box-shadow:none; padding:0 }
+.scroll { overflow:visible }
+pre { white-space:pre-wrap } }
+</style>
+</head>
+<body>
+<header>
+  <div class="bound bar">
+    <a class="logo" href="#home">
+      <span>Pi.<b>Alert</b></span><small>Documentation</small><span class="tag">Offline</span>
+    </a>
+    <a class="download" id="download" download="PiAlert-Documentation.html" hidden>Download HTML</a>
+  </div>
+</header>
+<main class="bound">
+  <noscript>Enable JavaScript in your browser to read this offline manual.</noscript>
+  <div class="top">
+    <div id="welcome">
+      <h1>What would you like to do?</h1>
+      <p class="intro">Follow the guided tour or go straight to a topic.</p>
+    </div>
+    <div class="search">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" aria-hidden="true">
+        <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+      </svg>
+      <input id="query" spellcheck="false" type="search" aria-label="Search documentation"
+             placeholder="Search topics, commands or settings" autocomplete="off">
+      <kbd>/</kbd>
+    </div>
+    <div class="jump" id="shortcuts"></div>
+  </div>
+  <section id="landing"></section>
+  <div id="view" hidden></div>
+  <section id="results" class="results" aria-live="polite" hidden></section>
+  <p class="tail">Search, screenshots and sample reports work offline. Links marked ↗ open external sites.</p>
+</main>
+<dialog id="zoom" aria-label="Enlarged image">
+  <button>Close ×</button>
+  <img alt="">
+</dialog>
+<script id="data" type="application/json">DATA_HERE</script>
+<script>
+'use strict';
+const pick = id => document.getElementById(id);
+const {pages, areas, names, images} = JSON.parse(pick('data').textContent);
+const home = pick('landing');
+const view = pick('view');
+const query = pick('query');
+const results = pick('results');
+const zoom = pick('zoom');
+const download = pick('download');
+
+if (location.protocol === 'http:' || location.protocol === 'https:') {
+  download.href = location.href.split('#')[0];
+  download.hidden = false;
+}
+
+function escapeText(text) {
+  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+             .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+}
+
+function href(target) {
+  const [file, section] = target.split('#');
+  return '#' + names[file] + (section ? '/' + section : '');
+}
+
+function link([label, target]) {
+  return '<a href="' + href(target) + '">' + escapeText(label) + '</a>';
+}
+
+const icons={
+rocket:'M3 5a2 2 0 0 1 2-2h6v18H5a2 2 0 0 1-2-2z M11 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7 M6 7h2 M14 7h3 M14 11h3',
+radar:'M21 12A9 9 0 1 1 12 3 M16 12a4 4 0 1 1-4-4 M12 12l8-8 M18 3l3 3',
+devices:'M3 4h18v12H3z M12 16v4 M7 20h10 M7 10h2l2-3 2 6 2-3h2',
+bell:'M4 17h16l-2-4V9a6 6 0 1 0-12 0v4z M10 20q2 3 4 0',
+shield:'M12 2l8 3v6q0 7-8 11Q4 18 4 11V5z M8 12l3 3 5-6',
+help:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M9 9a3 3 0 1 1 5 2l-2 2v1 M12 17v.15',
+book:'M5 4h14v17H5z M9 4v17 M13 9h3 M13 13h3',code:'M8 6l-6 6 6 6 M16 6l6 6-6 6 M14 3l-4 18'};
+
+function card([label, icon, items], i) {
+  const title = '<h2><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" ' +
+    'stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" ' +
+    'fill="none" aria-hidden="true"><path d="' + icons[icon] + '"/></svg></span>' + escapeText(label) + '</h2>';
+  const content = i < 6
+    ? items.slice(0, 3).map(link).join('') + '<details><summary>All topics (' + items.length +
+      ')</summary>' + items.slice(3).map(link).join('') + '</details>'
+    : '<div>' + items.map(link).join('') + '</div>';
+  return '<div class="card">' + title + content + '</div>';
+}
+
+home.innerHTML = '<div class="grid">' + areas.slice(0, 6).map(card).join('') +
+  '</div><div class="cols">' + areas.slice(6).map((area, i) => card(area, i + 6)).join('') + '</div>';
+pick('shortcuts').innerHTML = [
+  ['First start guide →', 'FIRST_START_GUIDE.md'],
+  ['pialert.conf', 'PIALERT_CONF.md'],
+  ['pialert-cli', 'PIALERTCLI.md'],
+  ['Troubleshooting', 'TROUBLESHOOTING.md'],
+  ['All pages', 'README.md']
+].map(link).join('');
+
+const index = [];
+function plain(text) {
+  return text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+             .replace(/[-._/\s]+/g, ' ').trim();
+}
+
+function add(label, dest, tag, body = '') {
+  index.push({label, dest, tag, title: plain(label), words: plain(body)});
+}
+
+areas.forEach(([area, icon, items]) => items.forEach(([label, dest]) => add(label, dest, area)));
+for (const page of Object.values(pages)) {
+  add(page.title, page.path, page.path, page.body.replace(/<[^>]+>/g, ' '));
+  page.head.forEach(([label, anchor]) => add(label, page.path + '#' + anchor, page.title));
+  for (const [, kind, term] of page.body.matchAll(/<tr id="(key|cmd)-([a-zA-Z0-9_]+)">/g)) {
+    add(term, page.path + '#' + kind + '-' + term, kind === 'key' ? 'pialert.conf · Setting' : 'pialert-cli · Command');
+  }
+}
+
+function search() {
+  const phrase = plain(query.value);
+  const showingPage = !!view.firstElementChild;
+  results.hidden = !phrase;
+  home.hidden = !!phrase || showingPage;
+  view.hidden = !!phrase || !showingPage;
+  if (!phrase) return;
+
+  const rows = new Map();
+  const parts = phrase.split(' ');
+  for (const item of index) {
+    let score;
+    if (item.title === phrase) score = 1;
+    else if (item.title.startsWith(phrase)) score = 2;
+    else if (item.title.includes(phrase)) score = 3;
+    else if (parts.every(part => item.title.includes(part))) score = 4;
+    else if (parts.every(part => item.words.includes(part))) score = 5;
+    else continue;
+    if (!rows.has(item.dest) || rows.get(item.dest).score > score) {
+      rows.set(item.dest, {...item, score});
+    }
+  }
+  const matches = [...rows.values()].sort((a, b) => a.score - b.score);
+  const heading = '<h2>' + matches.length + (matches.length === 1 ? ' result' : ' results') + '</h2>';
+  results.innerHTML = heading + (matches.length
+    ? matches.map(item => '<a href="' + href(item.dest) + '">' + escapeText(item.label) +
+      '<small>' + escapeText(item.tag) + '</small></a>').join('')
+    : 'Try a topic, command or configuration key.');
+}
+
+function sidebar(page, group, anchor) {
+  const contents = page.head.map(([label, tag]) => link([label, page.path + '#' + tag])).join('');
+  const related = group[2].filter(([, target]) => target.split('#')[0] !== page.path).map(link).join('');
+  const piHole = /^(pi-hole|key-PIHOLE)/.test(anchor) ? '<h3>Pi-hole</h3>' + [
+    ['Set up the client import', 'IMPORTS.md#pi-hole-dns'],
+    ['Import DHCP leases', 'IMPORTS.md#pi-hole-dhcp'],
+    ['Configuration', 'PIALERT_CONF.md#pi-hole-configuration'],
+    ['Resolve URL and JSON errors', 'TROUBLESHOOTING.md#pi-hole-6-url-or-json-errors-during-a-scan']
+  ].filter(([, target]) => target !== page.path + '#' + anchor).map(link).join('') : '';
+  return '<aside class="side"><details ' + (innerWidth > 980 ? 'open' : '') +
+    '><summary>Page navigation</summary>' + piHole + (contents ? '<h3>On this page</h3>' + contents : '') +
+    '<h3>' + escapeText(group[0]) + '</h3>' + related + '</details></aside>';
+}
+
+function go() {
+  const [id, anchor] = location.hash.slice(1).split('/');
+  const page = Object.hasOwn(pages, id) ? pages[id] : null;
+  results.hidden = true;
+  query.value = '';
+  query.blur();
+  view.hidden = !page;
+  home.hidden = !!page;
+  pick('welcome').hidden = !!page;
+  pick('shortcuts').hidden = !!page;
+  document.title = (page ? page.title : 'Pi.Alert') + ' · Offline documentation';
+  window.scrollTo(0, 0);
+  if (!page) {
+    view.replaceChildren();
+    return;
+  }
+  const group = page.path.startsWith('guide/') ? areas[0] :
+    areas.find(area => area[2].some(([, target]) => target === page.path)) ||
+    areas.find(area => area[2].some(([, target]) => target.split('#')[0] === page.path));
+  const crumbs = '<div class="trail"><a href="#home">Home</a><span>›</span>' +
+    escapeText(group[0]) + '<span>›</span><span>' + escapeText(page.title) + '</span></div>';
+  view.innerHTML = crumbs + '<div class="read"><article class="article">' + page.body +
+    '</article>' + sidebar(page, group, anchor) + '</div>';
+  view.querySelectorAll('img[data-image]').forEach(img => {
+    img.src = images[img.dataset.image];
+    img.tabIndex = 0;
+    img.setAttribute('role', 'button');
+    img.title = 'Enlarge image';
+    img.onkeydown = event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        img.click();
+      }
+    };
+  });
+  const target = anchor ? view.querySelector('[id="' + CSS.escape(anchor) + '"]') : null;
+  if (target) {
+    target.classList.add('hit');
+    target.scrollIntoView({block: 'start'});
+  }
+}
+
+window.addEventListener('hashchange', go);
+query.oninput = search;
+document.addEventListener('keydown', event => {
+  if (zoom.open || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.key === '/' && document.activeElement !== query) {
+    event.preventDefault();
+    query.focus();
+  }
+  if (event.key === 'Escape' && document.activeElement === query) {
+    query.value = '';
+    query.blur();
+    search();
+  }
+  if (event.key === 'Enter' && !results.hidden && document.activeElement === query) {
+    results.querySelector('a')?.click();
+  }
+});
+document.addEventListener('click', event => {
+  const a = event.target.closest('a');
+  if (a && a.hash && a.hash === location.hash && a.getAttribute('href').startsWith('#')) {
+    event.preventDefault();
+    go();
+  }
+});
+view.onclick = event => {
+  if (event.target.matches('img[data-image]')) {
+    const enlarged = zoom.querySelector('img');
+    enlarged.src = event.target.src;
+    enlarged.alt = event.target.alt;
+    zoom.showModal();
+  }
+};
+zoom.onclick = () => zoom.close();
+go();
+</script>
+</body>
+</html>

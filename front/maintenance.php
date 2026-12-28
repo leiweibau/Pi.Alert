@@ -31,7 +31,7 @@ function v4_mt_login_locked_notice(): void {
     global $pia_lang;
     ?>
     <?= h($pia_lang['OTP_LoginLocked']); ?>
-    <a href="https://github.com/leiweibau/Pi.Alert/blob/main/docs/OTP.md#how-login-commands-affect-totp" target="_blank" rel="noopener noreferrer"><?= h($pia_lang['OTP_Documentation']); ?></a>
+    <a href="<?= h(pialert_v4_route('documentation')); ?>#otp/how-login-commands-affect-totp" target="_blank" rel="noopener noreferrer"><?= h($pia_lang['OTP_Documentation']); ?></a>
     <?php
 }
 

@@ -3,6 +3,7 @@
 function pialert_v4_route(string $name): string {
     static $routes = array(
         'login' => './index.php',
+        'documentation' => './documentation.html',
         'home' => './devices.php',
         'dashboard' => './dashboard.php',
         'presence' => './presence.php',
