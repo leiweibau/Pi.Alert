@@ -26,6 +26,12 @@ After the next scan, check **Last Update**, **Version** and **Scan sources**. Th
 
 The [default schedule](https://github.com/leiweibau/Pi.Alert-Satellite/blob/main/install/satellite.cron) runs a scan every five minutes and writes its output to `~/pialert_satellite/log/satellite.scan.log`.
 
+## Check the satellite version
+
+Open **Update Check**, select **Check for Updates**, then select **Satellites**. Pi.Alert compares each satellite’s last reported version with the published release. The [satellite update instructions](MAINTENANCE.md#update-satellites) show where to find the command and which hosts need it.
+
+After updating, wait for the next scan and delivery. In [proxy mode](#proxy-delivery), allow time for Pi.Alert to retrieve the report. Verify **Last Update** and **Version** under **Settings → Satellites** before checking again.
+
 ## Rename or remove a satellite
 
 Change the name in the card and select the disk icon to save it. Update dashboards that use the satellite name as a [field name in the API response](API-USAGE.md#system-status).

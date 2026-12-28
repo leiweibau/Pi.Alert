@@ -88,6 +88,16 @@ These views use example devices and addresses. Select an image for a closer look
 | --- | --- |
 | ![Data backup](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/settings-backup.png) | ![Satellites](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/settings-satellites.png) |
 
+## Update Check
+
+[Compare automatic and manual checks](MAINTENANCE.md#update-check) · [Update satellites](MAINTENANCE.md#update-satellites)
+
+| Saved Pi.Alert release notes | Manual check of all three components |
+| --- | --- |
+| ![Automatic Update Check with saved Pi.Alert release notes](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/updatecheck-automatic.png) | ![Manual check with Pi.Alert release notes and the server command](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/updatecheck-manual.png) |
+
+![Two satellite versions and an update command for Warehouse](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/updatecheck-satellites.png)
+
 ## Mobile device list
 
 ![Device list in a narrow viewport](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/guide/mobile.png)

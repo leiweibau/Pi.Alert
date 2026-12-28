@@ -20,7 +20,7 @@ With the [installed schedule](SCANNING.md), periodic checks run every ten minute
 | Warning | A response outside the success range | 301, 404 or 503 |
 | Down | No usable response. Code 0 or the internal latency marker `99999999` | Timeout |
 
-**Web Services - Events** shows changes across services. Open a service to review its individual **Events** and **Stats**. The latency tooltip rounds to three decimal places. The no-response marker is not a measured time. The location display requires a local GeoLite2 country database. The resolved IP may belong to a proxy.
+**Web Services - Events** shows changes across services. Open a service to review its individual **Events** and **Stats**. The latency tooltip rounds to three decimal places. The no-response marker is not a measured time. The location display requires a local [GeoLite2 country database](MAINTENANCE.md#update-geolite2). The resolved IP may belong to a proxy.
 
 ![Service change journal](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/wsm_servicejournal.png)
 

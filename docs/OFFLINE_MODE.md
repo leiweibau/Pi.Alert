@@ -37,6 +37,10 @@ status does not indicate WAN connectivity. Switching to or from the placeholder
 does not generate an IP change event, notification or entry in `IP_changes.log`.
 Satellite Internet entries keep their own reported addresses.
 
+## Read saved update information
+
+Open [Update Check](MAINTENANCE.md#update-check) to see local versions and any Pi.Alert release notes saved before the host went offline. **Paused** means the automatic check is suspended. The saved version may be out of date. **Check for Updates** still requests current versions from GitHub and needs Internet access.
+
 ## Networks without a default route
 
 Pi.Alert normally identifies its own host using the local routing table. If

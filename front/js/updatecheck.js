@@ -1,123 +1,127 @@
 (function () {
   'use strict';
 
-  var activeRequest = null;
-  var geoDbUpdateActive = false;
-  var results = document.getElementById('updatecheck_result');
+  const results = document.getElementById('updatecheck_result');
+  const check = document.getElementById('uc-check');
+  const last = document.getElementById('uc-last');
+  const error = document.getElementById('uc-error');
+  let checking = false;
+  let downloading = false;
+  let selected = '';
 
-  function csrfToken() {
-    var meta = document.querySelector('meta[name="csrf-token"]');
-    return meta ? meta.getAttribute('content') || '' : '';
-  }
-
-  function setLoading(isLoading) {
-    var container = document.getElementById('updatecheck');
-    var button = document.getElementById('rewwejwejpjo');
-    var results = document.getElementById('updatecheck_result');
-    var spinner = container ? container.querySelector('.pialert-update-spinner') : null;
-    if (container) container.classList.toggle('ajax_scripts_loading', isLoading);
-    if (results) results.setAttribute('aria-busy', isLoading ? 'true' : 'false');
-    if (button) {
-      button.hidden = isLoading;
-      button.disabled = isLoading;
+  function select (row, interactive) {
+    selected = row.dataset.component;
+    const panel = document.getElementById(row.getAttribute('aria-controls'));
+    for (const button of results.querySelectorAll('.uc-item')) {
+      button.setAttribute('aria-pressed', String(row === button));
     }
-    if (spinner) spinner.hidden = !isLoading;
+    for (const detail of results.querySelectorAll('.uc-detail')) detail.hidden = detail !== panel;
+    if (interactive && window.matchMedia('(max-width: 749px)').matches) {
+      panel.focus({ preventScroll: true });
+      panel.scrollIntoView({ block: 'start' });
+    }
   }
 
-  function adaptLegacyFragment(container) {
-    // Scripts inserted with innerHTML do not run; actions in the fragment are
-    // handled by this page's delegated listeners instead.
-    container.querySelectorAll('script').forEach(function (element) {
-      element.remove();
-    });
-    container.querySelectorAll('.box').forEach(function (element) {
-      element.classList.add('card');
-    });
-    container.querySelectorAll('.box-body').forEach(function (element) {
-      element.classList.add('card-body');
-    });
-    container.querySelectorAll('.box-footer').forEach(function (element) {
-      element.classList.add('card-footer');
-    });
-    container.querySelectorAll('.btn-default').forEach(function (element) {
-      element.classList.add('btn-outline-secondary');
-    });
-    container.querySelectorAll('.pull-left').forEach(function (element) {
-      element.classList.add('float-start');
-    });
-    container.querySelectorAll('a[target="_blank"]').forEach(function (element) {
-      element.setAttribute('rel', 'noopener noreferrer');
-    });
+  function showResult (preferred) {
+    const rows = Array.from(results.querySelectorAll('.uc-item'));
+    if (!rows.length) return;
+    last.textContent = results.querySelector('.uc-overview').dataset.last;
+    select(rows.find(row => row.dataset.component === preferred) ||
+      rows.find(row => row.dataset.state === 'update') ||
+      rows.find(row => row.dataset.state === 'failed') || rows[0], false);
   }
 
-  function renderError(container) {
-    var message = container.getAttribute('data-error-message') || window.pialertV4Text('V4_Update_Check_Failed');
-    container.replaceChildren();
-    var alert = document.createElement('div');
-    alert.className = 'alert alert-danger';
-    alert.setAttribute('role', 'alert');
-    alert.textContent = message;
-    container.appendChild(alert);
-  }
-
-  if (results) results.addEventListener('click', function (event) {
-    var button = event.target.closest('#updateDB-button');
-    if (!button || !results.contains(button) || geoDbUpdateActive) return;
-    event.preventDefault();
-
-    geoDbUpdateActive = true;
+  function download (button) {
+    if (downloading || checking) return;
+    downloading = true;
+    if (check) check.disabled = true;
     button.disabled = true;
     button.hidden = true;
     button.setAttribute('aria-busy', 'true');
-    var spinner = results.querySelector('#downloader');
-    if (spinner) spinner.hidden = false;
-
-    window.pialertPost('php/server/services.php', { action: 'updateGeoDB' }, function () {
-      geoDbUpdateActive = false;
-      window.check_github_for_updates();
-    }).fail(function () {
-      geoDbUpdateActive = false;
+    const spinner = results.querySelector('#downloader');
+    spinner.hidden = false;
+    function done () {
+      downloading = false;
+      if (check) check.disabled = false;
       button.disabled = false;
       button.hidden = false;
       button.removeAttribute('aria-busy');
-      if (spinner) spinner.hidden = true;
-      window.showMessage(results.getAttribute('data-geodb-error-message') || window.pialertV4Text('V4_GeoDB_Update_Failed'));
+      spinner.hidden = true;
+    }
+    window.pialertPost('php/server/services.php', { action: 'updateGeoDB' }, function () {
+      done();
+      window.check_github_for_updates(selected);
+    }).fail(function () {
+      done();
+      window.showMessage(results.getAttribute('data-geodb-error-message'));
     });
+  }
+
+  results.addEventListener('click', function (event) {
+    const geo = event.target.closest('#updateDB-button');
+    if (geo && results.contains(geo)) {
+      event.preventDefault();
+      download(geo);
+      return;
+    }
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.matches('.uc-item')) select(button, true);
+    if (button.matches('.uc-more')) {
+      const expanded = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded', String(expanded));
+      button.closest('.uc-releases').classList.toggle('uc-expanded', expanded);
+      button.scrollIntoView({ block: 'nearest' });
+    }
+    if (button.matches('.uc-copy')) {
+      const text = button.closest('.uc-terminal').querySelector('.uc-command').textContent;
+      window.pialertCopyText(text).then(function (copied) {
+        window.showMessage(window.pialertV4Text(copied ? 'V4_Copy_Success' : 'V4_Copy_Failed'));
+      });
+    }
   });
 
-  window.check_github_for_updates = function () {
-    var automaticNotes = document.getElementById('auto_update_releasenotes');
-    if (!results || activeRequest) return;
-
-    results.replaceChildren();
-    if (automaticNotes) automaticNotes.hidden = true;
-    setLoading(true);
-
-    var headers = {
-      'Cache-Control': 'no-cache',
-      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-      'X-Requested-With': 'XMLHttpRequest'
-    };
-    var token = csrfToken();
-    if (token) headers['X-CSRF-Token'] = token;
-
-    activeRequest = fetch('./php/server/updatecheck_v2.php', {
-      method: 'POST',
-      credentials: 'same-origin',
-      cache: 'no-store',
-      headers: headers,
-      body: ''
-    }).then(function (response) {
-      if (!response.ok) throw new Error('HTTP ' + response.status);
-      return response.text();
-    }).then(function (html) {
-      results.innerHTML = html;
-      adaptLegacyFragment(results);
-    }).catch(function () {
-      renderError(results);
-    }).finally(function () {
-      activeRequest = null;
-      setLoading(false);
-    });
+  window.check_github_for_updates = async function (preferred) {
+    if (checking || downloading) return;
+    checking = true;
+    check.disabled = true;
+    check.setAttribute('aria-busy', 'true');
+    error.hidden = true;
+    results.setAttribute('aria-busy', 'true');
+    const geo = results.querySelector('#updateDB-button');
+    if (geo) geo.disabled = true;
+    const oldTime = last.textContent;
+    last.textContent = window.pialertV4Text('V4_Loading');
+    try {
+      const response = await fetch('php/server/updatecheck_v2.php', {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+        }
+      });
+      if (!response.ok || response.redirected) throw new Error('Update check failed');
+      const fragment = document.createElement('template');
+      fragment.innerHTML = await response.text();
+      if (!fragment.content.querySelector('.uc-overview .uc-item')) throw new Error('Unexpected response');
+      results.replaceChildren(fragment.content);
+      showResult(preferred);
+    } catch (e) {
+      last.textContent = oldTime;
+      error.hidden = false;
+    } finally {
+      checking = false;
+      check.disabled = false;
+      check.removeAttribute('aria-busy');
+      results.removeAttribute('aria-busy');
+      if (geo) geo.disabled = false;
+    }
   };
+
+  if (check) {
+    check.addEventListener('click', () => window.check_github_for_updates());
+    showResult();
+  }
 }());

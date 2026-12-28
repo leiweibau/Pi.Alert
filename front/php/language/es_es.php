@@ -845,6 +845,40 @@ $pia_lang['Auto_Archive_note_a'] = 'Archivado automático después de ';
 $pia_lang['Auto_Archive_note_b'] = ' hora(s)';
 // UpdateCheck
 //////////////////////////////////////////////////////////////////
+// Update Check
+$pia_lang['UC_component'] = 'Componente';
+$pia_lang['UC_installed'] = 'Instalada';
+$pia_lang['UC_available'] = 'Disponible';
+$pia_lang['UC_main'] = 'Sistema principal';
+$pia_lang['UC_geo'] = 'Base de datos de países';
+$pia_lang['UC_versions'] = 'Versiones';
+$pia_lang['UC_current'] = 'Al día';
+$pia_lang['UC_ahead'] = 'Versión local más reciente';
+$pia_lang['UC_pending'] = 'Sin comprobar';
+$pia_lang['UC_unknown'] = 'Desconocida';
+$pia_lang['UC_update'] = 'Actualización disponible';
+$pia_lang['UC_updates'] = '{n} actualizaciones disponibles';
+$pia_lang['UC_failed'] = 'Error';
+$pia_lang['UC_missing'] = 'Sin instalar';
+$pia_lang['UC_last'] = 'Última comprobación';
+$pia_lang['UC_next'] = 'Próxima comprobación automática';
+$pia_lang['UC_paused'] = 'En pausa';
+$pia_lang['UC_online'] = 'Las comprobaciones manuales requieren acceso a Internet.';
+$pia_lang['UC_error'] = 'GitHub no proporcionó versiones válidas para todos los componentes.';
+$pia_lang['UC_changes'] = 'Novedades';
+$pia_lang['UC_all'] = 'Ver todos los cambios';
+$pia_lang['UC_less'] = 'Ver menos';
+$pia_lang['UC_terminal'] = 'Actualizar en la terminal';
+$pia_lang['UC_server'] = 'Ejecuta este comando en el servidor Pi.Alert.';
+$pia_lang['UC_satellite'] = 'Ejecuta este comando en cada uno de los siguientes satélites.';
+$pia_lang['UC_copy'] = 'Copiar comando';
+$pia_lang['UC_new'] = 'Nuevo';
+$pia_lang['UC_changed'] = 'Modificado';
+$pia_lang['UC_fixed'] = 'Corregido';
+$pia_lang['UC_updated'] = 'Actualizado';
+$pia_lang['UC_removed'] = 'Eliminado';
+$pia_lang['UC_note'] = 'Nota';
+$pia_lang['UC_breaking'] = 'Cambios incompatibles';
 $pia_lang['MT_Tools_Updatecheck'] = 'Verificar actualizaciones';
 $pia_lang['MT_Github_package_a'] = 'Última versión: ';
 $pia_lang['MT_Github_package_b'] = 'hora';
@@ -866,7 +900,7 @@ $pia_lang['GeoLiteDB_button_del'] = 'Eliminar base de datos GeoLite2';
 $pia_lang['GeoLiteDB_button_ins'] = 'Instalar base de datos GeoLite2';
 $pia_lang['GeoLiteDB_button_upd'] = 'Actualizar Base de Datos GeoLite2';
 $pia_lang['GeoLiteDB_credits'] = 'La base de datos se descarga desde <a href="https://github.com/P3TERX/GeoLite.mmdb" target="_blank">github.com/P3TERX/GeoLite.mmdb</a>. La base de datos GeoLite2 es un producto de <a href="https://dev.maxmind.com/geoip/geolite2-free-geolocation-data" target="_blank">MaxMind</a>.';
-$pia_lang['GeoLiteDB_Installnotes'] = 'You can install the database via the ' . $pia_lang['WEBS_Tab_Graph'] . ' tab on the details page of any web service.';
+$pia_lang['GeoLiteDB_Installnotes'] = 'Puedes instalar la base de datos desde la pestaña ' . $pia_lang['WEBS_Tab_Graph'] . ' en los detalles de cualquier servicio web.';
 $pia_lang['GeoLiteDB_absent'] = 'DB not installed';
 // System Info Page
 //////////////////////////////////////////////////////////////////

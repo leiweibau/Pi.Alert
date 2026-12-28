@@ -77,6 +77,7 @@ Use **?** in the Pi.Alert header to open the [offline manual](OFFLINE_MODE.md#lo
 - **Protect access.** Review [security practices](SECURITY.md), [manage the login](PIALERTCLI.md#common-tasks) and [set up two-factor authentication](OTP.md).
 - **Protect your data.** [Back up and restore Pi.Alert](BACKUP_RESTORE.md), [undo a configuration change](BACKUP_RESTORE.md#recover-a-configuration-change) or [check retention](BACKUP_RESTORE.md#retention-and-exports).
 - **Clean up records.** Review [maintenance actions](MAINTENANCE.md) and [remove invalid MAC addresses](MAINTENANCE.md#remove-empty-or-invalid-mac-addresses).
+- **Check for updates.** [Read saved release notes](MAINTENANCE.md#update-check), [update satellites](MAINTENANCE.md#update-satellites) or [update GeoLite2](MAINTENANCE.md#update-geolite2).
 - **Change an installation.** [Update Pi.Alert](../README.md#updating), [move or reinstall](MIGRATION_HOME_TO_OPT.md) or [uninstall](UNINSTALL.md).
 
 ## Help and troubleshooting

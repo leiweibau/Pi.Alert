@@ -75,7 +75,7 @@ a password, replace the masked text, keeping the outer quotes if present.
 | PIALERT_WEB_PROTECTION   | Enables password protection for the web interface. Manage [TOTP](OTP.md) separately. Disabling login suspends the second factor and retains the key. |
 | PIALERT_WEB_PASSWORD | Web login hash. Set the password with [pialert-cli](PIALERTCLI.md). Raw service password handling does not apply. |
 | NETWORK_DNS_SERVER       | IP address of the DNS server in the network. This entry is required to attempt to resolve a hostname in the network.                                                                                                                               |
-| AUTO_UPDATE_CHECK        | Enables or disables automatic search for Pi.Alert updates.                                                                                                                                                                                         |
+| AUTO_UPDATE_CHECK | Set to `True` to check for Pi.Alert server updates on the configured schedule. When a newer version is available, Pi.Alert saves the release notes in `front/auto_Update.info`. Use [Update Check](MAINTENANCE.md#update-check) to read them or check satellites and GeoLite2 manually. |
 | AUTO_DB_BACKUP | Schedules a database ZIP containing two SQLite snapshots and a separate dated configuration backup. Manual **DB Backup** remains available independently. |
 | AUTO_DB_BACKUP_KEEP | Number of newest matching files retained per set by automatic cleanup. Dated configuration copies and database ZIPs from manual operations can also match. See [retention](BACKUP_RESTORE.md#retention-and-exports). |
 | REPORT_NEW_CONTINUOUS    | Enables or disables the recurring notification for devices marked as "New".                                                                                                                                                                        |
@@ -107,7 +107,7 @@ Use five fields in the order minute, hour, day of month, month and weekday. The 
 
 | Option               | Description |
 |----------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| AUTO_UPDATE_CHECK_CRON | Schedule for the automatic update check. `0 3,9,15,21 * * *` selects four checks per day. |
+| AUTO_UPDATE_CHECK_CRON | Schedule for the automatic Pi.Alert check when `AUTO_UPDATE_CHECK = True`. `0 3,9,15,21 * * *` selects four checks per day. [Offline mode](OFFLINE_MODE.md#read-saved-update-information) suspends this task. |
 | AUTO_DB_BACKUP_CRON | Schedule for automatic database and configuration backups. `6 * * * *` means minute 6 of each hour. |
 | REPORT_NEW_CONTINUOUS_CRON | Schedule for reminders about devices still marked as new. `0 * * * *` selects the start of each hour. |
 | SPEEDTEST_TASK_CRON | Five scheduling fields. `51 * * * *` runs hourly at minute 51, subject to `SPEEDTEST_TASK_ACTIVE` and offline mode. See [Tools](TOOLS.md). |
