@@ -7,6 +7,8 @@ provides a web interface for managing everything in one place.
 | ![Pi.Alert main screen][main] | ![Pi.Alert main alternate screen][main_alt] |
 |-------------------------------|---------------------------------------------|
 
+[Install](#installation) · [First start](docs/FIRST_START_GUIDE.md) · [Documentation](docs/README.md) · [Get help](docs/TROUBLESHOOTING.md)
+
 ## What Pi.Alert can do
 
 - Discover devices connected to your Wi-Fi or LAN.
@@ -42,6 +44,8 @@ Pi.Alert can collect device information from several sources:
 - **Pi.Alert-Satellite** using arp-scan, Pi-hole 6, MikroTik, UniFi, OpenWrt,
   AsusWRT, pfSense, OPNsense, or AdGuard Home
 
+[Choose a scan method](docs/SCANNING.md) · [Configure imports](docs/IMPORTS.md) · [Connect a satellite](docs/SATELLITES.md)
+
 ## How it works
 
 ### Backend
@@ -54,8 +58,7 @@ manually configured hosts and web services.
 Notifications can be delivered through the frontend, email
 ([setup guide](docs/NOTIFICATION_MAIL.md)),
 [Pushsafer](https://www.pushsafer.com/), [Pushover](https://pushover.net/),
-ntfy, or Telegram through the Telegram Bot API. Shoutrrr remains available as
-an optional discovery helper ([setup guide](docs/NOTIFICATION_TELEGRAM.md)).
+ntfy, or [Telegram](docs/NOTIFICATION_TELEGRAM.md) through the Telegram Bot API.
 
 ### Web interface
 
@@ -67,14 +70,17 @@ The web interface gives you a central place to:
 - configure the frontend and edit backend settings;
 - view events, reports, journals, and scan results;
 - use the API with integrations such as
-  [Home Assistant](docs/API-USAGE.md) or
-  [Homepage](https://github.com/gethomepage/homepage).
+  [Home Assistant](docs/API-USAGE.md#home-assistant) or
+  [Homepage](https://github.com/gethomepage/homepage) ([widget example](docs/API-USAGE.md#homepage)).
 
-The interface is available in English, German, Spanish, French, Italian,
-Polish, Danish, Dutch, Czech, Finnish, Swedish, Norwegian, Lithuanian,
-Ukrainian, and Russian. Login protection is enabled during installation with a
+The interface is available in all 24 official EU languages (Bulgarian, Croatian,
+Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek,
+Hungarian, Irish, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese,
+Romanian, Slovak, Slovenian, Spanish, and Swedish), as well as Norwegian,
+Russian, and Ukrainian. Login protection is enabled during installation with a
 randomly generated password. You can change it later with
-[`pialert-cli`](docs/PIALERTCLI.md).
+[`pialert-cli`](docs/PIALERTCLI.md). You can also enable
+[two-factor authentication](docs/OTP.md) in the security settings.
 
 Skin-specific [favicons and home-screen icons](docs/ICONS.md) are included.
 They can also be linked directly from this repository when iOS refuses to load
@@ -107,10 +113,15 @@ been created and provides its own update command.
 
 ## Updating
 
-The **Update Check** entry in the sidebar shows available Pi.Alert releases,
-their changes, and the status of the GeoLite2 database.
+Open [Update Check](docs/MAINTENANCE.md#update-check) in the sidebar to read
+any release notes saved by the automatic Pi.Alert check. Select **Check for Updates**
+to compare installed versions with releases on GitHub. The check includes satellites
+and the GeoLite2 country database when their features are enabled. Select a row
+for update instructions.
 
-To update an existing installation, run:
+For a standard installation, [back up Pi.Alert](docs/BACKUP_RESTORE.md) and run
+the command shown in the **Pi.Alert** row on the server. You can also use this
+`wget` command to run the same update script.
 
 ```bash
 sudo bash -c "$(wget -qLO - https://github.com/leiweibau/Pi.Alert/raw/main/install/pialert_update.sh)"
@@ -124,19 +135,17 @@ Older releases and their release notes are available from the
 
 ## Documentation
 
-- [First-start guide](docs/FIRST_START_GUIDE.md)
-- [FAQ](docs/HELP_FAQ.md) and [troubleshooting](docs/TROUBLESHOOTING.md)
-- [Screenshots](docs/SCREENSHOTS.md)
-- [Device management](docs/DEVICE_MANAGEMENT.md) and
-  [bulk editor](docs/BULKEDITOR.md)
-- [`pialert-cli`](docs/PIALERTCLI.md) and
-  [`pialert.conf`](docs/PIALERT_CONF.md)
-- [Network relationships](docs/NETWORK_RELATIONSHIP.md)
-- [Web service monitoring](docs/WEBSERVICES.md)
-- [Satellite configuration](docs/SATELLITES.md)
-- [API usage](docs/API-USAGE.md)
-- [Favicons and home-screen icons](docs/ICONS.md)
-- [Uninstallation](docs/UNINSTALL.md)
+[Browse the complete documentation](docs/README.md) or follow the
+[illustrated first start guide](docs/FIRST_START_GUIDE.md).
+The **?** button in the header opens the [English offline manual](docs/OFFLINE_MODE.md#local-documentation).
+You can also open `front/documentation.html` directly in a browser.
+
+| Set up | Use | Maintain |
+| --- | --- | --- |
+| [Installation and appearance](docs/README.md#getting-started-and-appearance) | [Devices and monitoring](docs/README.md#devices-and-monitoring) | [Maintenance and security](docs/README.md#maintenance-and-security) |
+| [Scans and imports](docs/README.md#scans-and-imports) | [Notifications and integrations](docs/README.md#notifications-and-integrations) | [Help and troubleshooting](docs/README.md#help-and-troubleshooting) |
+
+[Configuration reference](docs/PIALERT_CONF.md) · [Command-line reference](docs/PIALERTCLI.md) · [For contributors](docs/README.md#for-contributors)
 
 ## Related projects
 

@@ -52,11 +52,6 @@ html[data-pialert-theme="console"] #updatecheck { --uc-note: var(--pa-blue); }
 html[data-pialert-theme="piano"] :is(#uc-last, .uc-source) { color: #494f52; }
 #updatecheck [hidden] { display: none !important; }
 #updatecheck .card { overflow: clip; margin-bottom: 1.2rem; }
-html:not([data-pialert-theme]) #updatecheck .card {
-  border: 1px solid var(--uc-line);
-  border-radius: .625rem;
-  box-shadow: 0 1px 3px #162b4210, 0 2px 6px #162b4207;
-}
 .uc-head, .uc-row, .uc-head h2, #updatecheck h3, .uc-link, .uc-entity, .uc-status, .uc-copy {
   display: flex;
   align-items: center;
