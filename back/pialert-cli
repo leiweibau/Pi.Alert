@@ -1132,19 +1132,22 @@ PY
     ;;
 
   set_apikey)
-    ## Create API-Key
-    ##PIA_APIKEY_RAND="Test"
-    PIA_APIKEY_RAND=$(head -c 4096 /dev/urandom | tr -dc 'a-zA-Z0-9' | fold -w 60 | head -n 1)
-    ## Check if PIALERT_APIKEY exists
-    CHECK_API=$(grep "PIALERT_APIKEY" $PIA_CONF_FILE | wc -l)
-    if [ $CHECK_API -eq 0 ]
-    then
-        ## Create PIALERT_APIKEY
-        sed -i "/^VENDORS_DB.*/a PIALERT_APIKEY             = '$PIA_APIKEY_RAND'" $PIA_CONF_FILE
+    # Only update a single active assignment. Never turn examples into keys.
+    key_pattern='^[[:blank:]]*PIALERT_APIKEY[[:blank:]]*='
+    count=$(grep -ic '^[[:blank:]]*PIALERT_APIKEY\b' "$PIA_CONF_FILE") || [ "$?" -eq 1 ] || exit 1
+    if [ "$count" -eq 1 ] && grep -q "$key_pattern" "$PIA_CONF_FILE"; then
+        change="/$key_pattern/c"
+    elif [ "$count" -eq 0 ] && [ -s "$PIA_CONF_FILE" ]; then
+        change='$a'
     else
-        ## Change PIALERT_APIKEY
-        sed -i "/PIALERT_APIKEY/c\PIALERT_APIKEY             = '$PIA_APIKEY_RAND'" $PIA_CONF_FILE
+        echo "Check the API key assignment in pialert.conf" >&2
+        exit 1
     fi
+    PIA_APIKEY_RAND=$(head -c 4096 /dev/urandom | LC_ALL=C tr -dc 'a-zA-Z0-9' | head -c 60)
+    [ "${#PIA_APIKEY_RAND}" -eq 60 ] || exit 1
+    # Keep the new key out of process arguments.
+    printf "%s PIALERT_APIKEY             = '%s'\n" "$change" "$PIA_APIKEY_RAND" |
+        sed -i -f - "$PIA_CONF_FILE" || exit 1
     echo "API-Key set"
     ;;
 

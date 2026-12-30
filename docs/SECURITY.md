@@ -25,7 +25,8 @@ To help keep your installation secure, please follow these recommendations:
 
 ## Protect credentials and recovery data
 
-- Use HTTPS and a trusted management network. Enable the web login and [TOTP](OTP.md). Test shell access before enrollment. An API key grants its own access independent of the web login.
+- Use HTTPS and a trusted management network. Enable the web login and [TOTP](OTP.md). Test shell access before enrollment.
+- The [status API](API-USAGE.md) uses its own key, independent of web login and TOTP. Keep Pi.Alert up to date and leave `PIALERT_APIKEY = ''` if you do not use the API. Older releases could accept requests with an empty key. Limit network access to trusted clients and rotate exposed keys.
 - A configuration download contains unmasked credentials. Protect [backups](BACKUP_RESTORE.md), `config/.auth/`, MQTT settings, satellite tokens and any proxy configuration export. Restrict access to diagnostic pages and the web root.
 - Never share a TOTP key or QR code, session cookies, API responses, webhook URLs, report files or satellite installation commands publicly. Rotate exposed credentials and check the journal.
 

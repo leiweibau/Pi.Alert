@@ -116,7 +116,7 @@ foreach (array('Name', 'Owner', 'Group', 'Location', 'Type', 'LastIP', 'MACAddre
     $column = $deviceColumns[$columnId];
     $filterSearchColumns[$index] = v4_mt_label($column['label'] ?? '', $column['fallback']);
 }
-$apiKey = (string) (get_config_parmeter('PIALERT_APIKEY') ?: '');
+$apiKey = pialert_config_api_key() ?? '';
 pialert_v4_shell_start(v4_mt_label('MT_Title','Settings'), 'maintenance', array('css/maintenance.css'));
 ?>
 <section id="v4-maintenance-page" data-cancel="<?= h($pia_lang['Gen_Cancel'] ?? 'Cancel'); ?>" data-confirm="<?= h($pia_lang['Gen_Okay'] ?? 'OK'); ?>" data-done="<?= h($pia_lang['V4_Done']); ?>" data-request-error="<?= h($pia_lang['V4_Request_Failed']); ?>" data-loading="<?= h($pia_lang['V4_Loading']); ?>" data-loading-error="<?= h($pia_lang['V4_Loading_Failed']); ?>" data-config-error="<?= h($pia_lang['V4_Config_Load_Failed']); ?>" data-import-label="<?= h($pia_lang['V4_Import']); ?>" data-ignore-list="<?= h($pia_lang['MT_Tool_ignorelist']); ?>" data-delete-satellite="<?= h($pia_lang['V4_Delete_Satellite']); ?>" data-log-viewer="<?= h($pia_lang['V4_Log_Viewer']); ?>">

@@ -22,7 +22,7 @@ Run `/opt/pialert/back/pialert-cli help` for usage and `/opt/pialert/back/pialer
 | enable_satellites | Sets `SATELLITES_ACTIVE` to `True` for satellite management and imports. |
 | reporting_test | Sends a real test through enabled WebGUI, mail, Pushsafer, Pushover, Telegram, ntfy and Discord channels, including web service channels. Verify MQTT separately. |
 | reset_otp | As root, remove the enrolled authenticator, revoke sessions and remembered logins, and log the reset. The password and login setting are preserved. |
-| set_apikey | Generates a new API key. Replace an existing key in all [API clients](API-USAGE.md) after rotation. |
+| set_apikey | Enables the [status API](API-USAGE.md) by generating a key or replacing the current one. Update all clients after rotation. Set `PIALERT_APIKEY = ''` in `pialert.conf` to disable the API. |
 | set_autopassword | Generates a password, prints it to the terminal and saves its hash. Check whether login is enabled separately. |
 | set_login | Enables web password protection. On a legacy installation without the login keys, set a private password first to avoid the default password. |
 | set_password &lt;password&gt; | Stores the hash of the supplied password. Check whether login is enabled separately. |

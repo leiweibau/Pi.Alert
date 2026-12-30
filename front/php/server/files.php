@@ -965,7 +965,12 @@ function EnableOnlineHistoryGraph() {
 function SetAPIKey() {
 	global $pia_lang;
 
-	exec('../../../back/pialert-cli set_apikey', $output);
+	exec('../../../back/pialert-cli set_apikey', $output, $status);
+	if ($status !== 0 || pialert_config_api_key() === null) {
+		http_response_code(500);
+		echo $pia_lang['V4_Request_Failed'];
+		return;
+	}
 	// Logging
 	pialert_logging('a_070', $_SERVER['REMOTE_ADDR'], 'LogStr_0700', '', '');
 	echo $pia_lang['BE_Dev_setapikey'];

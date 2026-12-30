@@ -4,28 +4,22 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     http_response_code(405);
     exit('Method Not Allowed');
 }
-// Check API Key
-// Print Api-Key for debugging
-// echo $_POST['api-key'];
-$config_file = "../../config/pialert.conf";
-$config_file_lines = file($config_file);
-$config_file_lines_bypass = array_values(preg_grep('/^PIALERT_APIKEY\s.*/', $config_file_lines));
-if ($config_file_lines_bypass != False) {
-	$apikey_line = explode("'", $config_file_lines_bypass[0]);
-	$pia_apikey = trim($apikey_line[1]);
-} else {echo "No API-Key is set\n";exit;}
+require_once __DIR__ . '/../php/server/config_read.php';
 
-// Exit if API-Key is unequal
-if ($_POST['api-key'] != $pia_apikey) {
-	echo "Wrong API-Key\n";
-	exit;
+// This endpoint has its own credentials, independent of the web session.
+header('Cache-Control: no-store');
+$configuredKey = pialert_config_api_key();
+$providedKey = $_POST['api-key'] ?? null;
+if ($configuredKey === null || !is_string($providedKey) || $providedKey === ''
+        || !hash_equals($configuredKey, $providedKey)) {
+    http_response_code(401);
+    header('WWW-Authenticate: ApiKey realm="Pi.Alert"');
+    header('Content-Type: application/json; charset=utf-8');
+    exit(json_encode(['error' => 'Unauthorized']) . "\n");
 }
 
-// When API is correct
-// include db.php
-require '../php/server/db.php';
-// Overwrite variable from db.php because of current working dir
-$DBFILE = '../../db/pialert.db';
+require_once __DIR__ . '/../php/server/db.php';
+$DBFILE = __DIR__ . '/../../db/pialert.db';
 
 // Set maximum execution time to 30 seconds
 ini_set('max_execution_time', '30');
@@ -60,19 +54,17 @@ if (isset($_POST['get']) && !empty($_POST['get'])) {
 
 //example curl -k -X POST -F 'api-key=key' -F 'get=system-status' https://url/pialert/api/
 function getSystemStatus() {
-	# Detect Language
-	foreach (glob("../../config/setting_language*") as $filename) {
-		$pia_lang_selected = str_replace('setting_language_', '', basename($filename));
+	require_once __DIR__ . '/../php/language-selection.php';
+	$languageFile = __DIR__ . '/../php/language/' . pialert_selected_language() . '.php';
+	if (is_readable($languageFile)) {
+		require $languageFile;
 	}
-	if (strlen($pia_lang_selected) == 0) {$pia_lang_selected = 'en_us';}
-	$en_us = array("On", "Off");
-	$de_de = array("Ein", "Aus");
-	$es_es = array("En", "Off");
-	$fr_fr = array("Allumé", "Éteint");
-	$it_it = array("Acceso", "Spento");
 
-	# Check Scanning Status
-	if (file_exists("../../db/setting_stoparpscan")) {$temp_api_online_devices['Scanning'] = $$pia_lang_selected[1];} else { $temp_api_online_devices['Scanning'] = $$pia_lang_selected[0];}
+	// The global pause marker is shared with the web interface and pialert-cli.
+	$paused = is_file(__DIR__ . '/../../config/setting_stoppialert');
+	$temp_api_online_devices['Scanning'] = $paused
+		? ($pia_lang['Gen_off'] ?? 'Off')
+		: ($pia_lang['Gen_on'] ?? 'On');
 
 	global $db;
 	$results = $db->query('SELECT * FROM Online_History WHERE data_source="main_scan_local" ORDER BY Scan_Date DESC LIMIT 1');

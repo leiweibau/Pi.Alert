@@ -4,9 +4,13 @@
 
 Use the read-only status endpoint at `https://HOST/pialert/api/`. Keep the trailing slash. The [satellite upload endpoint](SATELLITES.md) has a different purpose and authentication scheme.
 
+The status API is optional and disabled by default (`PIALERT_APIKEY = ''`). Installation and updates do not require or generate a key. Updates preserve an existing key. Web login and TOTP are independent of API authentication.
+
 1. In **Settings → Settings → Security**, choose **Set API-Key** or run `sudo /opt/pialert/back/pialert-cli set_apikey`. This replaces any previous key. Update all clients after rotation.
-2. Copy the key from the **Status** card into a protected secret store. Restrict access to the API even if web login is enabled. Never rely on an unset or empty key to disable access.
+2. Copy the key from the **Status** card into a protected secret store. Restrict API access to trusted clients. Keep the key exactly as shown, including any spaces.
 3. Send an HTTP **POST** with form fields `api-key` and `get`. For `mac-status` also send `mac`. Use URL-encoded or multipart form data. Do not send the key in the URL or a JSON body. Keep TLS certificate verification enabled. For a private CA, configure the client's trust store or use curl's `--cacert`.
+
+To disable the status API, set `PIALERT_APIKEY = ''` in [pialert.conf](PIALERT_CONF.md) and save. This takes effect on the next request. Restoring a configuration backup can reactivate an old key. Update older installations before relying on an empty key to disable access.
 
 [Shell](#shell) · [PHP](#php) · [Status](#system-status) · [Device](#mac-status) · [Lists](#presence-lists) · [Home Assistant](#home-assistant) · [Homepage](#homepage)
 
@@ -16,7 +20,7 @@ In Bash, set the URL and read the API key without echoing it. Use the same funct
 
 ```bash
 PIALERT_URL='https://pialert.example.org/pialert/api/'
-read -rs -p 'Pi.Alert API key: ' PIALERT_APIKEY
+IFS= read -rs -p 'Pi.Alert API key: ' PIALERT_APIKEY
 printf '\n'
 pialert_query() {
     printf '%s' "$PIALERT_APIKEY" | curl --silent --show-error --fail --max-time 15 \
@@ -32,7 +36,9 @@ pialert_query all-offline-icmp
 unset PIALERT_APIKEY
 ```
 
-GET returns HTTP 405. A successful HTTP status alone does not guarantee a successful query. A missing key setting, a wrong key or an invalid MAC can produce plain text. An unknown action can return an empty body. Check the HTTP status, parse JSON and check the expected shape. Avoid logging the request or the full response.
+- **HTTP 401** with `{"error":"Unauthorized"}` means the API is disabled, the configured key is missing or invalid, or the submitted key is missing or incorrect. Check that the configuration contains exactly one active `PIALERT_APIKEY` assignment, then check the client's form data.
+- **HTTP 405** means the method is unsupported. Send a POST request.
+- **HTTP 200** still requires checking the response. An invalid MAC can produce plain text and an unknown action can return an empty body. Parse JSON and check the expected fields. Avoid logging the request or the full response.
 
 ## PHP
 
@@ -41,7 +47,7 @@ This example requires PHP with curl. Supply the key through the process environm
 ```php
 <?php
 $key = getenv('PIALERT_APIKEY');
-if (!$key) throw new RuntimeException('API key missing');
+if ($key === false || trim($key) === '') throw new RuntimeException('API key missing');
 $fields = ['api-key' => $key, 'get' => 'system-status'];
 $ch = curl_init('https://pialert.example.org/pialert/api/');
 curl_setopt_array($ch, [
