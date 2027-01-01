@@ -88,7 +88,7 @@ Counts refer to device records across scan sources, regardless of the grouped di
 
 With no records the counts are zero. `Last_Scan` is the time of day from the latest local history entry. It can be absent until the first entry. ICMP counters likewise depend on ICMP history. `All_Services` counts configured services.
 
-**Known limitation.** `Scanning` is a localized legacy indicator. It can still read `On` during a pause because the API checks an older pause file. For a running scan or pause, check **Settings → Status** and the scan log. Do not base automation on this field.
+`Scanning` follows the interface language and shows whether scanning is enabled or [paused globally](SCANNING.md). The English values are `On` and `Off`. German uses `An` and `Aus`, Spanish uses `Activado` and `Desactivado`, and French uses `Activé` and `Désactivé`. If your integration compares this text, check the values after an update or a language change. To see whether a scan is currently running, check the scan log.
 
 ## mac-status
 

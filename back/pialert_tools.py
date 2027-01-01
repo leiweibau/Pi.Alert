@@ -37,7 +37,7 @@ NMAP_LOG_FILE = PIALERT_PATH + "/log/pialert.nmap.log"
 try:
     globals().update(load_version_config(PIALERT_PATH + "/config/version.conf"))
     globals().update(load_pialert_config(
-        PIALERT_PATH + "/config/pialert.conf", PIALERT_PATH))
+        PIALERT_PATH + "/config/pialert.conf", PIALERT_PATH, check_targets=False))
 except ConfigValidationError as exc:
     print("[Config] Invalid configuration: {}".format(exc), file=sys.stderr)
     raise SystemExit(1)

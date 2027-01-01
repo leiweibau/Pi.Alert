@@ -152,6 +152,26 @@ class ConfigValidationTests(unittest.TestCase):
             self.assertNotIn('SHOUTRRR_BINARY', migrated_source)
             self.assertEqual(candidate.stat().st_mode & 0o777, 0o640)
 
+    def test_migration_places_smtp_ca_file_in_mail_section(self):
+        source = re.sub(r'^SMTP_CA_FILE[^\n]*\n', '', EXAMPLE_CONFIG.read_text(), flags=re.MULTILINE)
+        custom = "SMTP_CA_FILE = '/etc/ssl/private-ca.pem'  # keep"
+        legacy = re.sub(r'^SMTP_SSL[^\n]*\n', '', source, flags=re.MULTILINE)
+        for original, new_install in ((source, True), (source, False), (legacy, False),
+                                      (legacy + '\nSMTP_SSL = False\n' + custom, False)):
+            with self.subTest(new_install=new_install, custom=custom in original), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / 'pialert.conf'
+                path.write_text(original)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    migrate_config(path, str(ROOT), new_install=new_install)
+                    result = path.read_text()
+                    migrate_config(path, str(ROOT), new_install=new_install)
+                self.assertEqual(path.read_text(), result)
+                self.assertEqual(load_pialert_config_source(original), load_pialert_config_source(result))
+                self.assertIn("SMTP_SSL                   = False\n" +
+                              (custom if custom in original else "SMTP_CA_FILE               = ''") +
+                              "\nSMTP_SKIP_TLS", result)
+                self.assertNotIn('# Settings added by the Pi.Alert update', result)
+
     def test_update_migration_preserves_owner_and_group_on_atomic_replace(self):
         source = EXAMPLE_CONFIG.read_text()
         source, count = re.subn(

@@ -12,6 +12,7 @@ Choose the symptom that best matches what you see. For the timing of a problem, 
 | Pi-hole clients disappeared | [Upgrade from Pi-hole 5](#after-a-pi-hole-5-to-6-upgrade) · [URL, login or JSON error](#pi-hole-6-url-or-json-errors-during-a-scan) |
 | Device entries or counts look wrong | [Deleted entry returns](HELP_FAQ.md#why-is-a-device-new-again-after-deletion) · [Phone changes its MAC](DEVICE_MANAGEMENT.md#random-macs) · [Different group counts](HELP_FAQ.md#why-are-group-counts-different-from-the-activity-graph) · [Delayed OPNsense detection](IMPORTS.md#check-delayed-offline-detection) |
 | A service shows a warning or an alert is missing | [HTTP status and alerts](WEBSERVICES.md#choose-alerts) · [Notification delivery](NOTIFICATIONS.md#trace-a-missing-notification) · [Email](NOTIFICATION_MAIL.md#verify-delivery) · [Telegram](NOTIFICATION_TELEGRAM.md#verify-delivery) |
+| A push notification is silent or missing | [ntfy](NOTIFICATION_NTFY.md#verify-delivery) · [Pushsafer](NOTIFICATION_PUSHSAFER.md#verify-delivery) · [Pushover](NOTIFICATION_PUSHOVER.md#verify-delivery) |
 | A job slows down the network or stays queued | [Scan timing](HELP_FAQ.md#why-does-the-network-slow-down-during-a-scan) · [Pending Nmap scan](HELP_FAQ.md#why-is-a-detailed-nmap-scan-still-pending) |
 | An update or configuration change failed | [Update recovery](#repair-after-a-failed-update) · [Restore the configuration](BACKUP_RESTORE.md#recover-a-configuration-change) · [Password syntax](HELP_FAQ.md#how-do-i-paste-a-password-with-quotes-and-backslashes) |
 

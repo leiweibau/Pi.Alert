@@ -137,6 +137,44 @@ class ConfigEditorTests(unittest.TestCase):
         self.assertNotIn('SHOUTRRR_BINARY', candidate)
         self.assertIn('# Settings added by the Pi.Alert configuration editor', candidate)
 
+    def test_smtp_ca_file_belongs_to_mail_section_on_every_save(self):
+        source = re.sub(r'^SMTP_CA_FILE[^\n]*\n', '', EXAMPLE, flags=re.MULTILINE)
+        header = '# Settings added by the Pi.Alert configuration editor'
+        custom = "SMTP_CA_FILE = '/etc/ssl/local/Mail CA.pem'  # keep"
+        for suffix, value in (('', ''), ("SMTP_CA_FILE = ''", ''),
+                              (custom, '/etc/ssl/local/Mail CA.pem')):
+            with self.subTest(suffix=suffix):
+                original = source + ('\n' + header + '\n' + suffix + '\n' if suffix else '')
+                original = original.replace('\n', '\r\n')
+                saved, _ = prepare_editor_candidate(mask_config_source(original), original, str(ROOT))
+                self.assertIn("SMTP_SSL                   = False\r\n" +
+                              (custom if value else "SMTP_CA_FILE               = ''") +
+                              "\r\nSMTP_SKIP_TLS", saved)
+                self.assertEqual(saved.count('SMTP_CA_FILE'), 1)
+                self.assertNotIn(header, saved)
+                self.assertEqual(load_pialert_config_source(saved)['SMTP_CA_FILE'], value)
+                again, _ = prepare_editor_candidate(mask_config_source(saved), saved, str(ROOT))
+                self.assertEqual(saved, again)
+
+    def test_smtp_ca_file_belongs_to_mail_section_on_every_save(self):
+        source = re.sub(r'^SMTP_CA_FILE[^\n]*\n', '', EXAMPLE, flags=re.MULTILINE)
+        header = '# Settings added by the Pi.Alert configuration editor'
+        custom = "SMTP_CA_FILE = '/etc/ssl/local/Mail CA.pem'  # keep"
+        for suffix, value in (('', ''), ("SMTP_CA_FILE = ''", ''),
+                              (custom, '/etc/ssl/local/Mail CA.pem')):
+            with self.subTest(suffix=suffix):
+                original = source + ('\n' + header + '\n' + suffix + '\n' if suffix else '')
+                original = original.replace('\n', '\r\n')
+                saved, _ = prepare_editor_candidate(mask_config_source(original), original, str(ROOT))
+                self.assertIn("SMTP_SSL                   = False\r\n" +
+                              (custom if value else "SMTP_CA_FILE               = ''") +
+                              "\r\nSMTP_SKIP_TLS", saved)
+                self.assertEqual(saved.count('SMTP_CA_FILE'), 1)
+                self.assertNotIn(header, saved)
+                self.assertEqual(load_pialert_config_source(saved)['SMTP_CA_FILE'], value)
+                again, _ = prepare_editor_candidate(mask_config_source(saved), saved, str(ROOT))
+                self.assertEqual(saved, again)
+
     def test_openwrt_and_pushover_settings_survive_editor_round_trip(self):
         backup = self.backup_source()
         submitted = replace_assignment(

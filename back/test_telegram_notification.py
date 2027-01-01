@@ -4,6 +4,8 @@ import sys
 import unittest
 from pathlib import Path
 
+import requests
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from telegram_notification import (
@@ -95,6 +97,27 @@ class TelegramNotificationTests(unittest.TestCase):
         self.assertTrue(all(len(part) <= TELEGRAM_MESSAGE_LIMIT for part in parts))
         self.assertEqual(split_telegram_message('x' * TELEGRAM_MESSAGE_LIMIT),
                          ['x' * TELEGRAM_MESSAGE_LIMIT])
+
+    def test_limit_with_separator_and_more_text(self):
+        for separator in ('\n', ' '):
+            for size in (4095, 4096, 4097):
+                with self.subTest(separator=repr(separator), size=size):
+                    message = 'x' * size + separator + 'next'
+                    parts = split_telegram_message(message)
+                    self.assertEqual(''.join(parts), message)
+                    self.assertTrue(all(0 < len(part) <= 4096 for part in parts))
+
+    def test_whitespace_only_chunks_are_never_sent(self):
+        for separator in ('\n\n', '  ', ' ' * 4097):
+            client = FakeHttpClient()
+            sent = send_telegram_message(
+                TOKEN, ['12345'], 'x' * 4096 + separator, http_client=client)
+            self.assertEqual(sent, 1)
+            self.assertEqual(client.calls[0][1]['data']['text'], 'x' * 4096)
+        client = FakeHttpClient()
+        with self.assertRaises(TelegramDeliveryError):
+            send_telegram_message(TOKEN, ['12345'], ' \n\t', http_client=client)
+        self.assertFalse(client.calls)
 
     def test_valid_legacy_url_is_parsed_without_execution(self):
         legacy = ('telegram://{}@telegram?chats=-100123%2C12345'
@@ -189,10 +212,36 @@ class TelegramNotificationTests(unittest.TestCase):
             FakeResponse(status_code=500),
             FakeResponse(),
         ])
-        with self.assertRaises(TelegramDeliveryError):
+        with self.assertRaises(TelegramDeliveryError) as context:
             send_telegram_message(
                 TOKEN, ['12345', '67890'], 'test', http_client=client)
         self.assertEqual(len(client.calls), 2)
+        self.assertTrue(context.exception.partial)
+        self.assertFalse(context.exception.retryable)
+
+    def test_only_retry_if_every_destination_failed_temporarily(self):
+        for statuses, retryable in (((408, 429), True), ((500, 503), True),
+                                    ((401, 503), False), ((403, 400), False)):
+            with self.subTest(statuses=statuses):
+                client = FakeHttpClient([FakeResponse(status) for status in statuses])
+                with self.assertRaises(TelegramDeliveryError) as context:
+                    send_telegram_message(TOKEN, ['12345', '67890'], 'test', http_client=client)
+                self.assertEqual(context.exception.retryable, retryable)
+                self.assertFalse(context.exception.partial)
+        for error, retryable in ((requests.Timeout(), True), (requests.ConnectionError(), True),
+                                 (requests.exceptions.SSLError(), False)):
+            with self.subTest(error=type(error)):
+                with self.assertRaises(TelegramDeliveryError) as context:
+                    send_telegram_message(TOKEN, ['12345'], 'test', http_client=FakeHttpClient(error=error))
+                self.assertEqual(context.exception.retryable, retryable)
+                self.assertFalse(context.exception.partial)
+
+    def test_accepted_first_part_prevents_repeating_the_entire_message(self):
+        client = FakeHttpClient([FakeResponse(), FakeResponse(429)])
+        with self.assertRaises(TelegramDeliveryError) as context:
+            send_telegram_message(TOKEN, ['12345'], 'x' * 4097, http_client=client)
+        self.assertTrue(context.exception.partial)
+        self.assertFalse(context.exception.retryable)
 
     def test_notification_wrappers_do_not_start_shoutrrr(self):
         wrappers = (

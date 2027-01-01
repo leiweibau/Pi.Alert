@@ -11,8 +11,12 @@ PIA_BACK_FILE_PATH=${SCRIPTPATH}'/../back'
 PIA_REPORTS_PATH=${SCRIPTPATH}'/../front/reports'
 PIA_TMP_PATH=${SCRIPTPATH}'/../front/php/tmp'
 #Textformating
-bold=$(tput bold)
-normal=$(tput sgr0)
+bold=''
+normal=''
+if [[ -t 1 && -n ${TERM:-} ]] && command -v tput >/dev/null; then
+    bold=$(tput bold)
+    normal=$(tput sgr0)
+fi
 CURRENT_USER=$(whoami)
 
 case $1 in
@@ -69,7 +73,8 @@ This is the list of supported commands
     it will be created and set to TRUE.
 
  ${bold}reporting_test${normal}
-    Test reporting for all activated services.
+    Test all enabled reporting channels. Exit codes: 0 accepted, 1 failed,
+    2 partial delivery, 3 no active channel.
 
  ${bold}set_apikey${normal}
     With the API key it is possible to make queries to the database without
@@ -254,7 +259,13 @@ PY
        STOPTIMER=10
     fi
     sudo killall arp-scan
-    echo $STOPTIMER > ${SCRIPTPATH}/../config/setting_stoppialert
+    STOPFILE="${SCRIPTPATH}/../config/setting_stoppialert"
+    was_paused=0
+    if [ -f "$STOPFILE" ]; then was_paused=1; fi
+    echo "$STOPTIMER" > "$STOPFILE" || exit 1
+    if [ "$was_paused" -eq 0 ]; then
+        /usr/bin/python3 "${SCRIPTPATH}/mqtt_publisher.py" scan_status
+    fi
     /usr/bin/python3 ${SCRIPTPATH}/pialert_reporting_test.py reporting_starttimer
     echo "Configured Pi.Alert scans are disabled"
     if [ "$CURRENT_USER" != "www-data" ]; then
@@ -267,7 +278,11 @@ PY
     ;;
 
   enable_scan)
-    rm ${SCRIPTPATH}/../config/setting_stoppialert
+    STOPFILE="${SCRIPTPATH}/../config/setting_stoppialert"
+    if [ -f "$STOPFILE" ]; then
+        rm -- "$STOPFILE" || exit 1
+        /usr/bin/python3 "${SCRIPTPATH}/mqtt_publisher.py" scan_status
+    fi
     /usr/bin/python3 ${SCRIPTPATH}/pialert_reporting_test.py reporting_stoptimer
     echo "Configured Pi.Alert scans are enabled"
     if [ "$CURRENT_USER" != "www-data" ]; then
@@ -1168,8 +1183,10 @@ PY
     sudo chmod -R 775 "$PIA_TMP_PATH"
     sudo chgrp -R www-data "$PIA_TMP_PATH"
     echo "    Set Reports Permissions"
-    sudo chmod -R 775 "$PIA_REPORTS_PATH"
+    sudo mkdir -p "$PIA_REPORTS_PATH/archived"
     sudo chgrp -R www-data "$PIA_REPORTS_PATH"
+    sudo chmod 2775 "$PIA_REPORTS_PATH" "$PIA_REPORTS_PATH/archived"
+    sudo find "$PIA_REPORTS_PATH" -type f -name '*.txt' -exec chmod 0640 {} +
     echo "Group Permissions set"
     ;;
 
@@ -1205,9 +1222,13 @@ PY
     ;;
 
   reporting_test)
-    ## test reporting
-    /usr/bin/python3 ${SCRIPTPATH}/pialert_reporting_test.py reporting_test
-    echo "Test executed"
+    if [ "$#" -eq 2 ] && [ "$2" = "--json" ]; then
+        exec /usr/bin/python3 "${SCRIPTPATH}/pialert_reporting_test.py" reporting_test --json
+    elif [ "$#" -eq 1 ]; then
+        exec /usr/bin/python3 "${SCRIPTPATH}/pialert_reporting_test.py" reporting_test
+    fi
+    echo "Usage: pialert-cli reporting_test [--json]" >&2
+    exit 1
     ;;
 
   arg_list)

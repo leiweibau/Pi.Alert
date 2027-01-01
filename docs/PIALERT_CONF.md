@@ -22,7 +22,7 @@ Success is silent with exit status 0. Check any reported key, line and expected 
 | Scans | [ARP and ignore lists](#arp-scan-options--samples) · [DHCP detection](#special-protocol-scanning) · [ICMP](#icmp-monitoring-options) | [Scan schedule](SCANNING.md) · [VLANs](SCANNING.md#choose-a-network) |
 | Imports | [Pi-hole](#pi-hole-configuration) · [AdGuard Home](#adguard-configuration) · [Routers and firewalls](#imports-and-satellites) · [Satellites](#satellite-configuration) | [Import guide](IMPORTS.md) · [Proxy setup](PROXY_MODE.md) |
 | Notifications | [SMTP](#mail-account-settings) · [Email](#mail-reporting) · [Web reports](#webgui-reporting) · [MQTT](#mqtt-reporting) | [Choose a channel](NOTIFICATIONS.md#choose-a-channel) |
-| Push services | [Pushsafer](#pushsafer) · [Pushover](#pushover) · [ntfy](#ntfy) · [Telegram](#telegram) · [Discord](#discord) | [ntfy example](NOTIFICATIONS.md#example-for-a-local-ntfy-server) · [Other providers](NOTIFICATIONS.md#other-destinations) · [Telegram bot](NOTIFICATION_TELEGRAM.md) |
+| Push services | [Pushsafer](#pushsafer) · [Pushover](#pushover) · [ntfy](#ntfy) · [Telegram](#telegram) · [Discord](#discord) | [ntfy](NOTIFICATION_NTFY.md) · [Pushsafer](NOTIFICATION_PUSHSAFER.md) · [Pushover](NOTIFICATION_PUSHOVER.md) · [Discord](NOTIFICATIONS.md#other-destinations) · [Telegram bot](NOTIFICATION_TELEGRAM.md) |
 | Network and history | [DynDNS and IP](#dyndns-and-ip) · [Speed tests](#automatic-speedtest) · [History](#maintenance-tasks) · [Web service URLs](#web-service-target-handling) | [Tools](TOOLS.md) · [Maintenance](MAINTENANCE.md) |
 
 ## General settings and schedules
@@ -79,8 +79,8 @@ a password, replace the masked text, keeping the outer quotes if present.
 | AUTO_DB_BACKUP | Schedules a database ZIP containing two SQLite snapshots and a separate dated configuration backup. Manual **DB Backup** remains available independently. |
 | AUTO_DB_BACKUP_KEEP | Number of newest matching files retained per set by automatic cleanup. Dated configuration copies and database ZIPs from manual operations can also match. See [retention](BACKUP_RESTORE.md#retention-and-exports). |
 | REPORT_NEW_CONTINUOUS    | Enables or disables the recurring notification for devices marked as "New".                                                                                                                                                                        |
-| NEW_DEVICE_PRESET_EVENTS | Enables or disables the notification for all events on new devices.                                                                                                                                                                                |
-| NEW_DEVICE_PRESET_DOWN   | Enables or disables the notification for "Down" events on new devices.                                                                                                                                                                             |
+| NEW_DEVICE_PRESET_EVENTS | Sets **Alert All Events** after the first report and reapplies it while [New Device](DEVICE_MANAGEMENT.md#events-and-alerts) is checked. The initial discovery can still trigger a report. |
+| NEW_DEVICE_PRESET_DOWN | Sets **Alert Down** on each device reporting cycle while **New Device** is checked. Clear the flag to keep individual alert settings. |
 | SYSTEM_TIMEZONE | Time zone used by the web interface, for example `Europe/Berlin`. The configured zone overrides the PHP default. The fallback is `Europe/Berlin`. Check the host clock and cron time zone separately. |
 | OFFLINE_MODE             | Set to `True` after installation to run Pi.Alert without Internet access. Configured monitoring targets, integrations, notifications and manual actions remain available. See [Offline mode](OFFLINE_MODE.md) for the tasks Pi.Alert skips. |
 
@@ -94,7 +94,7 @@ a password, replace the masked text, keeping the outer quotes if present.
 
 ### Special Protocol Scanning
 
-[Detect unexpected DHCP servers](SCANNING.md#detect-unexpected-dhcp-servers)
+[Detect unexpected DHCP servers](SCANNING.md#detect-unexpected-dhcp-servers) · [Acknowledge an alert](SCANNING.md#acknowledge-a-rogue-dhcp-alert)
 
 | Option               | Description |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -114,6 +114,10 @@ Use five fields in the order minute, hour, day of month, month and weekday. The 
 
 ## Notifications and MQTT
 
+Enable a channel for devices and ICMP, web services, or both. Either switch also enables [system notifications](NOTIFICATIONS.md#choose-a-channel) for that channel. MQTT has separate settings.
+
+Replace sample credentials and destinations before enabling a channel. The validator and web editor check active targets. A scan that encounters an incomplete legacy target skips that delivery, logs the affected setting and continues with the other channels. The editor masks the Discord webhook and ntfy topic as well as passwords. Leave the mask unchanged to preserve the saved value. See [delivery and retries](NOTIFICATIONS.md#delivery-and-retries).
+
 ### Mail-Account Settings
 
 [Email setup and delivery test](NOTIFICATION_MAIL.md)
@@ -124,6 +128,7 @@ Use five fields in the order minute, hour, day of month, month and weekday. The 
 | SMTP_PORT       | The port of the SMTP server. The port may vary depending on the server configuration.                                                             |
 | SMTP_USER       | User name used to authenticate with the SMTP server.                                                                                              |
 | SMTP_PASS       | Password used to authenticate with the SMTP server.                                                                                               |
+| SMTP_CA_FILE | Absolute path to a PEM file for a [private CA or self-signed SMTP server](NOTIFICATION_MAIL.md#private-mail-servers-and-upgrades). Leave empty to trust only system certificates. STARTTLS and SMTP over TLS verify the server name. |
 | SMTP_SSL        | Use SSL immediately when connecting to the SMTP server (SMTPS / SSL-on-connect).                                                                  |
 | SMTP_SKIP_TLS   | Skip STARTTLS after connecting with regular SMTP. This setting is ignored when `SMTP_SSL` is True.                                                |
 | SMTP_SKIP_LOGIN | There are SMTP servers which do not require a login. In such a case, this value can be set to True.                                               |
@@ -138,9 +143,9 @@ Use five fields in the order minute, hour, day of month, month and weekday. The 
 
 | Option               | Description |
 |----------------------|------------------------------------------------------------------------------------------------------|
-| REPORT_WEBGUI        | Enables/disables the notifications about changes in the network in the web interface.                |
+| REPORT_WEBGUI        | Saves device, ICMP and rogue DHCP reports in the web interface. Without a current [rogue DHCP report](SCANNING.md#acknowledge-a-rogue-dhcp-alert), external alerts can repeat on each detection. |
 | REPORT_WEBGUI_WEBMON | Enables/disables the notifications about changes in the monitored web services in the web interface. |
-| REPORT_TO_ARCHIVE    | Number of hours after which a report is moved to the archive. The value 0 disables the feature       |
+| REPORT_TO_ARCHIVE    | Age in hours after which Pi.Alert automatically archives reports. `0` disables automatic archiving. Archiving the last current rogue DHCP report allows the next detection to trigger another alert. |
 
 ### MQTT Reporting
 
@@ -190,47 +195,51 @@ broker merely to remove speculative legacy topics.
 | REPORT_MAIL_WEBMON   | Enables/disables the notification of changes in the monitored web services by e-mail.             |
 | REPORT_FROM          | Name or identifier of the sender.                                                                 |
 | REPORT_TO            | E-mail address to which the notification should be sent.                                          |
-| REPORT_DEVICE_URL    | URL of the Pi.Alert installation to create a clickable link in the e-mail to the detected device. |
-| REPORT_DASHBOARD_URL | URL of the Pi.Alert installation, to be able to create a clickable link in the e-mail.            |
+| REPORT_DEVICE_URL | Prefix for device links in HTML email reports. Pi.Alert appends the MAC address to `deviceDetails.php?mac=`. |
+| REPORT_DASHBOARD_URL | Full Pi.Alert address for HTML and plain-text emails, Pushsafer and clickable ntfy notifications. Use an address the recipient can open. The example value `http://localhost/pialert/` points to the recipient's own device. |
 
 ### Pushsafer
 
-| Option               | Description |
-|-------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| REPORT_PUSHSAFER        | Enables/disables notifications about changes in the network via Pushsafer.                                                                                                       |
-| REPORT_PUSHSAFER_WEBMON | Enables/disables notifications about changes in the monitored web services via Pushsafer.                                                                                        |
-| PUSHSAFER_TOKEN         | This is the private key that can be viewed on the pushsafer page.                                                                                                                |
-| PUSHSAFER_DEVICE        | The device ID to which the message will be sent. &lsquo;a&rsquo; means the message will be sent to all configuring devices and will consume a corresponding number of API calls. |
-| PUSHSAFER_PRIO          | Integer priority accepted by the [Pushsafer API](https://www.pushsafer.com/de/pushapi_ext#API-PR), from `-2` through `2`.                                                                          |
-| PUSHSAFER_SOUND         | Pushsafer sound ID from `0` (silent) through `62`.                                                                                                                               |
+[Set up Pushsafer and choose recipients](NOTIFICATION_PUSHSAFER.md)
+
+| Option | Description |
+| --- | --- |
+| REPORT_PUSHSAFER | Enable Pushsafer for devices and ICMP. |
+| REPORT_PUSHSAFER_WEBMON | Enable Pushsafer for web services. |
+| PUSHSAFER_TOKEN | Private key from the Pushsafer dashboard or an alias key. |
+| PUSHSAFER_DEVICE | Quoted device ID such as `'52'`, group ID such as `'gs23'`, or `'a'` for all registered devices (default). Each target device uses one API call. |
+| PUSHSAFER_PRIO | [Priority](NOTIFICATION_PUSHSAFER.md#priority-and-sound) as an integer from `-2` to `2`. Default `0`. Priority `2` does not schedule retries in Pi.Alert. |
+| PUSHSAFER_SOUND | Integer sound ID from `1` to `62` or `0` for silent delivery. Default `22`. |
 
 ### Pushover
 
-| Option               | Description |
-|------------------------|----------------------------------------------------------------------------------------------|
-| REPORT_PUSHOVER        | Enables/disables notifications about changes in the network via Pushover.                    |
-| REPORT_PUSHOVER_WEBMON | Enables/disables the notifications about changes in the monitored web services via Pushover. |
-| PUSHOVER_TOKEN         | Also called "APP TOKEN" or "API TOKEN". This token can be queried on the pushover page.      |
-| PUSHOVER_USER          | Also called "USER KEY". This key is displayed right after login on the start page.           |
-| PUSHOVER_PRIO          | Integer [Pushover priority](https://pushover.net/api#priority) from `-2` through `2`. Priority `2` uses the emergency retry and expiration settings below. |
-| PUSHOVER_RETRY         | Retry interval in seconds for emergency-priority messages (`30..10800`, default `60`).                            |
-| PUSHOVER_EXPIRE        | Maximum retry period in seconds for emergency messages (`30..10800`, default `3600`); it must not be smaller than `PUSHOVER_RETRY`. |
-| PUSHOVER_SOUND         | Notification sound.                                                                          |
+[Set up Pushover and configure emergency notifications](NOTIFICATION_PUSHOVER.md)
 
-### NTFY
+| Option | Description |
+| --- | --- |
+| REPORT_PUSHOVER | Enable Pushover for devices and ICMP. |
+| REPORT_PUSHOVER_WEBMON | Enable Pushover for web services. |
+| PUSHOVER_TOKEN | API token of the sending application registered with Pushover. |
+| PUSHOVER_USER | Recipient's user key or delivery group key. A comma-separated string of user keys is also supported. |
+| PUSHOVER_PRIO | [Priority](NOTIFICATION_PUSHOVER.md#priority-and-sound) as an integer from `-2` to `2`. Default `0`. Priority `2` enables [emergency reminders](NOTIFICATION_PUSHOVER.md#emergency-notifications), including for tests. |
+| PUSHOVER_RETRY | Interval in seconds between emergency reminders. Integer from `30` to `10800`, default `60`. |
+| PUSHOVER_EXPIRE | Emergency reminder period in seconds. Integer from `30` to `10800`, at least `PUSHOVER_RETRY`, default `3600`. Pushover caps retries at 50. |
+| PUSHOVER_SOUND | Quoted sound name such as `'siren'` (Pi.Alert default), `'vibrate'` or `'none'`. |
 
-| Option               | Description |
-|--------------------|---------------------------------------------------------------------------------|
-| REPORT_NTFY        | Enables/Disables notifications about changes in the network via NTFY            |
-| REPORT_NTFY_WEBMON | Enables/Disables notifications about changes in monitored web services via NTFY |
-| NTFY_HOST          | Base URL with scheme, e.g. `https://notify.example.org`. Enter the topic separately.                                  |
-| NTFY_TOPIC         | Topic appended to the ntfy server URL.                                     |
-| NTFY_USER          | The username used for authentication with the NTFY server.                      |
-| NTFY_PASSWORD      | The password used for authentication with the NTFY server.                      |
-| NTFY_PRIORITY      | Priority of notifications sent via NTFY                                         |
-| NTFY_CLICKABLE     | Enables or disables the click action for the notification.                      |
+### ntfy
 
-:exclamation: If you want to use a token instead of username and password, leave the username blank and use the token as the password.
+[Set up ntfy on a local server or ntfy.sh](NOTIFICATION_NTFY.md)
+
+| Option | Description |
+| --- | --- |
+| REPORT_NTFY | Enable ntfy for devices and ICMP. |
+| REPORT_NTFY_WEBMON | Enable ntfy for web services. |
+| NTFY_HOST | Server base URL with scheme, e.g. `'https://notify.example.org'`. Omit the topic and trailing slash. |
+| NTFY_TOPIC | Topic name without a leading slash. Replace the sample value before enabling either switch. [Check who can read the topic](NOTIFICATION_NTFY.md#choose-a-server-and-topic). |
+| NTFY_USER | Username for password authentication. Leave empty for a token or anonymous publishing. |
+| NTFY_PASSWORD | [Service password](#passwords-the-same-text-in-the-web-editor-and-the-shell) or [access token](NOTIFICATION_NTFY.md#choose-one-authentication-method) without a prefix. An empty value disables authentication. |
+| NTFY_PRIORITY | [Quoted priority](NOTIFICATION_NTFY.md#priority-and-click-action) from `'1'` to `'5'` or `'min'`, `'low'`, `'default'`, `'high'`, `'max'`. `'urgent'` also means maximum. Default `'default'`. |
+| NTFY_CLICKABLE | Set to `True` to open `REPORT_DASHBOARD_URL` when tapped (default). `False` omits the click action. |
 
 ### Telegram
 

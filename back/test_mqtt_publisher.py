@@ -149,6 +149,14 @@ class FakeClient:
 
 
 class BatchPublisherTests(unittest.TestCase):
+    def test_connection_errors_do_not_reveal_raw_credentials(self):
+        def unavailable_client():
+            raise OSError("test credential")
+        publisher = MQTTBatchPublisher(unavailable_client, "broker", 1883)
+        with self.assertRaises(PublishError) as raised:
+            publisher.publish([RetainedMessage("pi_alert/status/status", "off", "status")])
+        self.assertNotIn("test credential", str(raised.exception))
+
     def test_pialert_uses_wal_aware_readonly_uri(self):
         source = (Path(__file__).resolve().parent / "pialert.py").read_text()
         function = source.split("def _open_mqtt_database():", 1)[1].split(

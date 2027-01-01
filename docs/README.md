@@ -66,7 +66,7 @@ Use **?** in the Pi.Alert header to open the [offline manual](OFFLINE_MODE.md#lo
 | Task | Instructions |
 | --- | --- |
 | Choose events and destinations | [Device alerts](DEVICE_MANAGEMENT.md#events-and-alerts) · [Web service alerts](WEBSERVICES.md#choose-alerts) · [Compare channels](NOTIFICATIONS.md#choose-a-channel) |
-| Configure delivery | [Email](NOTIFICATION_MAIL.md) · [Telegram](NOTIFICATION_TELEGRAM.md) · [ntfy](NOTIFICATIONS.md#example-for-a-local-ntfy-server) · [Discord, Pushsafer and Pushover](NOTIFICATIONS.md#other-destinations) |
+| Configure delivery | [Email](NOTIFICATION_MAIL.md) · [Telegram](NOTIFICATION_TELEGRAM.md) · [Discord](NOTIFICATIONS.md#other-destinations) · [ntfy](NOTIFICATION_NTFY.md) · [Pushsafer](NOTIFICATION_PUSHSAFER.md) · [Pushover](NOTIFICATION_PUSHOVER.md) |
 | Read reports | [Reports and archive](guide/001.md#reports) · [Rendered examples](SCREENSHOTS.md#reports) · HTML samples for [an IP change](report_sample_1.html) and [new or down devices](report_sample_2.html) |
 | Connect another application | [API examples](API-USAGE.md) · [Homepage widget](API-USAGE.md#homepage) · Home Assistant via [REST](API-USAGE.md#home-assistant) or [MQTT discovery](NOTIFICATIONS.md#mqtt-and-home-assistant) |
 

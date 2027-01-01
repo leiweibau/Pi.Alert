@@ -70,6 +70,8 @@ The example now shows **3 updates available**. Pi.Alert counts each component on
 2. [Create and verify a backup](BACKUP_RESTORE.md#create-and-check-a-backup). For a standard installation, select **Copy command** under **Update in the terminal** and run it on the **Pi.Alert server**. If you used the [Proxmox VE Helper-Scripts](../README.md#proxmox-lxc), use their update command.
 3. Reopen **Update Check** and verify **Installed**. If the update failed, follow the [recovery instructions](TROUBLESHOOTING.md#repair-after-a-failed-update).
 
+After updating, run [Test Notifications](NOTIFICATIONS.md#trace-a-missing-notification) and check each configured destination. If a local SMTP server uses a private or self-signed certificate, review [SMTP certificate trust](NOTIFICATION_MAIL.md#private-mail-servers-and-upgrades). For MQTT, check [ICMP identifiers and existing automations](NOTIFICATIONS.md#mqtt-and-home-assistant) after the first scan.
+
 ### Update satellites
 
 After a manual check, select **Satellites**. **Versions · 2** means the satellites reported two distinct versions. **Update available · 1/2** means one of the two satellites needs an update. In the example, **Branch office** is current and only **Warehouse** appears above the command.

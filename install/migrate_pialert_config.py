@@ -24,7 +24,7 @@ from config_validation import (  # noqa: E402
     RAW_PASSWORD_KEYS,
     config_value_literal,
 )
-from config_editor import convert_passwords_to_raw  # noqa: E402
+from config_editor import convert_passwords_to_raw, place_smtp_ca_file  # noqa: E402
 
 
 ASSIGNMENT_RE = re.compile(r'^[ \t]*([A-Z][A-Z0-9_]*)[ \t]*=', re.MULTILINE)
@@ -65,6 +65,7 @@ SMTP_PORT = 587
 SMTP_USER = ''
 SMTP_PASS = ''
 SMTP_SSL = False
+SMTP_CA_FILE = ''
 SMTP_SKIP_TLS = False
 SMTP_SKIP_LOGIN = False
 REPORT_WEBGUI = True
@@ -318,7 +319,8 @@ def build_candidate(source, defaults):
         source, 'PUSHSAFER_SOUND', 0, 1000, 0, 62, 22)
     existing = set(ASSIGNMENT_RE.findall(source))
     missing = sorted(ALL_KEYS - existing)
-    if missing:
+    append = [key for key in missing if key not in ('SMTP_SSL', 'SMTP_CA_FILE')]
+    if append:
         if source and not source.endswith('\n'):
             source += '\n'
         source += '\n# Settings added by the Pi.Alert update\n'
@@ -327,8 +329,8 @@ def build_candidate(source, defaults):
         source += '\n'.join(
             key + '=' + config_value_literal(key, '', True)
             if raw_passwords and key in RAW_PASSWORD_KEYS else defaults[key]
-            for key in missing) + '\n'
-    source = convert_passwords_to_raw(source)
+            for key in append) + '\n'
+    source = place_smtp_ca_file(convert_passwords_to_raw(source))
     return (source, missing, removed, normalized_report_from,
             normalized_pushsafer_prio, normalized_pushsafer_sound)
 
@@ -366,7 +368,9 @@ def migrate_config(config_path, expected_pialert_path, new_install=False):
         os.chmod(temporary_path, stat.S_IMODE(file_stat.st_mode))
 
         # The live file is replaced only after the complete candidate validates.
-        load_pialert_config(temporary_path, expected_pialert_path)
+        # A legacy, incomplete destination must not block an upgrade or the scanner.
+        # The dispatcher checks each destination again before sending.
+        load_pialert_config(temporary_path, expected_pialert_path, check_targets=new_install)
         os.replace(temporary_path, str(config_path))
         temporary_path = None
     finally:

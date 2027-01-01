@@ -823,13 +823,15 @@ function deleteActHistory() {
 
 //  Test Notification
 function TestNotificationSystem() {
-	global $pia_lang;
-
-	exec('../../../back/pialert-cli reporting_test', $output);
-	// Logging
-	pialert_logging('a_050', $_SERVER['REMOTE_ADDR'], 'LogStr_0500', '', '');
-	echo $pia_lang['BE_Dev_test_notification'];
-	echo ("<meta http-equiv='refresh' content='2; URL=./maintenance.php?tab=1'>");
+	global $pia_lang, $pia_journ_lang;
+	require_once __DIR__ . '/notification_result.php';
+	$output = array();
+	$code = 1;
+	exec('../../../back/pialert-cli reporting_test --json', $output, $code);
+	$result = pialert_notification_result($code, implode("\n", $output), $pia_lang, $pia_journ_lang);
+	pialert_logging('a_050', $_SERVER['REMOTE_ADDR'], $result['key'], '', implode("\n", $result['lines']));
+	header('Content-Type: application/json; charset=utf-8');
+	echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 }
 
 //  Query total numbers of Devices by status

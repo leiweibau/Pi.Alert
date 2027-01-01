@@ -304,7 +304,12 @@ done
 chgrp -R www-data "$NEW_INSTALL_DIR/db" "$NEW_INSTALL_DIR/config"
 chmod 1775 "$NEW_INSTALL_DIR/config"
 [[ -d "$NEW_INSTALL_DIR/db/temp" ]] && chmod 0775 "$NEW_INSTALL_DIR/db/temp"
-[[ -d "$NEW_INSTALL_DIR/front/reports" ]] && chgrp -R www-data "$NEW_INSTALL_DIR/front/reports"
+if [[ -d "$NEW_INSTALL_DIR/front/reports" ]]; then
+    mkdir -p "$NEW_INSTALL_DIR/front/reports/archived"
+    chgrp -R www-data "$NEW_INSTALL_DIR/front/reports"
+    chmod 2775 "$NEW_INSTALL_DIR/front/reports" "$NEW_INSTALL_DIR/front/reports/archived"
+    find "$NEW_INSTALL_DIR/front/reports" -type f -name '*.txt' -exec chmod 0640 {} +
+fi
 [[ -d "$NEW_INSTALL_DIR/front/php/tmp" ]] && chgrp -R www-data "$NEW_INSTALL_DIR/front/php/tmp"
 [[ -d "$NEW_INSTALL_DIR/front/satellites" ]] && chgrp -R www-data "$NEW_INSTALL_DIR/front/satellites"
 

@@ -63,13 +63,19 @@ In **Events & Alerts config**, decide which changes matter for this MAC. A phone
 | **Scan Validation** | Set the number of consecutive missed scans to tolerate. With `0`, the first miss counts. With `2`, the list shows `Online*` for the first two misses and confirms absence on the third. A successful detection resets the count. |
 | **Alert All Events** | Request notifications for events such as connections, disconnections and IP changes. |
 | **Alert Down** | Report a confirmed absence as **Down**. If you disable this for an absent device and save, its state becomes **Offline** and the down count falls. |
-| **Skip repeated notifications during** | Suppress further notifications for this MAC for 1, 8, 24 or 168 hours after a notification. Choose **0 h** to allow repeats. The device history remains available. |
+| **Skip repeated notifications during** | Set the repeat interval for this MAC to 1, 8, 24 or 168 hours. Choose **0 h** to allow repeats. The device history remains available. |
 | **New Device** | Clear this after identifying the entry. Saving updates the yellow sidebar count. Assigning the MAC to a grouped device also clears this flag and disables the switch while assigned. |
 | **Archived** | Keep the record and history in **Archived** while removing it from the active list. |
 | **Show on "Presence"** | Include the entry on the Presence calendar. Turn it off to reduce clutter there. |
 | **Random MAC** | The yellow shuffle symbol flags a locally administered address. The information icon opens the [private address guide](RAMDOM_MAC.md). |
 
-For example, set **Scan Validation** to `2` on a printer that occasionally misses a scan. Enable **Alert Down** if you want to hear about a longer outage. Check the [delivery channel](NOTIFICATIONS.md#choose-a-channel) and save.
+While **New Device** is checked, Pi.Alert reapplies the [new device presets](PIALERT_CONF.md#general-settings) for **Alert All Events** and **Alert Down** after each device reporting cycle. The first discovery can trigger a report before the presets take effect. To keep your own alert settings, clear **New Device**, choose the alerts and save.
+
+The repeat interval starts when at least one channel accepts the report or Pi.Alert saves it locally. A **Down** alert has its own interval. For example, an IP change at 09:00 still allows the first outage alert at 09:10. Further **Down** alerts are then suppressed for the selected interval. Other alerts, including a reconnection, use the time of the latest successful report for that MAC, including a **Down** report.
+
+For example, set **Scan Validation** to `2` on a printer that occasionally misses a scan. Enable **Alert Down** to hear about a confirmed outage. To also hear when the printer reconnects, enable **Alert All Events**. With both switches on, one outage produces a single **Down** entry. Choose **0 h** for the repeat interval if you need to hear about every change. Check the [delivery channel](NOTIFICATIONS.md#choose-a-channel) and save.
+
+The optional `REPORT_NEW_CONTINUOUS` reminder collects entries still marked **New Device** on its own schedule. It includes archived entries with this flag and runs independently of the two device alert switches and the repeat interval. Clear **New Device** to stop reminders for that entry.
 
 ## Random MACs
 

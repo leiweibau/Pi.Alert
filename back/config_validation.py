@@ -6,6 +6,7 @@ import ipaddress
 import os
 import re
 import warnings
+from urllib.parse import urlsplit
 
 
 class ConfigValidationError(ValueError):
@@ -47,7 +48,7 @@ INTEGER_RULES = {
 STRING_KEYS = frozenset("""
 PIALERT_PATH VENDORS_DB PIALERT_APIKEY PIALERT_WEB_PASSWORD NETWORK_DNS_SERVER
 SYSTEM_TIMEZONE AUTO_UPDATE_CHECK_CRON AUTO_DB_BACKUP_CRON REPORT_NEW_CONTINUOUS_CRON
-SPEEDTEST_TASK_CRON SMTP_SERVER SMTP_USER SMTP_PASS REPORT_MQTT_BROKER
+SPEEDTEST_TASK_CRON SMTP_SERVER SMTP_USER SMTP_PASS SMTP_CA_FILE REPORT_MQTT_BROKER
 REPORT_MQTT_USERNAME REPORT_MQTT_PASSWORD REPORT_FROM REPORT_TO REPORT_DEVICE_URL
 REPORT_DASHBOARD_URL PUSHSAFER_TOKEN PUSHSAFER_DEVICE PUSHOVER_TOKEN PUSHOVER_USER
 PUSHOVER_SOUND NTFY_HOST NTFY_TOPIC NTFY_USER NTFY_PASSWORD NTFY_PRIORITY
@@ -69,6 +70,7 @@ OPTIONAL_DEFAULTS = {
     'CONFIG_PASSWORDS_RAW': False,
     'PUBLISH_MQTT_SUBNET_STATUS': False,
     'SMTP_SSL': False,
+    'SMTP_CA_FILE': '',
     'TELEGRAM_BOT_TOKEN': '',
     'TELEGRAM_CHAT_IDS': [],
     'OPENWRT_SSL': False,
@@ -90,7 +92,7 @@ MASKED_SECRET_KEYS = frozenset((
     'PUSHOVER_TOKEN', 'PUSHOVER_USER', 'PFSENSE_APIKEY', 'OPNSENSE_APIKEY',
     'OPNSENSE_APISECRET', 'ADGUARD_PASSWORD', 'PIHOLE6_PASSWORD',
     'DDNS_PASSWORD', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_BOT_TOKEN_URL',
-    'SATELLITE_HTTP_BASIC_AUTH_PASSWORD',
+    'SATELLITE_HTTP_BASIC_AUTH_PASSWORD', 'DISCORD_BOT_TOKEN_URL', 'NTFY_TOPIC',
 ))
 # The web login stores a SHA-256 hash, not a service password. Tokens, API keys
 # and that hash retain their existing literal syntax.
@@ -374,7 +376,84 @@ def _matches_expected_path(value, expected):
     return type(value) is str and os.path.realpath(value) == os.path.realpath(expected)
 
 
-def validate_values(values, expected_pialert_path=None):
+def _target_setting(values, key, examples=()):
+    """Report only the setting name. The value may be an address or secret."""
+    value = values.get(key, '')
+    if key not in RAW_PASSWORD_KEYS:
+        value = value.strip()
+    if (not value or value.lower() in examples or
+            (key not in RAW_PASSWORD_KEYS and (
+                value.lower().startswith(('replace_with_', 'replace-with-'))
+                or (re.fullmatch(r'<[^>]+>', value) and
+                    not (key in ('REPORT_FROM', 'REPORT_TO') and '@' in value))
+                or re.fullmatch(r'.?\*{3,}.?', value)))):
+        raise ConfigValidationError('%s is missing or still contains a placeholder' % key)
+    return value
+
+
+def _target_url(values, key):
+    try:
+        url = urlsplit(_target_setting(values, key))
+        if (url.scheme in ('http', 'https') and url.hostname and
+                not url.username and not url.password and not url.fragment and
+                url.port != 0 and not any(c.isspace() for c in url.netloc)):
+            return url
+    except ValueError:
+        pass
+    raise ConfigValidationError('%s must be a complete HTTP or HTTPS URL' % key)
+
+
+def validate_notification_target(channel, values):
+    """Validate one enabled target, also used immediately before delivery."""
+    if channel == 'MAIL':
+        _target_setting(values, 'SMTP_SERVER', ('smtp.example.com', 'smtp.example.org'))
+        for key in ('REPORT_FROM', 'REPORT_TO'):
+            _target_setting(values, key)
+        if not values['SMTP_SKIP_LOGIN']:
+            _target_setting(values, 'SMTP_USER')
+            _target_setting(values, 'SMTP_PASS', ('replace-with-app-password',))
+        ca_file = values.get('SMTP_CA_FILE')
+        if ca_file and not os.path.isabs(ca_file):
+            raise ConfigValidationError('SMTP_CA_FILE requires an absolute path')
+    elif channel == 'DISCORD':
+        url = _target_url(values, 'DISCORD_BOT_TOKEN_URL')
+        if (not url.path.strip('/') or '/example/token' in url.path.lower()
+                or '<' in url.path or '***' in url.path or any(c.isspace() for c in url.path)):
+            raise ConfigValidationError('DISCORD_BOT_TOKEN_URL requires a webhook path')
+    elif channel == 'NTFY':
+        url = _target_url(values, 'NTFY_HOST')
+        if url.query or url.hostname == 'notify.example.org':
+            raise ConfigValidationError('Check NTFY_HOST and remove query parameters or sample values')
+        topic = _target_setting(values, 'NTFY_TOPIC', ('yourtopic',))
+        if topic != values['NTFY_TOPIC'] or not re.fullmatch(r'[A-Za-z0-9_-]{1,64}', topic):
+            raise ConfigValidationError('NTFY_TOPIC must contain 1 to 64 letters, digits, underscores or hyphens')
+        if values['NTFY_USER'] or values['NTFY_PASSWORD']:
+            _target_setting(values, 'NTFY_PASSWORD', ('tk_replace_with_your_token',))
+    elif channel == 'PUSHOVER':
+        _target_setting(values, 'PUSHOVER_TOKEN', ('yourtoken', 'example'))
+        _target_setting(values, 'PUSHOVER_USER', ('yourkey', 'recipient'))
+    elif channel == 'PUSHSAFER':
+        _target_setting(values, 'PUSHSAFER_TOKEN', ('yourkey', 'yourtoken', 'example'))
+        _target_setting(values, 'PUSHSAFER_DEVICE')
+    elif channel == 'TELEGRAM':
+        from telegram_notification import TelegramConfigError, resolve_telegram_credentials
+        if values['TELEGRAM_BOT_TOKEN'] or values['TELEGRAM_CHAT_IDS']:
+            _target_setting(values, 'TELEGRAM_BOT_TOKEN')
+        try:
+            resolve_telegram_credentials(values['TELEGRAM_BOT_TOKEN'], values['TELEGRAM_CHAT_IDS'],
+                                         values['TELEGRAM_BOT_TOKEN_URL'])
+        except TelegramConfigError as exc:
+            raise ConfigValidationError(str(exc)) from exc
+    elif channel == 'MQTT':
+        broker = _target_setting(values, 'REPORT_MQTT_BROKER', ('mqtt.example.com', 'mqtt.example.org'))
+        if '://' in broker:
+            raise ConfigValidationError('REPORT_MQTT_BROKER requires a hostname or IP address')
+        if values['REPORT_MQTT_USERNAME'] or values['REPORT_MQTT_PASSWORD']:
+            _target_setting(values, 'REPORT_MQTT_USERNAME', ('yourusername',))
+            _target_setting(values, 'REPORT_MQTT_PASSWORD', ('yourpassword',))
+
+
+def validate_values(values, expected_pialert_path=None, check_targets=True):
     for name in DEPRECATED_KEYS:
         values.pop(name, None)
     unknown = set(values) - ALL_KEYS
@@ -427,6 +506,12 @@ def validate_values(values, expected_pialert_path=None):
             32 if name == 'TELEGRAM_CHAT_IDS' else 1024)
     if len(values['TELEGRAM_CHAT_IDS']) != len(set(values['TELEGRAM_CHAT_IDS'])):
         raise ConfigValidationError('TELEGRAM_CHAT_IDS contains duplicate entries')
+    if check_targets:
+        for channel in ('MAIL', 'TELEGRAM', 'DISCORD', 'NTFY', 'PUSHOVER', 'PUSHSAFER'):
+            if values['REPORT_' + channel] or values['REPORT_' + channel + '_WEBMON']:
+                validate_notification_target(channel, values)
+        if values['REPORT_TO_MQTT']:
+            validate_notification_target('MQTT', values)
     dhcp = values['DHCP_SERVER_ADDRESS']
     if type(dhcp) is str:
         require_string('DHCP_SERVER_ADDRESS', dhcp, False, 45)
@@ -442,8 +527,8 @@ def validate_values(values, expected_pialert_path=None):
     return values
 
 
-def validate_loaded_config(values, expected_pialert_path=None):
-    return validate_values(dict(values), expected_pialert_path)
+def validate_loaded_config(values, expected_pialert_path=None, check_targets=True):
+    return validate_values(dict(values), expected_pialert_path, check_targets)
 
 
 def _read_utf8_file(path, maximum_size, label):
@@ -461,7 +546,7 @@ def _read_utf8_file(path, maximum_size, label):
 
 
 def load_pialert_config_source(source, path='<configuration>',
-                               expected_pialert_path=None, validate=True):
+                               expected_pialert_path=None, validate=True, check_targets=True):
     tree = parse_config_source(source, path)
     values = {}
     for statement in tree.body:
@@ -475,7 +560,7 @@ def load_pialert_config_source(source, path='<configuration>',
     for name in DEPRECATED_KEYS:
         values.pop(name, None)
     if validate:
-        return validate_loaded_config(values, expected_pialert_path)
+        return validate_loaded_config(values, expected_pialert_path, check_targets)
     if expected_pialert_path is not None and not _matches_expected_path(
             values.get('PIALERT_PATH'), expected_pialert_path):
         raise ConfigValidationError('PIALERT_PATH does not match this installation')
@@ -483,10 +568,10 @@ def load_pialert_config_source(source, path='<configuration>',
 
 
 def load_pialert_config(path, expected_pialert_path=None,
-                        maximum_size=MAX_CONFIG_BYTES, validate=True):
+                        maximum_size=MAX_CONFIG_BYTES, validate=True, check_targets=True):
     source = _read_utf8_file(path, maximum_size, 'configuration')
     return load_pialert_config_source(
-        source, path, expected_pialert_path, validate)
+        source, path, expected_pialert_path, validate, check_targets)
 
 
 def load_version_config(path, maximum_size=4096):

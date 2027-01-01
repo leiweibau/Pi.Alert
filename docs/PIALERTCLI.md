@@ -32,6 +32,19 @@ Run `/opt/pialert/back/pialert-cli help` for usage and `/opt/pialert/back/pialer
 | unset_sudoers | Removes the Pi.Alert sudoers files for the web service and backend users. Check which administrative functions depend on them first. |
 | update_db | Migrates the database schema including actions and device assignments. Back up both databases and wait for idle scans first. |
 
+## Notification test results
+
+Run `sudo /opt/pialert/back/pialert-cli reporting_test` to send a real test. Each enabled channel reports its result. Check the recipient and the **Journal**. The first server's acceptance does not guarantee delivery to the receiving device.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | All enabled channels accepted or saved the test. |
+| 1 | No enabled channel succeeded, or the test could not run. |
+| 2 | Some deliveries failed. Check the individual channel results. |
+| 3 | No reporting channel is enabled. |
+
+Pausing with `disable_scan`, resuming with `enable_scan` and expiry of the pause timer send [system notifications](NOTIFICATIONS.md#choose-a-channel) to all enabled reporting channels. MQTT publishes the scan state when its status switch is active.
+
 ## Common tasks
 
 ```bash
@@ -43,6 +56,8 @@ sudo /opt/pialert/back/pialert-cli enable_scan
 For a password change use `sudo /opt/pialert/back/pialert-cli set_autopassword` on a private terminal. Store the displayed password securely. The explicit `set_password` argument can be visible in process lists and shell history. If protection was disabled, use `set_login` after setting the password. Verify access in a separate browser session.
 
 After a file transfer, use `sudo /opt/pialert/back/pialert-cli set_permissions` only if permissions need repair. It sets `config/` to `1775`, mutable top-level configuration files to `0660` and several writable trees including `db/` recursively to `0775`. Check the owners and private authentication directory separately against the [migration guide](MIGRATION_HOME_TO_OPT.md). Verify that the web service can save settings and the next scan completes.
+
+If local reports can be created but the web interface cannot read them after a manual upgrade, check the permissions on `front/reports/` and `front/reports/archived/`. The installer and `set_permissions` set the group to `www-data` and mode `2775` on these directories so new reports inherit the web group. Report text files use mode `0640`.
 
 ## TOTP recovery
 

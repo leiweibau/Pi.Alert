@@ -34,6 +34,10 @@ With the [installed schedule](SCANNING.md), periodic checks run every ten minute
 
 Enable a [web service reporting channel](NOTIFICATIONS.md#choose-a-channel) as well. If you need a report for 503 or recovery to 204, enable **All Events**.
 
+When several switches match the same check, Pi.Alert lists it once. For example, with all three switches enabled, a transition from HTTP 200 to no response appears under **Services Down**. A subsequent HTTP 200 appears under **Services Up**. Other changes, such as a transition from HTTP 200 to 503, appear under **Services Events**.
+
+Email and push messages hide URL query values. Use the service tag to distinguish endpoints that differ only by their query parameters. Local reports keep the full URL so you can open the service details. Check for private values before sharing a report.
+
 Edit the tag, device, note and alert settings on **Details**. **Close** becomes **Cancel** when an edit is pending. **Cancel** discards the edits. After a successful **Save**, the button returns to **Close**. Review the saved state before leaving.
 
 ## Web service target handling

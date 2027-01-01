@@ -243,37 +243,59 @@ _SATELLITE_AUTH_KEYS = (
 )
 
 
-def _place_satellite_auth(source, nodes):
+def _place_settings(source, nodes, anchor_key, keys, *, before=False, width=0):
     """Keep the original assignments, including literal passwords and comments."""
-    url = nodes.get('SATELLITE_PROXY_URL')
-    if url is None:
-        return source  # The validator reports the missing required URL setting.
+    anchor = nodes.get(anchor_key)
+    if anchor is None:
+        return source  # The validator reports the missing required setting.
     lines = config_source_lines(source)
-    newline = '\r\n' if lines[url.end_lineno - 1].endswith('\r\n') else '\n'
+    newline = '\r\n' if lines[anchor.end_lineno - 1].endswith('\r\n') else '\n'
+    position = anchor.lineno - 1 if before else anchor.end_lineno
     block = []
-    for key in _SATELLITE_AUTH_KEYS:
+    for key in keys:
         node = nodes.get(key)
         if node is None:
-            block.append('{} = {!r}'.format(key, OPTIONAL_DEFAULTS[key]))
+            block.append('{} = {!r}'.format(key.ljust(width), OPTIONAL_DEFAULTS[key]))
             continue
         _standalone_statement_line_span(source, node)
         start, end = node.lineno - 1, node.end_lineno
-        block.append(''.join(lines[start:end]).rstrip('\r\n'))
+        assignment = ''.join(lines[start:end]).rstrip('\r\n')
+        if width and assignment == '{} = {!r}'.format(key, OPTIONAL_DEFAULTS[key]):
+            assignment = key.ljust(width) + assignment[len(key):]
+        block.append(assignment)
         lines[start:end] = [''] * (end - start)
 
-    # Keep line indexes stable even when keys originally precede the URL.
-    lines.insert(url.end_lineno, newline.join(block) + newline)
-    if not lines[url.end_lineno - 1].endswith('\n'):
-        lines[url.end_lineno - 1] += newline
+    # Keep line indexes stable even when keys originally precede the anchor.
+    if not before and not lines[position - 1].endswith('\n'):
+        lines[position - 1] += newline
+    lines.insert(position, newline.join(block) + newline)
     result = ''.join(lines)
     return result if source.endswith('\n') else result.rstrip('\r\n')
+
+
+def place_smtp_ca_file(source):
+    """Keep SMTP trust settings in the mail section on editor saves and upgrades."""
+    nodes = _assignment_nodes(source)
+    ssl, skip = nodes.get('SMTP_SSL'), nodes.get('SMTP_SKIP_TLS')
+    if ssl and (not skip or ssl.lineno < skip.lineno):
+        source = _place_settings(source, nodes, 'SMTP_SSL', ('SMTP_CA_FILE',), width=26)
+    else:
+        # Older configurations may lack SMTP_SSL or have it appended at the end.
+        source = _place_settings(source, nodes, 'SMTP_SKIP_TLS',
+                                 ('SMTP_SSL', 'SMTP_CA_FILE'), before=True, width=26)
+    # Remove only empty, generated sections left at the end of older files.
+    return re.sub(
+        r'(?m)^\r?\n# Settings added by the Pi\.Alert (?:configuration editor|'
+        r'update\r?\n# Existing settings and their order were left unchanged\.)'
+        r'(?:\r?\n)*\Z', '', source)
 
 
 def prepare_editor_candidate(submitted_source, backup_source,
                              expected_pialert_path,
                              submitted_path='<editor>', backup_path='<backup>'):
     backup_values, _ = _editor_values(backup_source, backup_path)
-    validate_loaded_config(backup_values, expected_pialert_path)
+    # Allow users to repair a legacy target. Validate the submitted values below.
+    validate_loaded_config(backup_values, expected_pialert_path, check_targets=False)
 
     submitted_source, removed_scan_assignments = normalize_editor_scan_subnets(
         submitted_source, submitted_path)
@@ -303,8 +325,10 @@ def prepare_editor_candidate(submitted_source, backup_source,
     candidate = _remove_deprecated_assignments(candidate)
 
     nodes = _assignment_nodes(candidate, submitted_path)
-    candidate = _place_satellite_auth(candidate, nodes)
-    missing_optional = sorted(set(OPTIONAL_DEFAULTS).difference(nodes, _SATELLITE_AUTH_KEYS))
+    candidate = _place_settings(candidate, nodes, 'SATELLITE_PROXY_URL', _SATELLITE_AUTH_KEYS)
+    candidate = place_smtp_ca_file(candidate)
+    missing_optional = sorted(set(OPTIONAL_DEFAULTS).difference(
+        nodes, _SATELLITE_AUTH_KEYS, ('SMTP_SSL', 'SMTP_CA_FILE')))
     if missing_optional:
         if candidate and not candidate.endswith('\n'):
             candidate += '\n'

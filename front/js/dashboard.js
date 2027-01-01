@@ -131,7 +131,7 @@
       byId('reportsArchiveCount').textContent = Number(data.archive || 0).toLocaleString();
     });
   }
-  function reportName (filename) { return filename.replace(/^[0-9]{8}-[0-9]{6}_/, '').replace(/\.txt$/i, ''); }
+  function reportName (filename) { return filename.replace(/^[0-9]{8}-[0-9]{6,15}_/, '').replace(/\.txt$/i, ''); }
   function showReport (filename) {
     byId('reportModalTitle').textContent = filename;
     byId('reportModalContent').textContent = labels.loading;

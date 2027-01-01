@@ -15,31 +15,33 @@
 # IMPORTS
 #===============================================================================
 from __future__ import print_function
-from email.mime.multipart import MIMEMultipart
-from email.mime.text import MIMEText
 from requests.packages.urllib3.exceptions import InsecureRequestWarning
 from mac_vendor_lookup import MacLookup
 from time import sleep, time, strftime
-from base64 import b64encode
 from urllib.parse import urlparse
 from cryptography import x509
 from cryptography.hazmat.backends import default_backend
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from config_validation import ConfigValidationError, build_arpscan_arguments, load_pialert_config, load_version_config
-from notification_http import send_pushsafer_notification, send_pushover_notification
+from notification_http import (send_pushsafer_notification, send_pushover_notification,
+                               send_ntfy_notification, send_discord_notification)
+from notification_delivery import dispatch, save_report, send_mail
 from openwrt_transport import fetch_openwrt_devices, format_openwrt_exception
 import opnsense_import
 from device_mac import local_interface, valid_device_id, valid_scan_mac
+import notification_mail
+import notification_queue
 from service_url_policy import check_service_url, service_result_diagnostic, service_url_for_log
 from telegram_notification import send_telegram_message
-from paho.mqtt.client import Client, MQTTv311, CallbackAPIVersion
-from mqtt_publisher import (MQTTBatchPublisher, ManifestError, PublishError,
+from mqtt_publisher import (ManifestError, PublishError, configured_publisher,
                             RetainedMessage, TopicManifest, cleanup_all,
-                            reconcile)
+                            icmp_identifier, legacy_icmp_identifier,
+                            publication_lock, publish_scan_state, reconcile, scan_state,
+                            valid_topic)
 from mqtt_subnet_status import (SubnetDetectionError, discover_local_ipv4_subnets,
                                 count_subnet_rows, subnet_identifiers)
-import hashlib, sys, subprocess, os, re, datetime, sqlite3, socket, io, smtplib, csv, requests, time, pwd, glob, ipaddress, ssl, json, tzlocal, asyncio, aiohttp
+import hashlib, sys, subprocess, os, re, datetime, sqlite3, socket, io, csv, requests, time, pwd, glob, ipaddress, ssl, json, tzlocal, asyncio, aiohttp
 
 #===============================================================================
 # CONFIG CONSTANTS
@@ -63,7 +65,7 @@ PIHOLE6_SES_CSRF = ""
 try:
     globals().update(load_version_config(PIALERT_PATH + "/config/version.conf"))
     globals().update(load_pialert_config(
-        PIALERT_PATH + "/config/pialert.conf", PIALERT_PATH))
+        PIALERT_PATH + "/config/pialert.conf", PIALERT_PATH, check_targets=False))
 except ConfigValidationError as exc:
     print("[Config] Invalid configuration: {}".format(exc), file=sys.stderr)
     raise SystemExit(1)
@@ -180,11 +182,6 @@ def set_db_file_permissions():
     print_log(f"        DB Owner and Group: {fileinfo.owner()}:{fileinfo.group()}")
 
 # ------------------------------------------------------------------------------
-def set_reports_file_permissions():
-    os.system("sudo chown -R " + get_username() + ":www-data " + REPORTPATH_WEBGUI)
-    os.system("sudo chmod -R 775 " + REPORTPATH_WEBGUI)
-
-# ------------------------------------------------------------------------------
 def export_user_crontab_to_file():
     output_file = os.path.join(PIALERT_PATH + "/log", "usercron.log")
     try:
@@ -230,18 +227,27 @@ def check_pialert_countdown():
 
     openDB()
     if os.path.exists(STOPPIALERT):
-        # get timer from file
-        with open(STOPPIALERT, 'r') as file:
-            data = int(file.read().rstrip())
-            # print("Timer in min: %s" % data)
-
-        FILETIME = int(os.path.getctime(STOPPIALERT))
+        # A concurrent manual resume or renewed pause can change the marker
+        # after main() selected this branch. A later cycle can read it again.
+        try:
+            with open(STOPPIALERT, 'r') as file:
+                data = int(file.read().rstrip())
+                FILETIME = int(os.fstat(file.fileno()).st_ctime)
+        except (FileNotFoundError, ValueError):
+            closeDB()
+            return
         ACTUALTIME = int(time.time())
         STOPTIME = FILETIME+(data*60)-60
 
         if ( ACTUALTIME > STOPTIME ):
             print("The file \"setting_stoppialert\" will be deleted")
-            os.remove(STOPPIALERT)
+            try:
+                os.remove(STOPPIALERT)
+            except FileNotFoundError:
+                # Another scheduled cycle or a manual resume won the race.
+                closeDB()
+                return
+            publish_scan_state(globals(), PIALERT_DB_PATH, STOPPIALERT)
             os.system('/usr/bin/python3 ' + PIALERT_BACK_PATH + '/pialert_reporting_test.py reporting_stoptimer')
 
             sql.execute ("""INSERT INTO pialert_journal (Journal_DateTime, LogClass, Trigger, LogString, Hash, Additional_Info)
@@ -255,6 +261,8 @@ def check_pialert_countdown():
             print(f"Timer End : {time.ctime(STOPTIME+60)}")
             print("----------------------------------------")
             print("Timer still running")
+            if cycle == '1':
+                publish_scan_state(globals(), PIALERT_DB_PATH, STOPPIALERT, retry_only=True)
 
     closeDB()
 
@@ -2651,19 +2659,13 @@ def get_satellite_scans():
     print('    Satellite Import...')
 
     print_log('        ...Mode detection')
-    get_satellites = "SELECT sat_password, sat_token FROM Satellites"
-    sql.execute(get_satellites)
-
-    rows = sql.fetchall()
-    satellite_list = {}
-    for row in rows:
-        sat_password, sat_token = row
-        satellite_list[sat_token] = sat_password
+    sql.execute("SELECT sat_token, sat_password, sat_name FROM Satellites")
+    satellite_list = {token: (password, name) for token, password, name in sql.fetchall()}
 
     if SATELLITE_PROXY_MODE:
         print_log('        ...Proxy Mode')
-        get_satellite_proxy_scans(satellite_list)
-        decrypt_satellite_proxy_scans(satellite_list)
+        downloaded = get_satellite_proxy_scans(satellite_list)
+        decrypt_satellite_proxy_scans(downloaded)
 
     process_satellites(satellite_list)
     cleanup_satellite_scans(satellite_list)
@@ -2673,7 +2675,7 @@ def process_satellites(satellite_list):
     print("        ...Processing satellite scans")
 
     WORKING_DIR = PIALERT_PATH + "/front/satellites/"
-    for token, password in satellite_list.items():
+    for token in satellite_list:
         satellite_scanresult = WORKING_DIR+token+".json"
         if os.path.exists(satellite_scanresult):
             with open(satellite_scanresult, 'r') as file:
@@ -2760,10 +2762,42 @@ def process_satellites(satellite_list):
                                 WHERE sat_token = ?""", (satUpdateTime, satellite_version, scan_arp, scan_fritzbox, scan_mikrotik, scan_unifi, scan_openwrt, scan_asuswrt, scan_pihole_net, scan_pihole_dhcp, scan_pfsense, scan_opnsense, scan_adguard, satellite_meta_data_json, token))
 
 #-------------------------------------------------------------------------------
+def log_satellite_message(name, message):
+    # Request URLs, exception text and local filenames can all contain the token.
+    label = re.sub(r'[^\w .()-]', '_', name or '')[:128].strip() or 'unnamed'
+    source = 'Satellite proxy' if SATELLITE_PROXY_MODE else 'Satellite'
+    print(f"        {source} [{label}] {message}", flush=True)
+
+#-------------------------------------------------------------------------------
+def satellite_proxy_request_error(error, timeout):
+    if isinstance(error, requests.exceptions.Timeout):
+        return f"Request timed out ({timeout}s)."
+    if isinstance(error, requests.exceptions.SSLError):
+        return "TLS connection failed. Check the HTTPS endpoint and TLS settings."
+    if isinstance(error, requests.exceptions.ConnectionError):
+        # Requests can wrap socket and response body timeouts in ConnectionError.
+        cause = error
+        while cause is not None:
+            if isinstance(cause, socket.gaierror):
+                return "DNS lookup failed. Check the proxy hostname and DNS server."
+            if isinstance(cause, ConnectionRefusedError):
+                return "Connection refused. Check the web server and port."
+            if isinstance(cause, (socket.timeout, requests.packages.urllib3.exceptions.ReadTimeoutError)):
+                return f"Response timed out ({timeout}s)."
+            cause = cause.__context__
+        return "Connection failed. Check DNS, host and port."
+    if isinstance(error, requests.exceptions.TooManyRedirects):
+        return "Too many redirects. Check SATELLITE_PROXY_URL and proxy login rules."
+    if isinstance(error, (requests.exceptions.InvalidURL, requests.exceptions.InvalidSchema, requests.exceptions.MissingSchema)):
+        return "Invalid SATELLITE_PROXY_URL. Check the full HTTP or HTTPS endpoint."
+    return f"Download failed ({type(error).__name__})"
+
+#-------------------------------------------------------------------------------
 def get_satellite_proxy_scans(satellite_list):
     SAVE_DIR = PIALERT_PATH + "/front/satellites/"
-    received_results = 0
-    request_options = {'verify': False}  # Accept insecure SSL connections
+    downloaded = {}
+    request_options = {'verify': False, 'timeout': 15}
+    auth_status = 'enabled' if SATELLITE_HTTP_BASIC_AUTH_ACTIVE else 'disabled'
     if SATELLITE_HTTP_BASIC_AUTH_ACTIVE:
         # Match the Satellite's UTF-8 credentials, including non-Latin-1 text.
         request_options['auth'] = (
@@ -2771,65 +2805,92 @@ def get_satellite_proxy_scans(satellite_list):
             SATELLITE_HTTP_BASIC_AUTH_PASSWORD.encode('utf-8'),
         )
 
-    for token, password in satellite_list.items():
+    requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
+    for token, (password, name) in satellite_list.items():
         try:
-            requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
             response = requests.get(
                 SATELLITE_PROXY_URL, params={'mode': 'get', 'token': token},
                 **request_options)
-            if response.status_code == 200:
-                received_results += 1
-                file_name = f"encrypted_{token}"
-                save_path = os.path.join(SAVE_DIR, file_name)
-                with open(save_path, 'wb') as file:
+        except requests.RequestException as error:
+            log_satellite_message(name, satellite_proxy_request_error(error, request_options['timeout']))
+            continue
+
+        status = response.status_code
+        if status == 401:
+            hint = ("Check the HTTP Basic username and password." if SATELLITE_HTTP_BASIC_AUTH_ACTIVE
+                    else "Check whether the proxy requires SATELLITE_HTTP_BASIC_AUTH_ACTIVE = True.")
+            log_satellite_message(name, f"HTTP 401 Unauthorized (Basic Auth {auth_status}). {hint}")
+        elif status == 403:
+            log_satellite_message(name, f"HTTP 403 Forbidden (Basic Auth {auth_status}). Check proxy access rules for GET.")
+        elif status == 404:
+            log_satellite_message(name, "HTTP 404 No scan available. If this persists, check uploads and SATELLITE_PROXY_URL.")
+        elif status == 407:
+            log_satellite_message(name, "HTTP 407 Proxy Authentication Required. Check the outbound HTTP proxy settings.")
+        elif status != 200:
+            log_satellite_message(name, f"HTTP {status} Download failed. Check the proxy endpoint and server logs.")
+        elif not response.content:
+            log_satellite_message(name, "HTTP 200 Empty response. Expected an encrypted scan.")
+        elif response.content.lstrip().startswith((b'<', b'{', b'[')):
+            log_satellite_message(name, "HTTP 200 Unexpected HTML or JSON. Check SATELLITE_PROXY_URL and login redirects.")
+        else:
+            try:
+                with open(os.path.join(SAVE_DIR, f"encrypted_{token}"), 'wb') as file:
                     file.write(response.content)
-            elif response.status_code in (401, 403):
-                print_log(
-                    f"        Proxy access denied (HTTP {response.status_code}); "
-                    "check HTTP Basic authentication and proxy permissions")
+                downloaded[token] = (password, name)
+            except OSError as error:
+                log_satellite_message(name, f"Cannot save encrypted scan ({error.strerror})")
 
-        except requests.exceptions.SSLError:
-            pass
-        except requests.RequestException as e:
-            print_log(f"        Download failed for token {token}")
-            pass
-
-    print(f"        ...Get data from proxy ({received_results})")
+    print(f"        ...Get data from proxy ({len(downloaded)})")
+    return downloaded
 
 #-------------------------------------------------------------------------------
 def decrypt_satellite_proxy_scans(satellite_list):
     print_log('        ...decrypt data from proxy')
     WORKING_DIR = PIALERT_PATH + "/front/satellites/"
 
-    for token, password in satellite_list.items():
-        
-        if os.path.exists(WORKING_DIR+"encrypted_"+token):
-            openssl_command = [
-                "openssl", "enc", "-d", "-aes-256-cbc", "-in", WORKING_DIR+"encrypted_"+token,
-                "-pbkdf2", "-pass", "pass:{}".format(password)
-            ]
+    for token, (password, name) in satellite_list.items():
+        openssl_command = [
+            "openssl", "enc", "-d", "-aes-256-cbc", "-in", WORKING_DIR+"encrypted_"+token,
+            "-pbkdf2", "-pass", "pass:{}".format(password)
+        ]
+        try:
+            result = subprocess.run(openssl_command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        except OSError as error:
+            log_satellite_message(name, f"Cannot run OpenSSL ({error.strerror})")
+            continue
+        if result.returncode:
+            log_satellite_message(name, "Decryption failed. Check the satellite encryption password and uploaded file.")
+            continue
+        try:
+            data = json.loads(result.stdout.decode('utf-8'))
+        except ValueError:
+            log_satellite_message(name, "Decrypted scan contains invalid JSON.")
+            continue
+        if not isinstance(data, dict) or not isinstance(data.get('scan_results'), list):
+            log_satellite_message(name, "Decrypted scan has no valid scan_results list.")
+            continue
 
-            with subprocess.Popen(openssl_command, stdout=subprocess.PIPE) as proc:
-                decrypted_data = proc.stdout.read()
-
-            decrypted_dict = json.loads(decrypted_data.decode('utf-8'))
-
-            with open(WORKING_DIR+token+'.json', 'w') as outfile:
-                json.dump(decrypted_dict, outfile, indent=4)
-
-            os.remove(WORKING_DIR+"encrypted_"+token) 
+        scan_path = WORKING_DIR + token + '.json'
+        try:
+            with open(scan_path + '.tmp', 'w') as outfile:
+                json.dump(data, outfile, indent=4)
+            os.replace(scan_path + '.tmp', scan_path)
+        except OSError as error:
+            log_satellite_message(name, f"Cannot save decrypted scan ({error.strerror})")
 
 #-------------------------------------------------------------------------------
 def cleanup_satellite_scans(satellite_list):
     print_log('        ...cleanup satellite scans')
     WORKING_DIR = PIALERT_PATH + "/front/satellites/"
 
-    for token, password in satellite_list.items():
-        if os.path.exists(WORKING_DIR+"encrypted_"+token):
-            os.remove(WORKING_DIR+"encrypted_"+token)
-
-        if os.path.exists(WORKING_DIR+token+".json"):
-            os.remove(WORKING_DIR+token+".json") 
+    for token, (_, name) in satellite_list.items():
+        for filename in ("encrypted_"+token, token+".json", token+".json.tmp"):
+            try:
+                os.remove(WORKING_DIR + filename)
+            except FileNotFoundError:
+                pass
+            except OSError as error:
+                log_satellite_message(name, f"Cannot remove local scan file ({error.strerror})")
 
 #-------------------------------------------------------------------------------
 def update_scan_validation():
@@ -4086,20 +4147,8 @@ def create_sessions_snapshot():
 
 #-------------------------------------------------------------------------------
 def skip_repeated_notifications():
-    # Skip repeated notifications
-    # due strfime : Overflow --> use  "strftime / 60"
     print_log ('Skip Repeated')
-    sql.execute ("""UPDATE Events SET eve_PendingAlertEmail = 0
-                    WHERE eve_PendingAlertEmail = 1 AND eve_MAC IN
-                        (
-                        SELECT dev_MAC FROM Devices
-                        WHERE dev_LastNotification IS NOT NULL
-                          AND dev_LastNotification <>""
-                          AND (strftime("%s", dev_LastNotification)/60 +
-                                dev_SkipRepeated * 60) >
-                              (strftime('%s','now','localtime')/60 )
-                        )
-                 """ )
+    notification_queue.suppress_repeats(sql_connection)
     print_log ('Skip Repeated end')
 
 #===============================================================================
@@ -4198,7 +4247,8 @@ def rogue_dhcp_notification():
         rogue_dhcp_server_string += ', '.join(rogue_dhcp_server_list)
 
         # Send Mail
-        sending_notifications ('rogue_dhcp', rogue_dhcp_server_string, rogue_dhcp_server_string)
+        rogue_dhcp_html = notification_mail.format_html('{}', rogue_dhcp_server_string).replace('\n', '<br>')
+        sending_notifications('rogue_dhcp', rogue_dhcp_html, rogue_dhcp_server_string)
 
 #===============================================================================
 # Services Monitoring
@@ -4520,128 +4570,66 @@ def service_monitoring_notification():
     mail_html_webservice = mail_html_webservice.replace ('<REPORT_DATE>', timeFormated)
 
     mail_text_webservice = mail_text_webservice.replace ('<SERVER_NAME>', socket.gethostname() )
-    mail_html_webservice = mail_html_webservice.replace ('<SERVER_NAME>', socket.gethostname() )
+    mail_html_webservice = mail_html_webservice.replace('<SERVER_NAME>', notification_mail.format_html('{}', socket.gethostname()))
 
-    # Compose Devices Down Section
-    mail_section_services_down = False
-    mail_text_services_down = ''
-    mail_html_services_down = ''
-    text_line_template = '{}{}\n\t{}\t\t\t{}\n\t{}\t\t\t{}\n\t{}\t{}\n\t{}\t{}\n\n'
-    html_line_template = '<tr bgcolor=#909090 style="color:#F0F0F0;"><td colspan="2" style="width:50%; font-size:1.2em;"><b>URL:</b> {} </td><td colspan="2" style="width:50%; font-size:1.2em;"><b>Tag:</b> {} </td></tr>\n'+ \
-                         '<tr><td colspan="2" style="width:50%"><b>ScanTime:</b> {} </td><td style="width:25%"><b>IP:</b>  {} </td><td style="width:25%"><b>prev. IP:</b> {} </td></tr>\n'
+    # A specific Down or Up alert takes precedence over All Events. Use the
+    # original trigger conditions and keep each changed scan in one section.
+    sql.execute("""SELECT c.*, s.mon_Tags,
+                          CASE
+                            WHEN c.cur_AlertDown = 1 AND c.cur_LatencyChanged = 1 THEN 'DEVICES_DOWN'
+                            WHEN c.cur_AlertUp = 1 AND c.cur_StatusChanged = 1
+                              AND c.cur_StatusCode = 200 AND c.cur_StatusCode_prev = 0 THEN 'DEVICES_UP'
+                            WHEN c.cur_AlertEvents = 1 AND c.cur_StatusChanged = 1 THEN 'EVENTS'
+                          END AS report_section
+                   FROM Services_CurrentScan c JOIN Services s ON c.cur_URL = s.mon_URL
+                   WHERE c.cur_LatencyChanged = 1 OR c.cur_StatusChanged = 1
+                   ORDER BY c.cur_DateTime""")
 
-    sql.execute ("""SELECT Services_CurrentScan.*, Services.mon_Tags
-                    FROM Services_CurrentScan
-                    JOIN Services ON Services_CurrentScan.cur_URL = Services.mon_URL
-                    WHERE Services_CurrentScan.cur_AlertDown = 1 
-                    AND Services_CurrentScan.cur_LatencyChanged = 1
-                    ORDER BY Services_CurrentScan.cur_DateTime""")
+    sections = {key: ([], []) for key in ('DEVICES_DOWN', 'DEVICES_UP', 'EVENTS')}
+    for row in sql:
+        section = row['report_section']
+        if not section:
+            continue
+        text_rows, html_rows = sections[section]
+        # Preserve the diagnostic fields from All Events when combining alerts.
+        include_details = row['cur_AlertEvents'] == 1 and row['cur_StatusChanged'] == 1
+        fields = [('Time', row['cur_DateTime']), ('Destination IP', row['cur_TargetIP'] or 'n.a.')]
+        if section != 'DEVICES_UP' or include_details:
+            fields.append(('prev. Destination IP', row['cur_TargetIP_prev'] or 'n.a.'))
+        if include_details:
+            fields.extend([
+                ('Latency', row['cur_Latency']),
+                ('HTTP Status Code', row['cur_StatusCode']),
+                ('prev. HTTP Status Code', row['cur_StatusCode_prev']),
+                ('SSL Status', row['cur_ssl_fc']),
+            ])
 
-    for eventAlert in sql :
-        if eventAlert['cur_TargetIP'] == '':
-            _func_cur_TargetIP = 'n.a.'
-        else:
-            _func_cur_TargetIP = eventAlert['cur_TargetIP']
-        if eventAlert['cur_TargetIP_prev'] == '':
-            _func_cur_TargetIP_prev = 'n.a.'
-        else:
-            _func_cur_TargetIP_prev = eventAlert['cur_TargetIP_prev']
+        # Local reports use the exact URL to link to the service details.
+        text_rows.append('Service: {}\n\tTag: {}\n'.format(row['cur_URL'], row['mon_Tags']))
+        html_rows.append(notification_mail.format_html(
+            '<tr bgcolor="#909090" style="color:#F0F0F0;font-size:1.2em">'
+            '<td colspan="2"><b>URL:</b> {}</td><td colspan="2"><b>Tag:</b> {}</td></tr>\n',
+            service_url_for_log(row['cur_URL']), row['mon_Tags']))
+        for label, value in fields:
+            text_rows.append('\t{}: {}\n'.format(label, value))
+        text_rows.append('\n')
+        for offset in range(0, len(fields), 4):
+            cells = fields[offset:offset+4]
+            html_rows.append('<tr>')
+            for index, (label, value) in enumerate(cells):
+                span = 1 + (4 - len(cells)) if index == 0 else 1
+                html_rows.append(notification_mail.format_html(
+                    '<td colspan="{}"><b>{}:</b> {}</td>', span, label, value))
+            html_rows.append('</tr>\n')
 
-        mail_section_services_down = True
-        mail_text_services_down += text_line_template.format (
-            'Service: ', eventAlert['cur_URL'],
-            'Tag: ', eventAlert['mon_Tags'], 
-            'Time: ', eventAlert['cur_DateTime'], 
-            'Destination IP: ', _func_cur_TargetIP,
-            'prev. Destination IP: ', _func_cur_TargetIP_prev)
-        mail_html_services_down += html_line_template.format (
-            eventAlert['cur_URL'], eventAlert['mon_Tags'], eventAlert['cur_DateTime'], _func_cur_TargetIP, _func_cur_TargetIP_prev)
+    rows = {key: (''.join(text), ''.join(html)) for key, (text, html) in sections.items()}
+    mail_text_webservice, mail_html_webservice = notification_mail.render_sections(
+        mail_text_webservice, mail_html_webservice, rows)
 
-    format_report_section_services (mail_section_services_down, 'SECTION_DEVICES_DOWN',
-        'TABLE_DEVICES_DOWN', mail_text_services_down, mail_html_services_down)
-
-
-    # # Compose Devices Up Section
-    mail_section_services_up = False
-    mail_text_services_up = ''
-    mail_html_services_up = ''
-    text_line_template = '{}{}\n\t{}\t\t\t{}\n\t{}\t\t\t{}\n\t{}\t{}\n\n'
-    html_line_template = '<tr bgcolor=#909090 style="color:#F0F0F0;"><td colspan="2" style="width:50%; font-size:1.2em;"><b>URL:</b> {} </td><td colspan="2" style="width:50%; font-size:1.2em;"><b>Tag:</b> {} </td></tr>\n'+ \
-                         '<tr><td colspan="2" style="width:50%"><b>ScanTime:</b> {} </td><td style="width:25%"><b>IP:</b>  {} </td></tr>\n'
-
-    sql.execute ("""SELECT Services_CurrentScan.*, Services.mon_Tags
-                    FROM Services_CurrentScan
-                    JOIN Services ON Services_CurrentScan.cur_URL = Services.mon_URL
-                    WHERE Services_CurrentScan.cur_AlertUp = 1 
-                    AND Services_CurrentScan.cur_StatusChanged = 1
-                    AND Services_CurrentScan.cur_StatusCode = 200
-                    AND Services_CurrentScan.cur_StatusCode_prev = 0
-                    ORDER BY Services_CurrentScan.cur_DateTime""")
-
-    for eventAlert in sql :
-        mail_section_services_up = True
-        mail_text_services_up += text_line_template.format (
-            'Service: ', eventAlert['cur_URL'],
-            'Tag: ', eventAlert['mon_Tags'], 
-            'Time: ', eventAlert['cur_DateTime'], 
-            'Destination IP: ', eventAlert['cur_TargetIP'])
-        mail_html_services_up += html_line_template.format (
-            eventAlert['cur_URL'], eventAlert['mon_Tags'], eventAlert['cur_DateTime'], eventAlert['cur_TargetIP'])
-
-        print(mail_text_services_up)
-
-    format_report_section_services (mail_section_services_up, 'SECTION_DEVICES_UP',
-        'TABLE_DEVICES_UP', mail_text_services_up, mail_html_services_up)
-
-
-    # Compose Events Section (includes Down as an Event)
-    mail_section_events = False
-    mail_text_events   = ''
-    mail_html_events   = ''
-    text_line_template = '{}{}\n\t{}\t\t\t{}\n\t{}\t\t\t{}\n\t{}\t{}\n\t{}\t{}\n\t{}\t{}\n\t{}{}\n\t{}\t\t{}\n\n'
-    html_line_template = '<tr bgcolor=#909090 style="color:#F0F0F0"><td colspan="2" style="width:50%; font-size:1.2em;"><b>URL:</b> {} </td><td colspan="2" style="width:50%; font-size:1.2em;"><b>Tag:</b> {} </td></tr>\n'+ \
-                         '<tr><td style="width:25%"><b>ScanTime:</b> {} </td>  <td style="width:25%"><b>IP:</b> {} </td>          <td style="width:25%"><b>prev. IP:</b> {} </td>          <td style="width:25%"><b>Latency:</b> {} </td>    <tr>\n'+ \
-                         '<tr><td style="width:25%">&nbsp;</td>                <td style="width:25%"><b>StatusCode:</b> {} </td>  <td style="width:25%"><b>prev. StatusCode:</b> {} </td>  <td style="width:25%"><b>SSL Code:</b> {} </td>  </tr>\n'
-
-    sql.execute ("""SELECT Services_CurrentScan.*, Services.mon_Tags
-                    FROM Services_CurrentScan
-                    JOIN Services ON Services_CurrentScan.cur_URL = Services.mon_URL
-                    WHERE Services_CurrentScan.cur_AlertEvents = 1 
-                    AND Services_CurrentScan.cur_StatusChanged = 1
-                    ORDER BY Services_CurrentScan.cur_DateTime""")
-
-    for eventAlert in sql :
-        if eventAlert['cur_TargetIP'] == '':
-            _func_cur_TargetIP = 'n.a.'
-        else:
-            _func_cur_TargetIP = eventAlert['cur_TargetIP']
-        if eventAlert['cur_TargetIP_prev'] == '':
-            _func_cur_TargetIP_prev = 'n.a.'
-        else:
-            _func_cur_TargetIP_prev = eventAlert['cur_TargetIP_prev']
-
-        mail_section_events = True
-        mail_text_events += text_line_template.format (
-            'Service: ', eventAlert['cur_URL'],
-            'Tag: ', eventAlert['mon_Tags'],
-            'Time: ', eventAlert['cur_DateTime'],
-            'Destination IP: ', _func_cur_TargetIP,
-            'prev. Destination IP: ', _func_cur_TargetIP_prev,
-            'HTTP Status Code: ', eventAlert['cur_StatusCode'],
-            'prev. HTTP Status Code: ', eventAlert['cur_StatusCode_prev'],
-            'SSL Status: ', eventAlert['cur_ssl_fc'])
-        mail_html_events += html_line_template.format (
-            eventAlert['cur_URL'], eventAlert['mon_Tags'], 
-            eventAlert['cur_DateTime'], _func_cur_TargetIP, _func_cur_TargetIP_prev, eventAlert['cur_Latency'], 
-            eventAlert['cur_StatusCode'], eventAlert['cur_StatusCode_prev'], eventAlert['cur_ssl_fc'])
-
-    format_report_section_services (mail_section_events, 'SECTION_EVENTS',
-        'TABLE_EVENTS', mail_text_events, mail_html_events)
-
-    # # Send Mail
-    if mail_section_services_down == True or mail_section_events == True or mail_section_services_up == True:
-        sending_notifications ('webservice', mail_html_webservice, mail_text_webservice)
-    else :
+    if any(text_rows for text_rows, _ in sections.values()):
+        notification_queue.deliver(sql_connection, sending_notifications, 'webservice',
+                                   mail_html_webservice, mail_text_webservice, globals())
+    else:
         print('    No changes to report...')
 
     sql_connection.commit()
@@ -5035,19 +5023,6 @@ def flush_icmphost_current_scan():
     sql_connection.commit()
 
 # -----------------------------------------------------------------------------
-def get_icmphost_name(_icmp_ip):
-    query = "SELECT icmp_hostname FROM ICMP_Mon WHERE icmp_ip = ?"
-    sql.execute(query, (_icmp_ip,))
-    result_hostname = sql.fetchone()
-
-    if result_hostname:
-        hostname = result_hostname[0]
-    else:
-        hostname = 'No Hostname set'
-
-    return hostname
-
-# -----------------------------------------------------------------------------
 def calc_activity_history_icmp(History_Online_Devices, History_Offline_Devices):
     sql.execute("SELECT * FROM ICMP_Mon WHERE icmp_Archived = 1")
     Querry_Archived_Devices = sql.fetchall()
@@ -5077,79 +5052,40 @@ def icmphost_monitoring_notification():
     mail_html_icmphost = mail_html_icmphost.replace ('<REPORT_DATE>', timeFormated)
 
     mail_text_icmphost = mail_text_icmphost.replace ('<SERVER_NAME>', socket.gethostname() )
-    mail_html_icmphost = mail_html_icmphost.replace ('<SERVER_NAME>', socket.gethostname() )
+    mail_html_icmphost = mail_html_icmphost.replace('<SERVER_NAME>', notification_mail.format_html('{}', socket.gethostname()))
 
-    # Compose Devices Down Section
-    mail_section_icmphost_down = False
-    mail_text_icmphost_down = ''
-    mail_html_icmphost_down = ''
-    text_line_template = '{}{}\n\t{}\t{}\n\t{}\t\t{}\n\t{}\t{}\n\n'
-    html_line_template     = '<tr>\n'+ \
-        '  <td> {} </td>\n  <td> {} </td> <td> {} </td>\n'+ \
-        '  <td> {} </td>\n</tr>\n'
+    # Join host names before iterating. A second query on the same cursor
+    # would discard the remaining hosts in the current scan.
+    sql.execute("""SELECT c.*, COALESCE(NULLIF(h.icmp_hostname, ''), 'No Hostname set') AS hostname
+                   FROM ICMP_Mon_CurrentScan c
+                   LEFT JOIN ICMP_Mon h ON h.icmp_ip = c.cur_ip
+                   WHERE c.cur_PresentChanged = 1 AND
+                       (c.cur_AlertEvents = 1 OR (c.cur_AlertDown = 1 AND c.cur_Present = 0))
+                   ORDER BY c.cur_LastScan, c.cur_ip""")
+    down_text, down_html, event_text, event_html = [], [], [], []
+    for row in sql:
+        host = (row['cur_ip'], row['hostname'], row['cur_LastScan'])
+        if row['cur_AlertDown'] and row['cur_Present'] == 0:
+            down_text.append('IP: {}\n\tHostname: {}\n\tTime: {}\n\tStatus: Down\n\n'.format(*host))
+            down_html.append(notification_mail.format_html(
+                '<tr><td>{}</td><td>{}</td><td>{}</td><td>Down</td></tr>\n', *host))
+        else:
+            status = 'Up' if row['cur_Present'] else 'Down'
+            fields = host + (row['cur_avgrrt'], status)
+            event_text.append('IP: {}\n\tHostname: {}\n\tTime: {}\n\tRTT: {} ms\n\tStatus: {}\n\n'.format(*fields))
+            event_html.append(notification_mail.format_html(
+                '<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>\n', *fields))
 
-    sql.execute ("""SELECT * FROM ICMP_Mon_CurrentScan
-                    WHERE cur_AlertDown = 1 AND cur_Present = 0 AND cur_PresentChanged = 1
-                    ORDER BY cur_LastScan""")
+    mail_text_icmphost, mail_html_icmphost = notification_mail.render_sections(
+        mail_text_icmphost, mail_html_icmphost, {
+            'DEVICES_DOWN': (''.join(down_text), ''.join(down_html)),
+            'EVENTS': (''.join(event_text), ''.join(event_html)),
+        })
 
-    for eventAlert in sql :
-
-        hostname = get_icmphost_name(eventAlert['cur_ip'])
-        print(hostname)
-        
-        mail_section_icmphost_down = True
-        mail_text_icmphost_down += text_line_template.format (
-            'IP: ', eventAlert['cur_ip'],
-            'Hostname: ', hostname,
-            'Time: ', eventAlert['cur_LastScan'], 
-            'Status: ', 'Down')
-        mail_html_icmphost_down += html_line_template.format (
-            eventAlert['cur_ip'], hostname, eventAlert['cur_LastScan'], 'Down')
-
-    format_report_section_icmp (mail_section_icmphost_down, 'SECTION_DEVICES_DOWN',
-        'TABLE_DEVICES_DOWN', mail_text_icmphost_down, mail_html_icmphost_down)
-
-    # Compose Events Section (includes Down as an Event)
-    mail_section_events = False
-    mail_text_events   = ''
-    mail_html_events   = ''
-    text_line_template = '{}{}\n\t{}\t{}\n\t{}\t\t{}\n\t{}\t\t{} ms\n\t{}\t{}\n\n'
-    html_line_template = '<tr>\n  <td>'+ \
-            '  {} </td>\n  <td> {} </td> <td> {} </td>\n'+ \
-            '  <td> {} </td>\n <td> {} </td>\n'+ \
-            '  </tr>\n'
-
-    sql.execute ("""SELECT * FROM ICMP_Mon_CurrentScan
-                    WHERE cur_AlertEvents = 1 AND cur_PresentChanged = 1
-                    ORDER BY cur_LastScan""")
-
-    for eventAlert in sql :
-        mail_section_events = True
-
-        hostname = get_icmphost_name(eventAlert['cur_ip'])
-        print(hostname)
-
-        if eventAlert['cur_Present'] == 1 :
-            icmp_online_status = 'Up'
-        else :
-            icmp_online_status = 'Down'
-
-        mail_text_events += text_line_template.format (
-            'IP: ', eventAlert['cur_ip'],
-            'Hostname:', hostname,
-            'Time: ', eventAlert['cur_LastScan'], 
-            'RTT: ', eventAlert['cur_avgrrt'], 
-            'Status: ', icmp_online_status)
-        mail_html_events += html_line_template.format (
-            eventAlert['cur_ip'], hostname, eventAlert['cur_LastScan'], eventAlert['cur_avgrrt'], icmp_online_status)
-
-    format_report_section_icmp (mail_section_events, 'SECTION_EVENTS',
-        'TABLE_EVENTS', mail_text_events, mail_html_events)
-
-    # # Send Mail
-    if mail_section_icmphost_down == True or mail_section_events == True :
-        sending_notifications ('icmp_mon', mail_html_icmphost, mail_text_icmphost)
-    else :
+    if down_text or event_text:
+        notification_queue.deliver(sql_connection, sending_notifications, 'icmp_mon',
+                                   mail_html_icmphost, mail_text_icmphost, globals())
+    else:
         print('    No changes to report...')
 
     sql_connection.commit()
@@ -5158,16 +5094,6 @@ def icmphost_monitoring_notification():
 #===============================================================================
 # Publish to MQTT
 #===============================================================================
-def _mqtt_client_factory():
-    return Client(protocol=MQTTv311, callback_api_version=CallbackAPIVersion.VERSION2)
-
-
-def _mqtt_batch_publisher():
-    return MQTTBatchPublisher(
-        _mqtt_client_factory, REPORT_MQTT_BROKER, REPORT_MQTT_PORT,
-        REPORT_MQTT_USERNAME, REPORT_MQTT_PASSWORD, REPORT_MQTT_TLS)
-
-
 def _open_mqtt_database():
     # mode=ro prevents database writes while remaining WAL-aware. Do not use
     # immutable=1 here: immutable readers can ignore committed WAL contents.
@@ -5199,20 +5125,31 @@ def _mqtt_snapshot(connection):
 
 
 def report_to_mqtt():
+    try:
+        with publication_lock(PIALERT_DB_PATH):
+            _report_to_mqtt_locked()
+    except (ConfigValidationError, ManifestError, PublishError) as exc:
+        print(f"    MQTT reporting failed: {exc}")
+    except (sqlite3.Error, OSError) as exc:
+        print(f"    MQTT reporting failed ({type(exc).__name__})")
+
+
+def _report_to_mqtt_locked():
     manifest = TopicManifest(os.path.join(PIALERT_DB_PATH, "mqtt_published_topics.json"))
-    publisher = _mqtt_batch_publisher()
     connection = None
     try:
         if not REPORT_TO_MQTT:
             # Without an initialized manifest there is no evidence of prior
             # MQTT publication. Initialize it empty without contacting the
             # default broker; recorded topics are still cleaned normally.
+            publisher = configured_publisher(globals()) if manifest.load()[1] else None
             if cleanup_all(manifest, publisher):
                 print('    Removed all registered retained MQTT topics')
             else:
                 print('    MQTT disabled; no retained topics require cleanup')
             return
 
+        publisher = configured_publisher(globals())
         connection = _open_mqtt_database()
         snapshot = _mqtt_snapshot(connection)
         bootstrap = lambda: mqtt_legacy_topics(snapshot)
@@ -5226,7 +5163,8 @@ def report_to_mqtt():
                     f"pialert_{group}", f"Pi.Alert {group.capitalize()}",
                     f"pi_alert/{group}", values, messages, category)
 
-        sync_mqtt_devices_stateless(snapshot, messages)
+        icmp_ids = manifest.icmp_identifiers(snapshot["icmp"])
+        sync_mqtt_devices_stateless(snapshot, messages, icmp_ids)
 
         preserve_categories = set()
         if PUBLISH_MQTT_SUBNET_STATUS:
@@ -5257,9 +5195,7 @@ def report_to_mqtt():
                 preserve_categories.add("subnet")
                 print_log(f"    MQTT subnet discovery unavailable: {exc}")
 
-        reconcile(manifest, publisher, messages, bootstrap, preserve_categories)
-    except (ManifestError, PublishError, sqlite3.Error, OSError) as exc:
-        print_log(f"    MQTT reporting failed: {exc}")
+        reconcile(manifest, publisher, messages, bootstrap, preserve_categories, icmp_ids)
     finally:
         if connection is not None:
             connection.close()
@@ -5355,7 +5291,7 @@ def _mqtt_status_from_snapshot(snapshot):
     mqtt_time = datetime.datetime.now(timezone.utc).replace(second=0, microsecond=0)
     devices = snapshot["devices"]
     status = {
-        "status": "off" if os.path.exists("../../db/setting_stoparpscan") else "on",
+        "status": scan_state(STOPPIALERT),
         "time": mqtt_time.strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
     status.update(_mqtt_device_counts(devices))
@@ -5368,7 +5304,13 @@ def _mqtt_status_from_snapshot(snapshot):
     data = {"status": status, "local": local}
     for satellite in snapshot["satellites"]:
         token, name = satellite[0], satellite[1]
-        data[name] = _mqtt_device_counts([
+        # A satellite named 'status' must not replace the scan switch.
+        group = name or "satellite"
+        if not valid_topic(f"pi_alert/{group}/archive"):
+            group = "satellite_" + hashlib.sha256(group.encode()).hexdigest()[:16]
+        while group in data or group.startswith("subnet_"):
+            group = f"satellite_{group}"
+        data[group] = _mqtt_device_counts([
             row for row in devices if row["dev_ScanSource"] == token])
     return data
 
@@ -5380,9 +5322,6 @@ def mqtt_get_system_status(snapshot):
 def normalize_mac(mac: str) -> str:
     return mac.lower().replace(":", "")
 
-def normalize_ip(ip: str) -> str:
-    return ip.lower().replace(".", "")
-
 def ipv4_to_mac(ip: str) -> str:
     digest = hashlib.sha256(ip.encode()).digest()
     mac = bytearray(digest[:6])
@@ -5390,7 +5329,8 @@ def ipv4_to_mac(ip: str) -> str:
     return ':'.join(f'{b:02x}' for b in mac)
 
 #-------------------------------------------------------------------------------
-def publish_ha_device_entities(mode, device_row, messages=None, satellite_names=None):
+def publish_ha_device_entities(mode, device_row, messages=None, satellite_names=None,
+                               icmp_id=None):
     if mode == "main":
         mac = device_row["dev_MAC"]
         mac_clean = normalize_mac(mac)
@@ -5404,17 +5344,21 @@ def publish_ha_device_entities(mode, device_row, messages=None, satellite_names=
         scan_source_value = mqtt_resolve_scan_source(
             device_row["dev_ScanSource"], satellite_names)
 
-        localhostlist = ['local', '']
-        if device_row["dev_ScanSource"] in localhostlist and mac.startswith('Internet'):
-            device_identifier = f"pialert_internet_local"
-        elif device_row["dev_ScanSource"] not in localhostlist and mac.startswith('Internet'):
-            device_identifier = f"pialert_internet_{scan_source_value}"
+        if mac.lower() == 'internet':
+            device_identifier = "pialert_internet_local"
+        elif mac.lower().startswith('internet - '):
+            # The pseudo-MAC includes the satellite token. It is not a hardware
+            # address and must never appear in Home Assistant discovery data.
+            satellite = (satellite_names or {}).get(mac[len('Internet - '):])
+            if (not satellite or satellite in ('unknown', 'local')
+                    or not valid_topic(f"pi_alert/device/pialert_internet_{satellite}/online")):
+                satellite = 'satellite_' + hashlib.sha256(mac.encode()).hexdigest()[:16]
+            device_identifier = f"pialert_internet_{satellite}"
         else:
             device_identifier = f"pialert_{mac_clean}"
 
     elif mode == "icmp":
-        icmpip = device_row["icmp_ip"]
-        ip_clean = normalize_ip(icmpip)
+        icmpip = str(device_row["icmp_ip"])
         # Random mac is only for home assistant requirements
         mac = ipv4_to_mac(icmpip)
 
@@ -5423,17 +5367,18 @@ def publish_ha_device_entities(mode, device_row, messages=None, satellite_names=
         model = device_row["icmp_model"] or "Network Device"
         location = device_row["icmp_location"] or "Unknown"
         online_state = "ON" if device_row["icmp_PresentLastScan"] else "OFF"
-        ip_address = device_row["icmp_ip"] or "0.0.0.0"
+        ip_address = icmpip or "0.0.0.0"
         scan_source_value = "local ICMP Monitoring"
-        device_identifier = f"pialert_ip{ip_clean}"
+        device_identifier = icmp_id or icmp_identifier(icmpip)
 
     device_info = {
         "identifiers": [f"{device_identifier}"],
         "name": name,
         "manufacturer": vendor,
         "model": model,
-        "connections": [["mac", mac]]
     }
+    if not mac.lower().startswith('internet'):
+        device_info["connections"] = [["mac", mac]]
 
     # Binary Sensor: Online / Offline
     binary_topic = f"homeassistant/binary_sensor/{device_identifier}_online/config"
@@ -5486,14 +5431,15 @@ def publish_ha_device_entities(mode, device_row, messages=None, satellite_names=
     _queue_mqtt_message(messages, f"pi_alert/device/{device_identifier}/scansource", scan_source_value, "device")
 
 #-------------------------------------------------------------------------------
-def sync_mqtt_devices_stateless(snapshot, messages):
+def sync_mqtt_devices_stateless(snapshot, messages, icmp_ids=None):
     satellite_names = {row[0]: row[1] for row in snapshot["satellites"]}
     active_devices = [row for row in snapshot["devices"] if row["dev_MQTTDevice"]]
     active_icmp = [row for row in snapshot["icmp"] if row["icmp_MQTTDevice"]]
     for device in active_devices:
         publish_ha_device_entities("main", device, messages, satellite_names)
     for device in active_icmp:
-        publish_ha_device_entities("icmp", device, messages, satellite_names)
+        publish_ha_device_entities("icmp", device, messages, satellite_names,
+                                   (icmp_ids or {}).get(device["icmp_ip"]))
     print(f"    Published MQTT-Devices      : {len(active_devices) + len(active_icmp)}")
 
 
@@ -5505,8 +5451,10 @@ def mqtt_legacy_topics(snapshot):
         device_id = f"pialert_{group}"
         for key in keys:
             sensor_type = "binary_sensor" if key == "status" else "sensor"
-            topics[f"pi_alert/{group}/{key}"] = category
-            topics[f"homeassistant/{sensor_type}/{device_id}_{key}/config"] = category
+            for topic in (f"pi_alert/{group}/{key}",
+                          f"homeassistant/{sensor_type}/{device_id}_{key}/config"):
+                if valid_topic(topic):
+                    topics[topic] = category
 
     add_sensor_group("status", ("status", "time", "all", "online", "new",
                                       "down", "offline", "archive"), "status")
@@ -5525,7 +5473,8 @@ def mqtt_legacy_topics(snapshot):
             publish_ha_device_entities("main", row, host_messages, satellite_names)
     for row in snapshot["icmp"]:
         if row["icmp_MQTTDevice"] or row["icmp_MQTTDevice_cleanup"]:
-            publish_ha_device_entities("icmp", row, host_messages, satellite_names)
+            publish_ha_device_entities("icmp", row, host_messages, satellite_names,
+                                       legacy_icmp_identifier(row["icmp_ip"]))
     for message in host_messages:
         topics[message.topic] = "device"
     return topics
@@ -5585,59 +5534,41 @@ def continuously_new_email_reporting(start_time, crontab_string):
         mail_html = mail_html.replace ('<REPORT_DATE>', timeFormated)
 
         mail_text = mail_text.replace ('<SERVER_NAME>', socket.gethostname() )
-        mail_html = mail_html.replace ('<SERVER_NAME>', socket.gethostname() )
-
-        format_report_section (False, 'SECTION_INTERNET',
-            'TABLE_INTERNET', '', '')
-        format_report_section (False, 'SECTION_DEVICES_DOWN',
-            'TABLE_DEVICES_DOWN', '', '')
-        format_report_section (False, 'SECTION_EVENTS',
-            'TABLE_EVENTS', '', '')
+        mail_html = mail_html.replace('<SERVER_NAME>', notification_mail.format_html('{}', socket.gethostname()))
 
         # Compose New Devices Section
-        mail_section_new_devices = False
         mail_text_new_devices = ''
         mail_html_new_devices = ''
         text_line_template = '{}\t{}\n\t{}\t\t{}\n\t{}\t{}\n\t{}\t\t{}\n\t{}\t{}\n\t{}\t{}\n\n'
-        html_line_template    = '<tr>\n'+ \
-            '  <td> <a href="{}{}"> {} </a></td><td> {} </td>'+\
-            '  <td> {} </td><td> {} </td><td> {} </td><td> {} </td></tr>\n'
-        
+        reminder_macs = []
         sql.execute ("""SELECT * FROM Devices
                         WHERE dev_NewDevice = 1
                         ORDER BY dev_Name""")
 
         for eventAlert in sql :
-            # Get currentvSatellite Name
-            dev_scan_source = eventAlert["dev_ScanSource"]
-            if dev_scan_source != 'local':
-                if dev_scan_source in satellite_dict:
-                    sat_name = satellite_dict[dev_scan_source]
-                else:
-                    sat_name = dev_scan_source
-            else:
-                sat_name = 'local'
+            reminder_macs.append(eventAlert['dev_MAC'])
+            sat_name = notification_mail.scan_source_label(eventAlert['dev_ScanSource'], satellite_dict)
 
-            mail_section_new_devices = True
+            mac_label = notification_mail.report_device_id(eventAlert['dev_MAC'], satellite_dict)
             mail_text_new_devices += text_line_template.format (
                 'Name: ', eventAlert['dev_Name'],
-                'MAC: ', eventAlert['dev_MAC'],
+                'MAC: ', mac_label,
                 'LastIP: ', eventAlert['dev_LastIP'],
                 'Time: ', eventAlert['dev_FirstConnection'],
                 'Source: ', sat_name,
                 'Comments: ', eventAlert['dev_Comments'])
-            mail_html_new_devices += html_line_template.format (
-                REPORT_DEVICE_URL, eventAlert['dev_MAC'], eventAlert['dev_MAC'],
+            mail_html_new_devices += notification_mail.device_html_row(
+                REPORT_DEVICE_URL, eventAlert['dev_MAC'], eventAlert['dev_Name'],
                 eventAlert['dev_FirstConnection'], eventAlert['dev_LastIP'],
-                eventAlert['dev_Name'], eventAlert['dev_Comments'], sat_name)
+                mac_label, eventAlert['dev_Comments'], sat_name)
 
-        format_report_section (mail_section_new_devices, 'SECTION_NEW_DEVICES',
-            'TABLE_NEW_DEVICES', mail_text_new_devices, mail_html_new_devices)
+        mail_text, mail_html = notification_mail.render_sections(mail_text, mail_html, {
+            'NEW_DEVICES': (mail_text_new_devices, mail_html_new_devices),
+        })
 
-        # Send Mail
-        if mail_section_new_devices == True :
-            # Send Mail
-            sending_notifications ('pialert', mail_html, mail_text)
+        if reminder_macs:
+            notification_queue.deliver(sql_connection, sending_notifications, 'pialert',
+                                       mail_html, mail_text, globals(), (), reminder_macs)
 
         closeDB()
     else:
@@ -5663,6 +5594,7 @@ def email_reporting():
     # Reporting section
     print('\nReporting...')
     openDB()
+    notification_queue.retry_due(sql_connection, sending_notifications, globals())
 
     sql.execute("""SELECT sat_name, sat_token FROM Satellites""")
     rows = sql.fetchall()
@@ -5698,68 +5630,44 @@ def email_reporting():
     mail_html = mail_html.replace ('<REPORT_DATE>', timeFormated)
 
     mail_text = mail_text.replace ('<SERVER_NAME>', socket.gethostname() )
-    mail_html = mail_html.replace ('<SERVER_NAME>', socket.gethostname() )
+    mail_html = mail_html.replace('<SERVER_NAME>', notification_mail.format_html('{}', socket.gethostname()))
 
     # Compose Internet Section
     print('    Formating report...')
-    mail_section_Internet = False
     mail_text_Internet = ''
     mail_html_Internet = ''
     text_line_template = '{}\n\t{}\n\t{}\n\t{}\n\t{}\n'
-    html_line_template = '<tr>\n'+ \
-        '  <td> <a href="{}{}"> {} </a> </td><td> {} </td><td> {} </td>'+ \
-        '  <td style="font-size: 24px; color:#D02020"> {} </td>'+ \
-        '  <td> {} </td></tr>\n'
-
-    # WHERE eve_PendingAlertEmail = 1 AND eve_MAC = 'Internet'
-    sql.execute ("""SELECT * FROM Events
+    report_event_ids = []
+    sql.execute ("""SELECT rowid AS report_event_id, * FROM Events
                     WHERE eve_PendingAlertEmail = 1 AND eve_MAC LIKE 'Internet%'
                     ORDER BY eve_DateTime""")
 
-    for eventAlert in sql :
-        # Trim internet device name
-        event_mac = eventAlert['eve_MAC']
-        if len(event_mac) > 20:
-            event_mac = event_mac[:20] + '...'
+    for eventAlert in sql:
+        report_event_ids.append(eventAlert['report_event_id'])
+        event_mac = notification_mail.report_device_id(eventAlert['eve_MAC'], satellite_dict)
 
-        mail_section_Internet = True
         mail_text_Internet += text_line_template.format (
             event_mac, eventAlert['eve_EventType'], eventAlert['eve_DateTime'],
             eventAlert['eve_IP'], eventAlert['eve_AdditionalInfo'])
-        mail_html_Internet += html_line_template.format (
+        mail_html_Internet += notification_mail.device_html_row(
             REPORT_DEVICE_URL, eventAlert['eve_MAC'], event_mac,
             eventAlert['eve_EventType'], eventAlert['eve_DateTime'],
             eventAlert['eve_IP'], eventAlert['eve_AdditionalInfo'])
 
-    format_report_section (mail_section_Internet, 'SECTION_INTERNET',
-        'TABLE_INTERNET', mail_text_Internet, mail_html_Internet)
-
     # Compose New Devices Section
-    mail_section_new_devices = False
     mail_text_new_devices = ''
     mail_html_new_devices = ''
     text_line_template = '{}\t{}\n\t{}\t\t{}\n\t{}\t\t{}\n\t{}\t\t{}\n\t{}\t{}\n\t{}\t{}\n\n'
-    html_line_template    = '<tr>\n'+ \
-        '  <td> <a href="{}{}"> {} </a></td><td> {} </td>'+\
-        '  <td> {} </td><td> {} </td><td> {} </td><td> {} </td></tr>\n'
-    
-    sql.execute ("""SELECT * FROM Events_Devices
-                    WHERE eve_PendingAlertEmail = 1
+    sql.execute ("""SELECT Events.rowid AS report_event_id, Events.*, Devices.*
+                    FROM Events LEFT JOIN Devices ON eve_MAC = dev_MAC
+                    WHERE eve_PendingAlertEmail = 1 AND eve_MAC NOT LIKE 'Internet%'
                       AND eve_EventType = 'New Device'
                     ORDER BY eve_DateTime""")
 
-    for eventAlert in sql :
-        # Get currentvSatellite Name
-        dev_scan_source = eventAlert["dev_ScanSource"]
-        if dev_scan_source != 'local':
-            if dev_scan_source in satellite_dict:
-                sat_name = satellite_dict[dev_scan_source]
-            else:
-                sat_name = dev_scan_source
-        else:
-            sat_name = 'local'
+    for eventAlert in sql:
+        report_event_ids.append(eventAlert['report_event_id'])
+        sat_name = notification_mail.scan_source_label(eventAlert['dev_ScanSource'], satellite_dict)
 
-        mail_section_new_devices = True
         mail_text_new_devices += text_line_template.format (
             'Name: ', eventAlert['dev_Name'],
             'MAC: ', eventAlert['eve_MAC'],
@@ -5767,81 +5675,50 @@ def email_reporting():
             'Time: ', eventAlert['eve_DateTime'],
             'Source: ', sat_name,
             'More Info: ', eventAlert['eve_AdditionalInfo'])
-        mail_html_new_devices += html_line_template.format (
+        mail_html_new_devices += notification_mail.device_html_row(
             REPORT_DEVICE_URL, eventAlert['eve_MAC'], eventAlert['dev_Name'],
             eventAlert['eve_DateTime'], eventAlert['eve_IP'],
             eventAlert['eve_MAC'], eventAlert['eve_AdditionalInfo'], sat_name)
 
-    format_report_section (mail_section_new_devices, 'SECTION_NEW_DEVICES',
-        'TABLE_NEW_DEVICES', mail_text_new_devices, mail_html_new_devices)
-
     # Compose Devices Down Section
-    mail_section_devices_down = False
     mail_text_devices_down = ''
     mail_html_devices_down = ''
     text_line_template = '{}\t{}\n\t{}\t\t{}\n\t{}\t\t{}\n\t{}\t{}\n\t{}\t\t{}\n\n'
-    html_line_template     = '<tr>\n'+ \
-        '  <td> <a href="{}{}"> {} </a>  </td><td> {} </td>'+ \
-        '  <td> {} </td><td> {} </td><td> {} </td></tr>\n'
-
-    sql.execute ("""SELECT * FROM Events_Devices
-                    WHERE eve_PendingAlertEmail = 1
+    sql.execute ("""SELECT Events.rowid AS report_event_id, Events.*, Devices.*
+                    FROM Events LEFT JOIN Devices ON eve_MAC = dev_MAC
+                    WHERE eve_PendingAlertEmail = 1 AND eve_MAC NOT LIKE 'Internet%'
                       AND eve_EventType = 'Device Down'
                     ORDER BY eve_DateTime""")
 
-    for eventAlert in sql :
-        # Get currentvSatellite Name
-        dev_scan_source = eventAlert["dev_ScanSource"]
-        if dev_scan_source != 'local':
-            if dev_scan_source in satellite_dict:
-                sat_name = satellite_dict[dev_scan_source]
-            else:
-                sat_name = dev_scan_source
-        else:
-            sat_name = 'local'
+    for eventAlert in sql:
+        report_event_ids.append(eventAlert['report_event_id'])
+        sat_name = notification_mail.scan_source_label(eventAlert['dev_ScanSource'], satellite_dict)
 
-        mail_section_devices_down = True
         mail_text_devices_down += text_line_template.format (
             'Name: ', eventAlert['dev_Name'],
             'MAC: ', eventAlert['eve_MAC'],
             'Time: ', eventAlert['eve_DateTime'],
             'Source: ', sat_name,               
             'IP: ', eventAlert['eve_IP'])
-        mail_html_devices_down += html_line_template.format (
+        mail_html_devices_down += notification_mail.device_html_row(
             REPORT_DEVICE_URL, eventAlert['eve_MAC'], eventAlert['dev_Name'],
             eventAlert['eve_DateTime'], eventAlert['eve_IP'],
             eventAlert['eve_MAC'], sat_name)
 
-    format_report_section (mail_section_devices_down, 'SECTION_DEVICES_DOWN',
-        'TABLE_DEVICES_DOWN', mail_text_devices_down, mail_html_devices_down)
-
     # Compose Events Section
-    mail_section_events = False
     mail_text_events   = ''
     mail_html_events   = ''
     text_line_template = '{}\t{}\n\t{}\t\t{}\n\t{}\t\t{}\n\t{}\t\t{}\n\t{}\t\t{}\n\t{}\t{}\n\t{}\t{}\n\n'
-    html_line_template = '<tr>\n '+ \
-            '  <td><a href="{}{}"> {} </a></td><td> {} </td>'+ \
-            '  <td> {} </td><td> {} </td><td> {} </td>'+ \
-            '  <td> {} </td><td> {} </td></tr>\n'
-
-    sql.execute ("""SELECT * FROM Events_Devices
-                    WHERE eve_PendingAlertEmail = 1
+    sql.execute ("""SELECT Events.rowid AS report_event_id, Events.*, Devices.*
+                    FROM Events LEFT JOIN Devices ON eve_MAC = dev_MAC
+                    WHERE eve_PendingAlertEmail = 1 AND eve_MAC NOT LIKE 'Internet%'
                       AND eve_EventType IN ('Connected', 'Disconnected', 'IP Changed', 'Internet IP Changed', 'Inter-Satellite movement')
                     ORDER BY eve_DateTime""")
 
-    for eventAlert in sql :
-        # Get currentvSatellite Name
-        dev_scan_source = eventAlert["dev_ScanSource"]
-        if dev_scan_source != 'local':
-            if dev_scan_source in satellite_dict:
-                sat_name = satellite_dict[dev_scan_source]
-            else:
-                sat_name = dev_scan_source
-        else:
-            sat_name = 'local'
+    for eventAlert in sql:
+        report_event_ids.append(eventAlert['report_event_id'])
+        sat_name = notification_mail.scan_source_label(eventAlert['dev_ScanSource'], satellite_dict)
 
-        mail_section_events = True
         mail_text_events += text_line_template.format (
             'Name: ', eventAlert['dev_Name'], 
             'MAC: ', eventAlert['eve_MAC'], 
@@ -5850,30 +5727,24 @@ def email_reporting():
             'Event: ', eventAlert['eve_EventType'],
             'Source: ', sat_name,
             'More Info: ', eventAlert['eve_AdditionalInfo'])
-        mail_html_events += html_line_template.format (
+        mail_html_events += notification_mail.device_html_row(
             REPORT_DEVICE_URL, eventAlert['eve_MAC'], eventAlert['dev_Name'],
             eventAlert['eve_DateTime'], eventAlert['eve_IP'],
             eventAlert['eve_EventType'], eventAlert['eve_MAC'], sat_name,
             eventAlert['eve_AdditionalInfo'])
 
-    format_report_section (mail_section_events, 'SECTION_EVENTS',
-        'TABLE_EVENTS', mail_text_events, mail_html_events)
+    mail_text, mail_html = notification_mail.render_sections(mail_text, mail_html, {
+        'INTERNET': (mail_text_Internet, mail_html_Internet),
+        'NEW_DEVICES': (mail_text_new_devices, mail_html_new_devices),
+        'DEVICES_DOWN': (mail_text_devices_down, mail_html_devices_down),
+        'EVENTS': (mail_text_events, mail_html_events),
+    })
 
-    # Send Mail
-    if mail_section_Internet == True or mail_section_new_devices == True \
-    or mail_section_devices_down == True or mail_section_events == True :
-        # Send Mail
-        sending_notifications ('pialert', mail_html, mail_text)
+    if report_event_ids:
+        notification_queue.deliver(sql_connection, sending_notifications, 'pialert',
+                                   mail_html, mail_text, globals(), report_event_ids)
     else :
         print('    No changes to report...')
-
-    # Clean Pending Alert Events
-    sql.execute("""UPDATE Devices SET dev_LastNotification = ?
-                   WHERE dev_MAC IN (SELECT eve_MAC FROM Events
-                                      WHERE eve_PendingAlertEmail = 1)
-                """, (datetime.datetime.now(),))
-    sql.execute("""UPDATE Events SET eve_PendingAlertEmail = 0
-                   WHERE eve_PendingAlertEmail = 1""")
 
     # Set Notification Presets
     sql.execute("""UPDATE Devices SET dev_AlertEvents = ?, dev_AlertDeviceDown = ?
@@ -5921,28 +5792,8 @@ def send_pushover (_Text):
         PUSHOVER_RETRY, PUSHOVER_EXPIRE)
 
 #-------------------------------------------------------------------------------
-def send_ntfy (_Text):
-    # Prepare header
-    headers = {
-        "Title": "Pi.Alert Notification",
-        "Priority": NTFY_PRIORITY,
-        "Tags": "warning"
-    }
-
-    if NTFY_CLICKABLE == True:
-        headers["Click"] = REPORT_DASHBOARD_URL
-    # if username and password are set generate hash and update header
-    if NTFY_PASSWORD != "":
-    # Generate hash for basic auth
-        usernamepassword = "{}:{}".format(NTFY_USER,NTFY_PASSWORD)
-        basichash = b64encode(bytes(NTFY_USER + ':' + NTFY_PASSWORD, "utf-8")).decode("ascii")
-
-    # add authorization header with hash
-        headers["Authorization"] = "Basic {}".format(basichash)
-
-    requests.post("{}/{}".format( NTFY_HOST, NTFY_TOPIC),
-    data=_Text,
-    headers=headers)
+def send_ntfy(_Text):
+    send_ntfy_notification(_Text, globals())
 
 #-------------------------------------------------------------------------------
 def send_telegram (_Text):
@@ -5961,155 +5812,41 @@ def send_telegram (_Text):
     )
 
 #-------------------------------------------------------------------------------
-def send_discord (_Text):
+def send_discord(_Text):
     block = _Text.replace('\n\n\n', '\n\n')
-    event_type = next((line.split(":", 1)[1].strip() for line in block.splitlines() if line.strip().lower().startswith("event:")), "Alert")
-    # event_type = next((line.split(":")[1].strip() for line in block.splitlines() if line.startswith("Event:")), "Alert")
-    color_map = {"Connected": 65280, "Disconnected": 16711680, "Alert": 16753920}
-    color = color_map.get(event_type, 3447003)
-
-    payload = {
-        "embeds": [
-            {
-                "title": f"Pi.Alert - {event_type}",
-                "description": block,
-                "color": color
-            }
-        ]
-    }
-
-    requests.post(DISCORD_BOT_TOKEN_URL, json=payload)
+    event_type = next((line.split(":", 1)[1].strip() for line in block.splitlines()
+                       if line.strip().lower().startswith("event:")), "Alert")
+    colors = {"Connected": 65280, "Disconnected": 16711680, "Alert": 16753920}
+    payload = {"embeds": [{"title": f"Pi.Alert - {event_type}", "description": block,
+                           "color": colors.get(event_type, 3447003)}]}
+    send_discord_notification(payload, DISCORD_BOT_TOKEN_URL)
 
 #-------------------------------------------------------------------------------
-def send_webgui (_Text):
-    # Remove one linebrake between "Server" and the headline of the event type
-    _webgui_Text = _Text.replace('\n\n\n', '\n\n')
-    # extract event type headline to use it in the notification headline
-    findsubheadline = _webgui_Text.split('\n')
-    subheadline = findsubheadline[3]
-    _webgui_filename = time.strftime("%Y%m%d-%H%M%S") + "_" + subheadline + ".txt"
-    if (os.path.exists(REPORTPATH_WEBGUI + _webgui_filename) == False):
-        f = open(REPORTPATH_WEBGUI + _webgui_filename, "w")
-        f.write(_webgui_Text)
-        f.close()
-    set_reports_file_permissions()
+def send_webgui(_Text):
+    text = _Text.replace('\n\n\n', '\n\n')
+    save_report(REPORTPATH_WEBGUI, text.split('\n')[3].strip(), text)
 
 #===============================================================================
 # Sending Notifications
 #===============================================================================
-def sending_notifications (_type, _html_text, _txt_text):
-    if _type in ['webservice']:
-        REPORT_CHANNELS_WEBMON = [
-            (REPORT_MAIL_WEBMON,      "email",     lambda: send_email(_txt_text, _html_text)),
-            (REPORT_PUSHSAFER_WEBMON, "PUSHSAFER", lambda: send_pushsafer(_txt_text)),
-            (REPORT_PUSHOVER_WEBMON,  "PUSHOVER",  lambda: send_pushover(_txt_text)),
-            (REPORT_TELEGRAM_WEBMON,  "Telegram",  lambda: send_telegram(_txt_text)),
-            (REPORT_NTFY_WEBMON,      "NTFY",      lambda: send_ntfy(_txt_text)),
-            (REPORT_DISCORD_WEBMON,   "Discord",   lambda: send_discord(_txt_text)),
-            (REPORT_WEBGUI_WEBMON,    "WebUI",     lambda: send_webgui(_txt_text)),
-        ]
-
-        for enabled, name, action in REPORT_CHANNELS_WEBMON:
-            if not enabled:
-                print(f"    Skip {name}...")
-                continue
-
-            print(f"    Sending report by {name}...")
-
-            try:
-                action()
-                print(f"    {name} sent successfully")
-            except Exception as e:
-                print(f"    ERROR sending via {name}: {e}")
-
-    elif _type in ['pialert', 'icmp_mon', 'rogue_dhcp']:
-        REPORT_CHANNELS = [
-            (REPORT_MAIL,      "email",     lambda: send_email(_txt_text, _html_text)),
-            (REPORT_PUSHSAFER, "PUSHSAFER", lambda: send_pushsafer(_txt_text)),
-            (REPORT_PUSHOVER,  "PUSHOVER",  lambda: send_pushover(_txt_text)),
-            (REPORT_TELEGRAM,  "Telegram",  lambda: send_telegram(_txt_text)),
-            (REPORT_NTFY,      "NTFY",      lambda: send_ntfy(_txt_text)),
-            (REPORT_DISCORD,   "Discord",   lambda: send_discord(_txt_text)),
-            (REPORT_WEBGUI,    "WebUI",     lambda: send_webgui(_txt_text)),
-        ]
-
-        for enabled, name, action in REPORT_CHANNELS:
-            if not enabled:
-                print(f"    Skip {name}...")
-                continue
-
-            print(f"    Sending report by {name}...")
-
-            try:
-                action()
-                print(f"    {name} sent successfully")
-            except Exception as e:
-                print(f"    ERROR sending via {name}: {e}")
-
-#-------------------------------------------------------------------------------
-def format_report_section (pActive, pSection, pTable, pText, pHTML):
-    global mail_text
-    global mail_html
-
-    # Replace section text
-    if pActive :
-        mail_text = mail_text.replace ('<'+ pTable +'>', pText)
-        mail_html = mail_html.replace ('<'+ pTable +'>', pHTML)       
-
-        mail_text = remove_tag (mail_text, pSection)       
-        mail_html = remove_tag (mail_html, pSection)
-    else:
-        mail_text = remove_section (mail_text, pSection)
-        mail_html = remove_section (mail_html, pSection)
-
-#-------------------------------------------------------------------------------
-def format_report_section_services (pActive, pSection, pTable, pText, pHTML):
-    global mail_text_webservice
-    global mail_html_webservice
-
-    # Replace section text
-    if pActive :
-        mail_text_webservice = mail_text_webservice.replace ('<'+ pTable +'>', pText)
-        mail_html_webservice = mail_html_webservice.replace ('<'+ pTable +'>', pHTML)       
-
-        mail_text_webservice = remove_tag (mail_text_webservice, pSection)       
-        mail_html_webservice = remove_tag (mail_html_webservice, pSection)
-    else:
-        mail_text_webservice = remove_section (mail_text_webservice, pSection)
-        mail_html_webservice = remove_section (mail_html_webservice, pSection)
-
-#-------------------------------------------------------------------------------
-def format_report_section_icmp (pActive, pSection, pTable, pText, pHTML):
-    global mail_html_icmphost
-    global mail_text_icmphost
-
-    # Replace section text
-    if pActive :
-        mail_text_icmphost = mail_text_icmphost.replace ('<'+ pTable +'>', pText)
-        mail_html_icmphost = mail_html_icmphost.replace ('<'+ pTable +'>', pHTML)       
-
-        mail_text_icmphost = remove_tag (mail_text_icmphost, pSection)       
-        mail_html_icmphost = remove_tag (mail_html_icmphost, pSection)
-    else:
-        mail_text_icmphost = remove_section (mail_text_icmphost, pSection)
-        mail_html_icmphost = remove_section (mail_html_icmphost, pSection)
-
-#-------------------------------------------------------------------------------
-def remove_section (pText, pSection):
-    # Search section into the text
-    if pText.find ('<'+ pSection +'>') >=0 \
-    and pText.find ('</'+ pSection +'>') >=0 : 
-        # return text without the section
-        return pText[:pText.find ('<'+ pSection+'>')] + \
-               pText[pText.find ('</'+ pSection +'>') + len (pSection) +3:]
-    else :
-        # return all text
-        return pText
-
-#-------------------------------------------------------------------------------
-def remove_tag (pText, pTag):
-    # return text without the tag
-    return pText.replace ('<'+ pTag +'>','').replace ('</'+ pTag +'>','')
+def sending_notifications(_type, _html_text, _txt_text, only_channels=None):
+    """Report one of sent, retry, failed, skipped for every channel."""
+    webgui_text = _txt_text
+    if _type == 'webservice':
+        # Match the HTML report and remove query values from external messages.
+        _txt_text = re.sub(r'^Service: ([^\r\n]+)',
+                           lambda match: 'Service: ' + service_url_for_log(match.group(1)),
+                           _txt_text, flags=re.MULTILINE)
+    actions = {
+        'MAIL': lambda: send_email(_txt_text, _html_text),
+        'PUSHSAFER': lambda: send_pushsafer(_txt_text),
+        'PUSHOVER': lambda: send_pushover(_txt_text),
+        'TELEGRAM': lambda: send_telegram(_txt_text),
+        'NTFY': lambda: send_ntfy(_txt_text),
+        'DISCORD': lambda: send_discord(_txt_text),
+        'WEBGUI': lambda: send_webgui(webgui_text),
+    }
+    return dispatch(globals(), _type, actions, only_channels=only_channels)
 
 #-------------------------------------------------------------------------------
 def write_file(pPath, pText):
@@ -6136,29 +5873,8 @@ def append_line_to_file(pPath, pText):
     file.close() 
 
 #-------------------------------------------------------------------------------
-def send_email (pText, pHTML):
-    # Compose email
-    msg = MIMEMultipart('alternative')
-    msg['Subject'] = 'Pi.Alert Report'
-    msg['From'] = REPORT_FROM
-    msg['To'] = REPORT_TO
-    msg.attach (MIMEText (pText, 'plain'))
-    msg.attach (MIMEText (pHTML, 'html'))
-
-    # Send mail
-    if SafeParseGlobalBool("SMTP_SSL"):
-        smtp_connection = smtplib.SMTP_SSL (SMTP_SERVER, SMTP_PORT)
-        smtp_connection.ehlo()
-    else:
-        smtp_connection = smtplib.SMTP (SMTP_SERVER, SMTP_PORT)
-        smtp_connection.ehlo()
-        if not SafeParseGlobalBool("SMTP_SKIP_TLS"):
-            smtp_connection.starttls()
-            smtp_connection.ehlo()
-    if not SafeParseGlobalBool("SMTP_SKIP_LOGIN"):
-        smtp_connection.login (SMTP_USER, SMTP_PASS)
-    smtp_connection.sendmail (REPORT_FROM, REPORT_TO, msg.as_string())
-    smtp_connection.quit()
+def send_email(pText, pHTML):
+    send_mail(globals(), pText, pHTML)
 
 #-------------------------------------------------------------------------------
 def SafeParseGlobalBool(boolVariable):

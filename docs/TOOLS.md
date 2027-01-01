@@ -16,6 +16,8 @@ Use **Nmap scans** only for systems you administer or have permission to scan. C
 
 Return to **Tools** and use **Refresh** to check saved results. Check **Settings → Log viewer → Nmap (Session)** if results are missing. Open a saved result and use its CSV download to retain a copy outside Pi.Alert. Review scheduled scans before leaving them enabled on a busy network. The maintenance action to delete Nmap results applies across devices.
 
+When a detailed Nmap job finishes or fails, Pi.Alert sends a [system notification](NOTIFICATIONS.md#choose-a-channel) to every enabled reporting channel. This includes channels used only for web services. The message includes the device name, MAC, IP and scan times, plus the duration and TCP/UDP counts on success or an error summary on failure. Check the recipients before starting a scan.
+
 ## Measure Internet speed
 
 Open **Internet → Tools → Online speed test**. When the Ookla client is missing, choose **Download Speedtest client** and follow the prompts. Check provider terms before use. An Internet connection is required. Run a manual test and check **Speedtest History**.

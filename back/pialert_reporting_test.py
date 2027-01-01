@@ -14,19 +14,22 @@
 # IMPORTS
 #===============================================================================
 from __future__ import print_function
-from email.mime.multipart import MIMEMultipart
-from email.mime.text import MIMEText
-from requests.packages.urllib3.exceptions import InsecureRequestWarning
-from time import sleep, time, strftime
-from base64 import b64encode
-try:
-  from urlparse import urlparse
-except ImportError:
-  from urllib.parse import urlparse
+import contextlib
+import html
+import io
+import json
+import os
+import pwd
+import re
+import sqlite3
+import sys
+
 from config_validation import ConfigValidationError, load_pialert_config, load_version_config
-from notification_http import send_pushsafer_notification, send_pushover_notification
+from notification_http import (send_pushsafer_notification, send_pushover_notification,
+                               send_ntfy_notification, send_discord_notification)
+from notification_delivery import (dispatch, save_report, send_mail, delivery_exit_code,
+                                   SYSTEM_CATEGORIES)
 from telegram_notification import send_telegram_message
-import sys, os, re, datetime, socket, io, smtplib, requests, time, pwd, glob, sqlite3, html
 
 #===============================================================================
 # CONFIG CONSTANTS
@@ -42,7 +45,7 @@ REPORTPATH_WEBGUI = f"{PIALERT_PATH}/front/reports/"
 try:
   globals().update(load_version_config(f"{PIALERT_PATH}/config/version.conf"))
   globals().update(load_pialert_config(
-      f"{PIALERT_PATH}/config/pialert.conf", PIALERT_PATH))
+      f"{PIALERT_PATH}/config/pialert.conf", PIALERT_PATH, check_targets=False))
 except ConfigValidationError as exc:
   print("[Config] Invalid configuration: {}".format(exc), file=sys.stderr)
   raise SystemExit(1)
@@ -51,65 +54,61 @@ except ConfigValidationError as exc:
 # MAIN
 #===============================================================================
 def main():
-    global startTime
-    global cycle
-    global log_timestamp
-
-    # Header
-    print('\nPi.Alert v'+ VERSION_DATE)
-    print('---------------------------------------------------------')
-    print(f"Executing user: {get_username()}\n")
-    
-    # Initialize global variables
-    log_timestamp  = datetime.datetime.now()
-
-    # Timestamp
-    startTime = datetime.datetime.now()
-    startTime = startTime.replace (second=0, microsecond=0)
-
-    # Check parameters
-    if len(sys.argv) < 2 :
-        print ('usage pialert_reporting_test.py reporting_test | nmap_scan_complete <queue-id>' )
-        return
-    cycle = str(sys.argv[1])
-
-    if cycle != 'nmap_scan_complete' and len(sys.argv) != 2:
-        print('Unsupported reporting arguments.', file=sys.stderr)
+    if len(sys.argv) < 2:
+        print('usage: pialert_reporting_test.py reporting_test [--json] | nmap_scan_complete <queue-id>')
         return 1
+    cycle = sys.argv[1]
+    if cycle == 'reporting_test' and sys.argv[2:] == ['--json']:
+        # The authenticated web endpoint writes its own journal record with the
+        # requesting address. Only send the structured result to that caller.
+        report = {}
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = sending_notifications_test('Test', report=report)
+        print(json.dumps(report, separators=(',', ':')))
+        return code
 
-    ## Main Commands
-    if cycle == 'reporting_test':
-        res = sending_notifications_test('Test')
-    elif cycle == 'update_notification':
-        res = sending_notifications_test('Update')
-    elif cycle == 'reporting_starttimer':
-        res = sending_notifications_test('noti_Timerstart')
-    elif cycle == 'reporting_stoptimer':
-        res = sending_notifications_test('noti_Timerstop')
-    elif cycle == 'nmap_scan_complete' and len(sys.argv) == 3 and sys.argv[2].isdigit():
+    print('\nPi.Alert v' + VERSION_DATE)
+    print(f"Executing user: {get_username()}\n")
+    if cycle == 'nmap_scan_complete' and len(sys.argv) == 3 and sys.argv[2].isdigit():
         notification = load_nmap_scan_notification(int(sys.argv[2]))
         if notification is None:
             print('Nmap queue entry not found.', file=sys.stderr)
             return 1
-        res = sending_notifications_test('Nmap', notification)
-    else:
+        return sending_notifications_test('Nmap', notification)
+
+    modes = {'reporting_test': 'Test', 'update_notification': 'Update',
+             'reporting_starttimer': 'noti_Timerstart', 'reporting_stoptimer': 'noti_Timerstop'}
+    if cycle not in modes or len(sys.argv) != 2:
         print('Unsupported reporting mode or arguments.', file=sys.stderr)
         return 1
+    report = {}
+    code = sending_notifications_test(modes[cycle], report=report)
+    if cycle == 'reporting_test':
+        record_cli_test(code, report)
+    return code
 
-    # Final menssage
-    print ('\nDONE!!!\n\n')
-    return 0    
+
+def record_cli_test(code, report):
+    info = '\n'.join('{} = {}{}'.format(
+        name, 'OK' if result == 'sent' else 'failed',
+        ' ({})'.format(report['details'][name]) if name in report['details'] else '')
+        for name, result in report['channels'].items())
+    try:
+        # Never create a database on a system where the main DB is missing.
+        with contextlib.closing(sqlite3.connect('file:' + PIALERT_DB_FILE + '?mode=rw', uri=True)) as db:
+            db.execute("""INSERT INTO pialert_journal
+                       (Journal_DateTime, LogClass, Trigger, LogString, Hash, Additional_Info)
+                       VALUES (datetime('now','localtime'), 'a_050', 'pialert-cli', ?, '', ?)""",
+                       ('LogStr_052' + str(code), info))
+            db.commit()
+    except sqlite3.Error:
+        print('Unable to write the notification test to the journal.', file=sys.stderr)
 
 #===============================================================================
 # Set Env (Userpermissions DB-file)
 #===============================================================================
 def get_username():
     return pwd.getpwuid(os.getuid())[0]
-
-# ------------------------------------------------------------------------------
-def set_reports_file_permissions():
-  os.system(f"sudo chown -R {get_username()}:www-data {REPORTPATH_WEBGUI}")
-  os.system(f"sudo chmod -R 775 {REPORTPATH_WEBGUI}")
 
 #===============================================================================
 # Sending Notifications
@@ -182,75 +181,42 @@ def load_nmap_scan_notification(queue_id):
     return '\n'.join(lines)
 
 
-def sending_notifications_test(_Mode, custom_message=None):
-    if _Mode == 'Test' :
-        notiMessage = "Test-Notification"
-    elif _Mode == 'Update' :
-        notiMessage = "Update-Notification\n\nA new Version of Pi.Alert is available."
-    elif _Mode == 'noti_Timerstart' :
-        notiMessage = "Pi.Alert is paused"
-    elif _Mode == 'noti_Timerstop' :
-        notiMessage = "Pi.Alert reactivated"
-    elif _Mode == 'Nmap' and custom_message is not None:
-        notiMessage = custom_message
-    else:
+def sending_notifications_test(_Mode, custom_message=None, report=None):
+    messages = {'Test': 'Test-Notification',
+                'Update': 'Update-Notification\n\nA new Version of Pi.Alert is available.',
+                'noti_Timerstart': 'Pi.Alert is paused',
+                'noti_Timerstop': 'Pi.Alert reactivated',
+                'Nmap': custom_message}
+    message = messages.get(_Mode)
+    if not message:
         return 1
-
-    channels = [
-        (REPORT_MAIL or REPORT_MAIL_WEBMON, 'email',
-         lambda: send_email(
-             notiMessage, html.escape(notiMessage).replace('\n', '<br>'))),
-        (REPORT_PUSHSAFER or REPORT_PUSHSAFER_WEBMON, 'PUSHSAFER',
-         lambda: send_pushsafer_test(notiMessage)),
-        (REPORT_PUSHOVER or REPORT_PUSHOVER_WEBMON, 'PUSHOVER',
-         lambda: send_pushover_test(notiMessage)),
-        (REPORT_TELEGRAM or REPORT_TELEGRAM_WEBMON, 'Telegram',
-         lambda: send_telegram_test(notiMessage)),
-        (REPORT_NTFY or REPORT_NTFY_WEBMON, 'NTFY',
-         lambda: send_ntfy_test(notiMessage)),
-        (REPORT_DISCORD or REPORT_DISCORD_WEBMON, 'Discord',
-         lambda: send_discord_test(notiMessage)),
-        (REPORT_WEBGUI or REPORT_WEBGUI_WEBMON, 'WebGUI',
-         lambda: send_webgui_test(
-             notiMessage, 'Nmap' if _Mode == 'Nmap' else 'Test')),
-    ]
-
-    print ('\nTest Reporting...')
-    for enabled, name, action in channels:
-        if not enabled:
-            print('    Skip {}...'.format(name))
-            continue
-        print('    Sending report by {}...'.format(name))
-        try:
-            action()
-            print('    {} sent successfully'.format(name))
-        except Exception as exc:
-            print('    ERROR sending via {}: {}'.format(name, exc))
-    return 0
-
-#-------------------------------------------------------------------------------
-def send_ntfy_test(_notiMessage):
-    headers = {
-        "Title": "Pi.Alert Notification",
-        "Priority": NTFY_PRIORITY,
-        "Tags": "warning"
+    actions = {
+        'MAIL': lambda: send_email(message, html.escape(message).replace('\n', '<br>')),
+        'PUSHSAFER': lambda: send_pushsafer_test(message),
+        'PUSHOVER': lambda: send_pushover_test(message),
+        'TELEGRAM': lambda: send_telegram_test(message),
+        'NTFY': lambda: send_ntfy_test(message),
+        'DISCORD': lambda: send_discord_test(message),
+        'WEBGUI': lambda: send_webgui_test(message, SYSTEM_CATEGORIES[_Mode]),
     }
+    details = {}
+    results = dispatch(globals(), 'system', actions, details=details)
+    code = delivery_exit_code(results, details)
+    if report is not None:
+        report['channels'] = {name: result for name, result in results.items() if result != 'skipped'}
+        report['details'] = details
+    print(('All enabled channels accepted the report.',
+           'All enabled channels failed.',
+           'Some deliveries failed.',
+           'No reporting channel enabled.')[code])
+    # Disabled notifications are not a failure of a background system job.
+    return 0 if code == 3 and _Mode != 'Test' else code
 
-    if NTFY_CLICKABLE == True:
-        headers["Click"] = REPORT_DASHBOARD_URL
-    #if NTFY_USER != "" and NTFY_PASSWORD != "":
-    if NTFY_PASSWORD != "":
-    # Generate hash for basic auth
-        usernamepassword = f"{NTFY_USER}:{NTFY_PASSWORD}"
-        basichash = b64encode(bytes(f'{NTFY_USER}:{NTFY_PASSWORD}',
-                                "utf-8")).decode("ascii")
 
-    # add authorization header with hash
-        headers["Authorization"] = f"Basic {basichash}"
+def send_ntfy_test(_notiMessage):
+    send_ntfy_notification(_notiMessage, globals())
 
-    requests.post(f"{NTFY_HOST}/{NTFY_TOPIC}", data=_notiMessage, headers=headers)
 
-#-------------------------------------------------------------------------------
 def send_pushsafer_test(_notiMessage):
     return send_pushsafer_notification(
         _notiMessage, 'Pi.Alert Message', REPORT_DASHBOARD_URL,
@@ -262,25 +228,11 @@ def send_pushover_test(_notiMessage):
         _notiMessage, 'Pi.Alert Message', PUSHOVER_TOKEN, PUSHOVER_USER,
         PUSHOVER_PRIO, PUSHOVER_SOUND, PUSHOVER_RETRY, PUSHOVER_EXPIRE)
 #-------------------------------------------------------------------------------
-def send_discord_test (_notiMessage):
-    # block = _Text.replace('\n\n\n', '\n\n')
-    # event_type = next((line.split(":")[1].strip() for line in block.splitlines() if line.startswith("Event:")), "Alert")
-    # color_map = {"Connected": 65280, "Disconnected": 16711680, "Alert": 16753920}
-    # color = color_map.get(event_type, 3447003)
+def send_discord_test(_notiMessage):
+    payload = {"embeds": [{"title": 'Pi.Alert Message', "description": _notiMessage}]}
+    send_discord_notification(payload, DISCORD_BOT_TOKEN_URL)
 
-    payload = {
-        "embeds": [
-            {
-                "title": 'Pi.Alert Message',
-                "description": _notiMessage,
-                # "color": color
-            }
-        ]
-    }
 
-    requests.post(DISCORD_BOT_TOKEN_URL, json=payload)
-
-#-------------------------------------------------------------------------------
 def send_telegram_test(_notiMessage):
   return send_telegram_message(
       TELEGRAM_BOT_TOKEN,
@@ -292,92 +244,11 @@ def send_telegram_test(_notiMessage):
 
 #-------------------------------------------------------------------------------
 def send_webgui_test(_notiMessage, filename_tag='Test'):
-  _webgui_filename = time.strftime("%Y%m%d-%H%M%S") + "_" + filename_tag + ".txt"
-  if (os.path.exists(REPORTPATH_WEBGUI + _webgui_filename) == False):
-    with open(REPORTPATH_WEBGUI + _webgui_filename, "w") as f:
-      f.write(_notiMessage)
-  set_reports_file_permissions()
+    save_report(REPORTPATH_WEBGUI, filename_tag, _notiMessage)
 
-#-------------------------------------------------------------------------------
-def remove_tag(pText, pTag):
-    # return text without the tag
-  return pText.replace(f'<{pTag}>', '').replace(f'</{pTag}>', '')
 
-#-------------------------------------------------------------------------------
-def write_file(pPath, pText):
-    # Write the text depending using the correct python version
-  if sys.version_info < (3, 0):
-    file = io.open (pPath , mode='w', encoding='utf-8')
-    file.write ( pText.decode('unicode_escape') )
-  else:
-    file = open (pPath, 'w', encoding='utf-8')
-    file.write (pText) 
-
-  file.close() 
-
-#-------------------------------------------------------------------------------
-def append_line_to_file(pPath, pText):
-    # append the line depending using the correct python version
-  if sys.version_info < (3, 0):
-    file = io.open (pPath , mode='a', encoding='utf-8')
-    file.write ( pText.decode('unicode_escape') )
-  else:
-    file = open (pPath, 'a', encoding='utf-8')
-    file.write (pText) 
-
-  file.close() 
-
-#-------------------------------------------------------------------------------
 def send_email(pText, pHTML):
-    # Compose email
-    msg = MIMEMultipart('alternative')
-    msg['Subject'] = 'Pi.Alert Report'
-    msg['From'] = REPORT_FROM
-    msg['To'] = REPORT_TO
-    msg.attach (MIMEText (pText, 'plain'))
-    msg.attach (MIMEText (pHTML, 'html'))
-
-    # Send mail
-    if SafeParseGlobalBool("SMTP_SSL"):
-        smtp_connection = smtplib.SMTP_SSL (SMTP_SERVER, SMTP_PORT)
-        smtp_connection.ehlo()
-    else:
-        smtp_connection = smtplib.SMTP (SMTP_SERVER, SMTP_PORT)
-        smtp_connection.ehlo()
-        if not SafeParseGlobalBool("SMTP_SKIP_TLS"):
-            smtp_connection.starttls()
-            smtp_connection.ehlo()
-    if not SafeParseGlobalBool("SMTP_SKIP_LOGIN"):
-        escaped_password = repr(SMTP_PASS)[1:-1]
-        smtp_connection.login (SMTP_USER, escaped_password)
-    smtp_connection.sendmail (REPORT_FROM, REPORT_TO, msg.as_string())
-    smtp_connection.quit()
-
-#-------------------------------------------------------------------------------
-def SafeParseGlobalBool(boolVariable):
-  return globals().get(boolVariable, False) is True
-
-#===============================================================================
-# UTIL
-#===============================================================================
-def print_log(pText):
-    global log_timestamp
-
-    # Check LOG actived
-    if not PRINT_LOG :
-        return
-
-    # Current Time    
-    log_timestamp2 = datetime.datetime.now()
-
-    # Print line + time + elapsed time + text
-    print ('--------------------> ',
-        log_timestamp2, ' ',
-        log_timestamp2 - log_timestamp, ' ',
-        pText)
-
-    # Save current time to calculate elapsed time until next log
-    log_timestamp = log_timestamp2
+    send_mail(globals(), pText, pHTML)
 
 #===============================================================================
 # BEGIN

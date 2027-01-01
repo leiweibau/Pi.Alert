@@ -118,13 +118,16 @@ URL contains the bot token and must be protected like any other secret.
 ## Delivery behavior
 
 - Messages are sent as plain text without Telegram HTML or Markdown parsing.
-- Messages longer than Telegram's 4096-character limit are split into ordered
-  parts.
-- Link previews remain disabled by default. Valid legacy `preview` and
-  `notification` flags are preserved.
+- Pi.Alert splits long messages into ordered parts of up to 4,096 characters
+  and skips parts that contain only whitespace.
+- Direct bot settings disable link previews. A legacy URL without `preview`
+  allows previews. Set `preview=No` in the URL to disable them. Pi.Alert
+  also respects the legacy `notification` flag.
 - Redirects are disabled and TLS certificate verification remains enabled.
 - Errors do not include the bot token or token-bearing API URL.
-- Each configured chat receives its own API request.
+- Each configured chat receives its own request for each part. If one chat
+  rejects a message, Pi.Alert still tries the other chats. After a partial
+  delivery, check which chats received the message before sending it again.
 
 ## Verify delivery
 

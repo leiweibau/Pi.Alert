@@ -48,4 +48,17 @@ SCAN_ROGUE_DHCP = True
 
 One server can be supplied as a single string. Check the main scan log and web reports after enabling detection. Confirm unexpected offers against the network configuration. Detection does not block a DHCP server. The [Pi-hole lease import](IMPORTS.md#pi-hole-dhcp) is a separate feature.
 
+### Acknowledge a rogue DHCP alert
+
+When Pi.Alert detects an unexpected DHCP server, it uses the [device and ICMP reporting channels](NOTIFICATIONS.md#choose-a-channel). With `REPORT_WEBGUI = True`, it also creates a **Rogue DHCP Server** report in [Reports](guide/001.md#reports).
+
+**Leave the report in the current list while you investigate.** Scans continue, but Pi.Alert suppresses further rogue DHCP alerts on all channels while any such report remains there. This also covers a different DHCP server detected later. Reading the report or dismissing a push notification leaves the alert active.
+
+To acknowledge the alert, **archive** the report to keep a copy or **delete** it. Once the last current **Rogue DHCP Server** report is gone, the next scan that finds an unexpected server can alert you again, even if the same server has been present all along.
+
+Two [web report settings](PIALERT_CONF.md#webgui-reporting) affect this behavior.
+
+- With `REPORT_WEBGUI = False`, Pi.Alert creates no new local report. If no earlier report remains in the current list, external channels can receive an alert on every scan that detects an unexpected server.
+- With `REPORT_TO_ARCHIVE` above `0`, automatic archiving has the same effect as manual acknowledgment. Set it to `0` to keep reports in the current list until someone archives or deletes them. This setting applies to all report types.
+
 [Documentation](README.md) · [ARP settings](PIALERT_CONF.md#arp-scan-options--samples) · [No devices after a scan](TROUBLESHOOTING.md#no-devices-after-a-scan)

@@ -22,14 +22,10 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 class FakeResponse:
-    def __init__(self, status=1, http_error=None, invalid_json=False):
+    def __init__(self, status=1, status_code=200, invalid_json=False):
         self.status = status
-        self.http_error = http_error
+        self.status_code = status_code
         self.invalid_json = invalid_json
-
-    def raise_for_status(self):
-        if self.http_error is not None:
-            raise self.http_error
 
     def json(self):
         if self.invalid_json:
@@ -43,7 +39,8 @@ class FakeSession:
         self.error = error
         self.calls = []
 
-    def post(self, url, data, timeout):
+    def post(self, url, data, timeout, allow_redirects):
+        assert allow_redirects is False
         self.calls.append((url, data, timeout))
         if self.error is not None:
             raise self.error
@@ -140,13 +137,16 @@ class NotificationPriorityTests(unittest.TestCase):
             setattr(module, name, False)
         module.REPORT_PUSHSAFER = True
         module.REPORT_PUSHOVER = True
+        module.PUSHSAFER_TOKEN = 'fake-token-1'
+        module.PUSHOVER_TOKEN = 'fake-token-2'
+        module.PUSHOVER_USER = 'fake-user'
         calls = []
         module.send_pushsafer_test = lambda _message: (_ for _ in ()).throw(
             RuntimeError('failed'))
         module.send_pushover_test = lambda _message: calls.append('pushover')
         with contextlib.redirect_stdout(io.StringIO()):
             result = module.sending_notifications_test('Test')
-        self.assertEqual(result, 0)
+        self.assertEqual(result, 2)
         self.assertEqual(calls, ['pushover'])
 
     def test_runtime_scripts_no_longer_overwrite_configured_priorities(self):

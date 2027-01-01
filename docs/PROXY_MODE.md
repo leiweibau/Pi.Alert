@@ -68,15 +68,33 @@ line to both files. Credentials are encoded as UTF-8 on both sides.
 
 Set `SATELLITE_HTTP_BASIC_AUTH_ACTIVE = False` when the proxy does not require
 Basic Auth. Existing Pi.Alert configurations default to disabled authentication.
-HTTP 401 and 403 are logged as denied proxy access; their response bodies are
-not saved as scan data. Use an HTTPS endpoint for Basic Auth. Pi.Alert's proxy
-download currently disables TLS certificate verification.
+Use an HTTPS endpoint for Basic Auth. Pi.Alert's proxy download currently
+disables TLS certificate verification.
 
 ## Verify delivery
 
 Wait for a satellite run and a Pi.Alert import. Check **Last Update**, the scan sources and the scan log. A successful upload alone does not confirm retrieval.
 
 ## Diagnose the exchange
+
+For downloads, open **Settings → Log viewer → Scan** in Pi.Alert or check
+`/opt/pialert/log/pialert.1.log` after the scan. Look for `Satellite proxy`
+followed by the satellite name. These messages appear even with `PRINT_LOG = False`.
+For uploads, check `~/pialert_satellite/log/satellite.scan.log` on the satellite.
+
+| Pi.Alert download message | What to check |
+|---|---|
+| HTTP 401 Unauthorized | The message shows whether Basic Auth is enabled in Pi.Alert. If the server requires it, enable `SATELLITE_HTTP_BASIC_AUTH_ACTIVE` and check the HTTP username and password. |
+| HTTP 403 Forbidden | Check the web server's access rules for GET requests from the Pi.Alert host. A 403 alone does not establish that the password is wrong. |
+| HTTP 404 No scan available | This can be normal before the first upload or after a result expires. If it persists, check the upload log, the satellite token and `SATELLITE_PROXY_URL`. |
+| HTTP 407 Proxy Authentication Required | Check the credentials for the outbound HTTP proxy used by the Pi.Alert host. |
+| HTTP 200 with an empty response, HTML or JSON | Verify that the URL points to the proxy API. A login redirect can return an HTML page instead of an encrypted scan. |
+| DNS lookup failed or connection refused | Check the hostname and DNS server for lookup errors. For a refused connection, check that the web server is listening on the configured port. |
+| Connection failed, timeout or TLS failure | Check reachability and HTTPS settings. The connection and read timeouts are 15 seconds each. |
+| Decryption failed | Check the satellite encryption password and the uploaded file. The HTTP password only controls access to the web server. |
+
+`Get data from proxy` counts saved downloads. Check **Last Update** to confirm
+that Pi.Alert also decrypted and imported the scan.
 
 The following responses describe the [endpoint in this Pi.Alert checkout](../front/api/satellite.php). A separately deployed satellite release may differ. Check the script installed on the proxy.
 

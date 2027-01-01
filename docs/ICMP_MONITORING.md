@@ -10,6 +10,18 @@ Use ICMP for a host that can answer ping, including a reachable host beyond the 
 
 ![ICMP host details](https://raw.githubusercontent.com/leiweibau/Pi.Alert/assets/desktop-1400x900/standard/icmp-details.png)
 
+### Choose alerts
+
+| Enabled switches | Confirmed outage | First reply after an outage |
+|---|---|---|
+| **Down Events** | Host Down | No alert |
+| **All Events** | Host Events | Host Events |
+| Both | Host Down | Host Events |
+
+If several hosts change state in the same scan, Pi.Alert lists each affected
+host once in the report. With both switches enabled, a failed host appears
+under **Host Down** and a recovered host under **Host Events**.
+
 ## Interpret and tune the checks
 
 - `ICMP_ONLINE_TEST` controls the reachability attempts. `ICMP_GET_AVG_RTT` controls the ping count for average round-trip time. More attempts increase scan work.

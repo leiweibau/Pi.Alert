@@ -28,6 +28,35 @@
   function confirmAction(title, message, action) {
     window.showModalWarning(title, message, root.dataset.cancel, root.dataset.confirm, action);
   }
+  function testNotifications(button) {
+    var result = element('mt-notification-result');
+    function show(kind, summary, lines) {
+      result.className = 'alert mt-2 mb-0 alert-' + kind;
+      var title = document.createElement('strong');
+      title.textContent = summary;
+      result.replaceChildren(title);
+      lines.forEach(function (line) {
+        var item = document.createElement('div');
+        item.textContent = line;
+        result.appendChild(item);
+      });
+      result.hidden = false;
+    }
+    button.disabled = true;
+    show('secondary', root.dataset.loading, []);
+    window.pialertPost(button.dataset.mtUrl, {}, function (response) {
+      var kind = ['success', 'danger', 'warning', 'secondary'][response && response.code];
+      if (!kind || typeof response.summary !== 'string' || !Array.isArray(response.lines)) {
+        show('danger', root.dataset.requestError, []);
+        return;
+      }
+      show(kind, response.summary, response.lines);
+    }).fail(function () {
+      show('danger', root.dataset.requestError, []);
+    }).always(function () {
+      button.disabled = false;
+    });
+  }
   function previewInvalidMACs(button) {
     button.disabled = true;
     $.getJSON('php/server/devices.php?action=previewInvalidMACs').done(function (preview) {
@@ -113,6 +142,10 @@
       var confirmation = action.dataset.mtConfirm || '';
       if (selectedArchive) confirmation += '<br><strong>' + selectedArchive + '</strong>';
       confirmAction(action.dataset.mtTitle || action.textContent.trim(), confirmation, function () {
+        if (action.dataset.mtAction === 'test-notification') {
+          testNotifications(action);
+          return;
+        }
         var url = action.dataset.mtUrl;
         if (action.hasAttribute('data-toggle-state')) url = toUrl(url, { toggleState: action.dataset.toggleState });
         post(url, selectedArchive ? { archive: selectedArchive } : {});

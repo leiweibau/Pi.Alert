@@ -41,7 +41,12 @@ function v4_mt_setting_action_row(array $action, bool $danger = false): void {
     ?>
     <div class="mt-security-row">
       <div class="mt-security-control"><button type="button" class="btn <?= $danger ? 'btn-outline-danger' : 'btn-outline-primary'; ?>" data-mt-action="<?= h($id); ?>" data-mt-url="<?= h($url); ?>" data-mt-title="<?= h(v4_mt_label($confirmTitle, $title)); ?>" data-mt-confirm="<?= h(v4_mt_label($confirmText, $title)); ?>"><?= h($title); ?></button></div>
-      <p class="mt-security-description<?= $danger ? ' text-danger' : ' text-body-secondary'; ?>"><?= h(v4_mt_label($description, '')); ?></p>
+      <div class="mt-security-description<?= $danger ? ' text-danger' : ' text-body-secondary'; ?>">
+        <?= h(v4_mt_label($description, '')); ?>
+        <?php if ($id === 'test-notification'): ?>
+          <div class="alert mt-2 mb-0" id="mt-notification-result" role="status" aria-live="polite" hidden></div>
+        <?php endif; ?>
+      </div>
     </div>
     <?php
 }

@@ -35,6 +35,11 @@ class TelegramConfigError(TelegramError):
 class TelegramDeliveryError(TelegramError):
     """Raised when Telegram rejects or cannot receive a message."""
 
+    def __init__(self, message, retryable=False, partial=False):
+        super().__init__(message)
+        self.retryable = retryable
+        self.partial = partial
+
 
 def is_valid_chat_id(value):
     """Return whether *value* is a supported Telegram chat destination."""
@@ -173,11 +178,11 @@ def split_telegram_message(message, limit=TELEGRAM_MESSAGE_LIMIT):
     parts = []
     remaining = message
     while len(remaining) > limit:
-        split_at = remaining.rfind('\n', 0, limit + 1)
+        split_at = remaining.rfind('\n', 0, limit)
         if split_at >= limit // 2:
             split_at += 1
         else:
-            split_at = remaining.rfind(' ', 0, limit + 1)
+            split_at = remaining.rfind(' ', 0, limit)
             if split_at >= limit // 2:
                 split_at += 1
             else:
@@ -208,11 +213,14 @@ def send_telegram_message(bot_token, chat_ids, message, title=None,
     token, destinations, delivery_options = resolve_telegram_credentials(
         bot_token, chat_ids, legacy_url)
     prepared = prepare_telegram_message(message, title)
-    message_parts = split_telegram_message(prepared)
+    message_parts = [part for part in split_telegram_message(prepared) if part.strip()]
+    if not message_parts:
+        raise TelegramDeliveryError('Telegram message is empty or invalid')
     endpoint = '{}/bot{}/sendMessage'.format(TELEGRAM_API_BASE, token)
 
     failures = []
     sent_requests = 0
+    all_transient = True
     for destination_index, chat_id in enumerate(destinations, 1):
         for part_index, part in enumerate(message_parts, 1):
             try:
@@ -232,7 +240,10 @@ def send_telegram_message(bot_token, chat_ids, message, title=None,
                     allow_redirects=False,
                     verify=True,
                 )
-            except Exception:
+            except Exception as error:
+                if (isinstance(error, requests.exceptions.SSLError)
+                        or not isinstance(error, (requests.ConnectionError, requests.Timeout))):
+                    all_transient = False
                 failures.append(
                     'destination {} part {}: request failed'.format(
                         destination_index, part_index))
@@ -240,6 +251,8 @@ def send_telegram_message(bot_token, chat_ids, message, title=None,
 
             reason = _telegram_error_reason(response)
             if reason is not None:
+                if response.status_code not in (408, 429) and not 500 <= response.status_code < 600:
+                    all_transient = False
                 failures.append(
                     'destination {} part {}: {}'.format(
                         destination_index, part_index, reason))
@@ -247,6 +260,9 @@ def send_telegram_message(bot_token, chat_ids, message, title=None,
             sent_requests += 1
 
     if failures:
+        # A channel retry would also repeat successful requests to other chats.
         raise TelegramDeliveryError(
-            'Telegram delivery failed ({})'.format('; '.join(failures)))
+            'Telegram delivery failed ({})'.format('; '.join(failures)),
+            retryable=all_transient and sent_requests == 0,
+            partial=sent_requests > 0)
     return sent_requests

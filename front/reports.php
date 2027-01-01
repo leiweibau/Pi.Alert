@@ -79,8 +79,11 @@ function pialert_v4_report_class(string $filename): ?array {
         'Services Events' => 'webmon', 'Services Down' => 'webmon', 'Services Up' => 'webmon',
         'Host Down (ICMP Monitoring)' => 'icmpmon', 'Host Events (ICMP Monitoring)' => 'icmpmon',
         'Test' => 'test', 'Nmap' => 'nmap', 'Rogue DHCP Server' => 'rogueDHCP',
+        'Update' => 'update', 'Paused' => 'paused', 'Resumed' => 'resumed',
     );
     if (!isset($types[$name])) return null;
+    // Older releases stored pauses and update notices as Test reports too.
+    if ($name === 'Test' && strlen($headeventtype[0]) === 15) $types['Test'] = 'legacySystem';
     $stamp = substr($headtitle[0], 6, 2) . '.' . substr($headtitle[0], 4, 2) . '.' . substr($headtitle[0], 2, 2)
         . '/' . substr($headtitle[1], 0, 2) . ':' . substr($headtitle[1], 2, 2);
     return array($name, $types[$name], $stamp);
@@ -184,13 +187,20 @@ rsort($files);
 $reports = array();
 $colorIndex = array('internet' => 0, 'arp' => 1, 'webmon' => 2, 'icmpmon' => 3, 'test' => 4, 'nmap' => 5);
 $icon = array('internet' => 'fa-solid fa-globe', 'arp' => 'fa-solid fa-laptop', 'webmon' => 'fa-solid fa-server', 'icmpmon' => 'fa-solid fa-laptop', 'test' => 'fa-regular fa-envelope', 'nmap' => 'fa-solid fa-magnifying-glass', 'rogueDHCP' => 'fa-solid fa-triangle-exclamation');
+$systemLabels = array(
+    'legacySystem' => $pia_lang['V4_System_Message'], 'test' => $pia_lang['MT_Tool_test_notification_noti'],
+    'update' => $pia_lang['UC_update'], 'paused' => $pia_lang['UC_paused'], 'resumed' => $pia_journ_lang['LogStr_0510'],
+);
+$colorIndex += array_fill_keys(array_keys($systemLabels), 4);
+$icon += array('legacySystem' => $icon['test'], 'update' => 'fa-solid fa-download', 'paused' => 'fa-solid fa-pause', 'resumed' => 'fa-solid fa-play');
 foreach ($files as $filename) {
     if (substr(strtolower($filename), -4) !== '.txt') continue;
     $class = pialert_v4_report_class($filename);
     if ($class === null) continue;
     [$name, $type, $stamp] = $class;
     if ($type === 'icmpmon') $content = pialert_v4_icmp_report($directory . $filename);
-    elseif ($type === 'test' || $type === 'rogueDHCP') {
+    elseif ($type === 'rogueDHCP' || isset($systemLabels[$type])) {
+        $name = $systemLabels[$type] ?? $name;
         $raw = file_get_contents($directory . $filename);
         $content = h(str_replace("\n\n\n", '', $raw === false ? '' : $raw));
     } else $content = pialert_v4_standard_report($directory . $filename);
@@ -217,7 +227,7 @@ pialert_v4_shell_start($title, 'reports', array('lib/coloris-0.25.0/coloris.min.
 
   <div class="card mb-3" id="report-filter-panel"><div class="card-body row g-2 align-items-end">
     <div class="col-12 col-md-8"><label class="form-label" for="report-filter"><?= h($pia_lang['V4_Filter']); ?></label><input class="form-control" id="report-filter" type="search" autocomplete="off" placeholder="<?= h($pia_lang['EVE_Searchbox'] ?? 'Search'); ?>"></div>
-    <div class="col-12 col-md-4"><label class="form-label" for="report-type-filter"><?= h($pia_lang['V4_Report_Type']); ?></label><select class="form-select" id="report-type-filter"><option value=""><?= h($pia_lang['V4_All']); ?></option><?php foreach (array_unique(array_column($reports, 'type')) as $type): ?><option value="<?= h($type); ?>"><?= h($type); ?></option><?php endforeach; ?></select></div>
+    <div class="col-12 col-md-4"><label class="form-label" for="report-type-filter"><?= h($pia_lang['V4_Report_Type']); ?></label><select class="form-select" id="report-type-filter"><option value=""><?= h($pia_lang['V4_All']); ?></option><?php foreach (array_unique(array_column($reports, 'type')) as $type): ?><option value="<?= h($type); ?>"><?= h($systemLabels[$type] ?? $type); ?></option><?php endforeach; ?></select></div>
   </div></div>
 
   <div id="report-empty-state" class="alert alert-secondary<?= count($reports) ? ' d-none' : ''; ?>" role="status"><?= h($pia_lang['V4_No_Reports_Available']); ?></div>
@@ -225,7 +235,7 @@ pialert_v4_shell_start($title, 'reports', array('lib/coloris-0.25.0/coloris.min.
   <?php foreach ($reports as $report): ?>
     <article class="col-12 col-xl-6 pialert-report" data-report-type="<?= h($report['type']); ?>" data-report-search="<?= h(strtolower($report['stamp'] . ' ' . $report['name'] . ' ' . strip_tags($report['content']))); ?>">
       <div class="card h-100<?= $report['special'] ? ' text-bg-danger' : ''; ?>">
-        <div class="card-header"><h2 class="card-title mb-0"<?= !$report['special'] ? ' style="color:' . h($colors[$colorIndex[$report['type']]] ?? '#d81b60') . '"' : ''; ?>><i class="<?= h($icon[$report['type']] ?? 'fa-regular fa-file-lines'); ?> me-2" aria-hidden="true"></i><?= h($report['stamp']); ?> - <?= h($report['special'] ? $report['name'] : ($report['type'] === 'test' ? $pia_lang['V4_System_Message'] : $report['name'])); ?></h2></div>
+        <div class="card-header"><h2 class="card-title mb-0"<?= !$report['special'] ? ' style="color:' . h($colors[$colorIndex[$report['type']]] ?? '#d81b60') . '"' : ''; ?>><i class="<?= h($icon[$report['type']] ?? 'fa-regular fa-file-lines'); ?> me-2" aria-hidden="true"></i><?= h($report['stamp']); ?> - <?= h($report['name']); ?></h2></div>
         <div class="card-body pialert-report-body"><pre><?= $report['content']; ?></pre><?php if ($report['special']): ?><p class="text-center fw-semibold"><?= h($pia_lang['REP_Rogue_hint'] ?? ''); ?></p><?php endif; ?></div>
         <?php pialert_v4_report_actions($report['filename'], $archived); ?>
       </div>
