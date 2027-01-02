@@ -23,7 +23,7 @@ Pi.Alert keeps a separate record for each MAC address. A laptop can have one ent
 | **Name** | Give the entry a recognizable name such as *Morgan's laptop – Wi-Fi*. |
 | **Owner** | Choose an existing owner from the suggestions or enter a new name. Pi.Alert builds the list from saved entries. |
 | **Type** | Choose a suggestion such as *Laptop* or type your own category. This also determines whether the [WoL button](APPEARANCE.md) appears in the device list when its column is enabled. |
-| **Vendor** | Enter the manufacturer if known. An empty field allows Pi.Alert to try a [vendor lookup](VENDOR_ASSIGNMENT.md). A private MAC may have no useful match. |
+| **Vendor** | Enter the manufacturer if known. Pi.Alert keeps your entry and retries [vendor lookup](VENDOR_ASSIGNMENT.md) for empty fields and unknown vendor placeholders. A private MAC may have no useful match. |
 | **Model** and **Serial** | Record the product model and, if useful, its serial number to distinguish otherwise identical devices. |
 | **Group** | Choose or enter a searchable category such as *Clients* or *Always on*. Devices in the same category still have separate rows. |
 | **Location** | Choose a saved location or enter the room or site, for example *Office*. |

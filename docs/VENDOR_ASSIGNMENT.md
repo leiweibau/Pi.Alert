@@ -2,7 +2,14 @@
 
 [Documentation](README.md) / [Devices and monitoring](README.md#devices-and-monitoring)
 
-A scan source can supply a manufacturer directly. When the vendor is empty or `(unknown)`, Pi.Alert can look up the MAC prefix. A saved manufacturer can prevent a new lookup. [Locally administered addresses](RAMDOM_MAC.md) may have no useful vendor mapping.
+Pi.Alert keeps a saved manufacturer, including a name you entered manually. A scan can supply a manufacturer when the field is empty or contains one of these placeholders.
+
+| Vendor | Meaning |
+| --- | --- |
+| `(unknown)` | No manufacturer has been identified. Pi.Alert treats older spellings such as `(Unknown)` the same way and normalizes them during the next main scan, including for offline devices. |
+| `(Unknown: locally administered)` | The MAC address is [locally administered](RAMDOM_MAC.md). Pi.Alert keeps this hint until it finds a manufacturer. A private address may have no useful vendor mapping. |
+
+During a main scan, Pi.Alert first considers the manufacturer supplied by the scan source. For local devices with an unresolved vendor, it then checks the MAC prefix. Satellite devices can receive a manufacturer from a later satellite scan. The scheduled vendor update retries unresolved MAC addresses from all sources.
 
 ## Add a local mapping
 

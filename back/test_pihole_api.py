@@ -5,18 +5,20 @@ import contextlib
 import datetime
 import io
 import sqlite3
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 from urllib.parse import urlparse
 
 import requests
+import device_vendor
 from device_mac import valid_scan_mac
 
 
 FUNCTIONS = {
     'pihole_six_api_request', 'pihole_six_api_auth', 'pihole_six_api_deauth',
-    'copy_pihole_network', 'copy_pihole_network_six', 'get_pihole_interface_data',
+    'copy_pihole_network', 'copy_pihole_network_five', 'copy_pihole_network_six', 'get_pihole_interface_data',
     'read_DHCP_leases', 'read_DHCP_leases_six',
 }
 
@@ -31,6 +33,7 @@ class PiholeApiTests(unittest.TestCase):
         self.http = mock.Mock(wraps=requests)
         self.http.exceptions = requests.exceptions
         self.env = {
+            'device_vendor': device_vendor,
             'valid_scan_mac': valid_scan_mac, 'print_log': print,
             'requests': self.http, 'urlparse': urlparse,
             'InsecureRequestWarning': requests.packages.urllib3.exceptions.InsecureRequestWarning,
@@ -175,6 +178,29 @@ class PiholeApiTests(unittest.TestCase):
         self.assertEqual(self.env['PIHOLE6_SES_SID'], '')
         self.assertEqual(self.env['PIHOLE6_SES_CSRF'], '')
 
+    def test_pihole_five_normalizes_vendor_independently_of_hostname(self):
+        db = sqlite3.connect(':memory:', isolation_level=None)
+        self.addCleanup(db.close)
+        device_vendor.register(db)
+        db.create_function('valid_scan_mac', 2, lambda mac, source: valid_scan_mac(mac, source, print))
+        db.execute('CREATE TABLE PiHole_Network (PH_MAC, PH_Vendor, PH_LastQuery, PH_Name, PH_IP)')
+        with tempfile.TemporaryDirectory() as work:
+            path = str(Path(work) / 'ftl.db')
+            ftl = sqlite3.connect(path)
+            try:
+                ftl.executescript("""
+                    CREATE TABLE network(id, hwaddr, macVendor, lastQuery);
+                    CREATE TABLE network_addresses(network_id, name, ip, lastseen);
+                    INSERT INTO network VALUES(1, '02:00:00:11:22:33', '(Unknown)', 12345);
+                    INSERT INTO network_addresses VALUES(1, '(Unknown)', '192.0.2.1', 12345);
+                """)
+            finally:
+                ftl.close()
+            self.env.update(sql=db.cursor(), sql_connection=db, PIHOLE_DB=path, PIHOLE_VERSION=5)
+            self.call('copy_pihole_network')
+        self.assertEqual(db.execute('SELECT PH_Vendor, PH_Name FROM PiHole_Network').fetchone(),
+                         ('(unknown)', '(Unknown)'))
+
     def test_successful_network_import_still_writes_device_data(self):
         db = sqlite3.connect(':memory:')
         self.addCleanup(db.close)
@@ -183,10 +209,14 @@ class PiholeApiTests(unittest.TestCase):
         self.http.request.side_effect = [self.valid_session(), self.response({'devices': [{
             'hwaddr': 'aa:bb:cc:dd:ee:ff', 'lastQuery': 12345, 'macVendor': 'Example',
             'ips': [{'ip': '192.168.10.20', 'name': 'client'}],
+        }, {
+            'hwaddr': 'aa:bb:cc:dd:ee:01', 'lastQuery': 12346, 'macVendor': '(Unknown)',
+            'ips': [{'ip': '192.168.10.21', 'name': 'client2'}],
         }]}), self.response({'interfaces': []})]
         self.call('copy_pihole_network')
         self.assertEqual(db.execute('SELECT * FROM PiHole_Network').fetchall(), [
-            ('aa:bb:cc:dd:ee:ff', 'Example', 12345, 'client', '192.168.10.20')])
+            ('aa:bb:cc:dd:ee:ff', 'Example', 12345, 'client', '192.168.10.20'),
+            ('aa:bb:cc:dd:ee:01', '(unknown)', 12346, 'client2', '192.168.10.21')])
 
     def test_successful_dhcp_import_still_writes_leases(self):
         db = sqlite3.connect(':memory:')

@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import device_vendor
 from device_mac import local_interface, valid_device_id, valid_scan_mac
 
 
@@ -126,7 +127,7 @@ class DeviceMacTests(unittest.TestCase):
                 {'cur_ScanMethod': 'Internet Check', 'cur_MAC': 'Internet - other'},
                 {'cur_ScanMethod': 'Internet Check', 'cur_MAC': WAN, 'cur_IP': '192.0.2.1'},
                 {'cur_ScanMethod': 'arp-scan', 'cur_MAC': MAC.upper(), 'cur_IP': '192.0.2.2',
-                 'cur_hostname': 'test', 'cur_Vendor': 'Test'},
+                 'cur_hostname': 'test', 'cur_Vendor': '(Unknown)'},
                 {'cur_ScanMethod': 'Pi-hole DHCP', 'cur_hwaddr': '02:00:00:00:00:03',
                  'cur_name': 'lease', 'cur_ip': '192.0.2.3', 'cur_clientid': '*', 'cur_expires': 123},
             ]
@@ -170,6 +171,8 @@ class DeviceMacTests(unittest.TestCase):
                 db.execute(f'CREATE TABLE {name}_Network({prefix}_MAC, {prefix}_IP, {prefix}_Vendor)')
             env['process_satellites']({SAT: 'test'})
             self.assertEqual([r[0] for r in db.execute('SELECT Sat_MAC FROM Satellites_Network')], [WAN, MAC])
+            self.assertEqual(db.execute('SELECT Sat_Vendor FROM Satellites_Network WHERE Sat_MAC=?',
+                                        (MAC,)).fetchone()[0], '(unknown)')
             self.assertEqual(db.execute('SELECT COUNT(*) FROM DHCP_Leases').fetchone()[0], 1)
             db.execute("INSERT INTO DHCP_Leases(DHCP_MAC) VALUES (?), (NULL)", (BAD,))
             db.execute("INSERT INTO PiHole_Network VALUES ('Internet','-','','x',9999999999),"
@@ -188,6 +191,10 @@ class DeviceMacTests(unittest.TestCase):
             db.execute("INSERT INTO CurrentScan(cur_MAC,cur_ScanCycle) VALUES (?,1)", (BAD,))
             env['insert_events']()
             env['create_new_devices']()
+            self.assertEqual(db.execute('SELECT dev_Vendor FROM Devices WHERE dev_MAC=?',
+                                        (MAC,)).fetchone()[0], '(unknown)')
+            self.assertEqual(db.execute("SELECT eve_AdditionalInfo FROM Events WHERE eve_MAC=? AND eve_EventType='New Device'",
+                                        (MAC,)).fetchone()[0], '(arp-scan) (unknown)')
             expected = {host, MAC, WAN, 'Internet', '02:00:00:00:00:03', '02:00:00:00:00:04', '02:00:00:00:00:05'}
             for query in ('SELECT dev_MAC FROM Devices', 'SELECT eve_MAC FROM Events'):
                 self.assertCountEqual([row[0] for row in db.execute(query)], expected)

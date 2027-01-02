@@ -8,6 +8,7 @@ import datetime
 import ipaddress
 import re
 from device_mac import valid_mac
+import device_vendor
 
 
 class ImportFailure(ValueError):
@@ -224,7 +225,8 @@ def merge_snapshot(leases, arp, interfaces, interface_names, excluded, previous=
             record = {
                 'MAC': address, 'IP': ip,
                 'Name': name(first(entry, 'hostname', 'host', 'name', 'descr')),
-                'Vendor': first(entry, 'manufacturer', 'vendor', 'man', 'mac_info'),
+                'Vendor': device_vendor.first_available(text(entry.get(key)) for key in
+                                                        ('manufacturer', 'vendor', 'man', 'mac_info')),
                 'Method': 'OPNsense', 'Interface': interface,
                 'Custom_a': text(entry.get('expires')) if is_arp else text(entry.get('type')),
                 'Custom_b': '' if is_arp else text(entry.get('state')),
@@ -250,7 +252,11 @@ def merge_snapshot(leases, arp, interfaces, interface_names, excluded, previous=
         for field in ('Name', 'Vendor', 'Interface'):
             values = [r[field] for _, r in candidates if r[field]]
             fallback = old.get(pair, {}).get(field, '')
-            current[field] = values[0] if values else (name(fallback) if field == 'Name' else text(fallback))
+            if field == 'Vendor':
+                current[field] = device_vendor.first_available(values + [text(fallback)])
+                values = [value for value in values if not device_vendor.missing(value)]
+            else:
+                current[field] = values[0] if values else (name(fallback) if field == 'Name' else text(fallback))
             if len(set(values)) > 1:
                 log('OPNsense: conflicting {} for {} / {}; stable merge applied'.format(field, *pair))
         if not current['Name']:
@@ -310,4 +316,4 @@ def insert_current_scan(connection, cycle, log):
         connection.execute(
             'INSERT INTO CurrentScan (cur_ScanCycle, cur_MAC, cur_IP, cur_Vendor, cur_ScanMethod) '
             'VALUES (?, ?, ?, ?, ?)',
-            (cycle, address, chosen['IP'], chosen['Vendor'] or old_vendor, 'OPNsense'))
+            (cycle, address, chosen['IP'], device_vendor.prefer(chosen['Vendor'], old_vendor), 'OPNsense'))

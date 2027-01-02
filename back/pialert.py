@@ -29,7 +29,8 @@ from notification_http import (send_pushsafer_notification, send_pushover_notifi
 from notification_delivery import dispatch, save_report, send_mail
 from openwrt_transport import fetch_openwrt_devices, format_openwrt_exception
 import opnsense_import
-from device_mac import local_interface, valid_device_id, valid_scan_mac
+import device_vendor
+from device_mac import local_interface, valid_device_id, valid_mac, valid_scan_mac
 import notification_mail
 import notification_queue
 from service_url_policy import check_service_url, service_result_diagnostic, service_url_for_log
@@ -921,32 +922,15 @@ def update_devices_MAC_vendors (pArg = ''):
         update_args = ['sh', PIALERT_BACK_PATH + '/update_vendors.sh', pArg]
         update_output = subprocess.check_output (update_args)
 
-        # Initialize variables
-        recordsToUpdate = []
-        ignored = 0
-        notFound = 0
-
-        # All devices loop
         print('\nSearching devices vendor', end='')
         openDB()
-        # Only the devices for which no vendor has yet been entered are attempted to be updated.
-        for device in sql.execute ("SELECT * FROM Devices WHERE dev_Vendor = ''") :
-            # Search vendor in HW Vendors DB
-            vendor = query_MAC_vendor (device['dev_MAC'])
-            if vendor == -1 :
-                notFound += 1
-            elif vendor == -2 :
-                ignored += 1
-            else :
-                recordsToUpdate.append ([vendor, device['dev_MAC']])
-            # progress bar
-            print('.', end='')
-            sys.stdout.flush()
+        ignored, notFound, updated = device_vendor.refresh(
+            sql, query_MAC_vendor, local_only=False, progress=lambda: print('.', end='', flush=True))
 
         print('')
         print("    Devices Ignored:  ", ignored)
         print("    Vendors Not Found:", notFound)
-        print("    Vendors updated:  ", len(recordsToUpdate) )
+        print("    Vendors updated:  ", updated)
 
         # mac-vendor-lookup update
         try:
@@ -961,10 +945,6 @@ def update_devices_MAC_vendors (pArg = ''):
             print('    Create mac-vendors.txt for mac-vendor-lookup')
             p = subprocess.call(["/usr/bin/sed -e 's/\t/:/g' -e 's/Ã¼/ü/g' -e 's/Ã¶/ö/g' -e 's/Ã¤/ä/g' -e 's/Ã³/ó/g' -e 's/Ã©/é/g' -e 's/â/–/g' -e 's/Â//g' -e '/^#/d' /usr/share/arp-scan/ieee-oui.txt > $HOME/.cache/mac-vendors.txt"], shell=True)
 
-        # update devices
-        sql.executemany ("UPDATE Devices SET dev_Vendor = ? WHERE dev_MAC = ? ",
-            recordsToUpdate )
-
         closeDB()
     else :
         print('\nOffline Mode...\n')
@@ -976,10 +956,9 @@ def query_MAC_vendor(pMAC):
     try:
         pMACstr = str(pMAC)
 
-        # Check MAC parameter
-        mac = pMACstr.replace(':', '')
-        if len(pMACstr) != 17 or len(mac) != 12:
+        if not valid_mac(pMACstr):
             return -2
+        mac = pMACstr.replace(':', '').replace('-', '').replace('.', '')
 
         # Custom Vendor List
         mac_prefix = mac[0:8]
@@ -1053,15 +1032,13 @@ def query_MAC_vendor(pMAC):
 def lookup_import_vendor(mac):
     """Look up a validated router MAC without downloading a missing cache offline."""
     if OFFLINE_MODE:
-        # query_MAC_vendor expects colon-separated octets.
-        compact = mac.replace(':', '').replace('-', '').replace('.', '')
-        vendor = query_MAC_vendor(':'.join(compact[i:i + 2] for i in range(0, len(compact), 2)))
-        return vendor if isinstance(vendor, str) and vendor else '(unknown)'
+        vendor = query_MAC_vendor(mac)
+        return device_vendor.normalize(vendor) if isinstance(vendor, str) and vendor else device_vendor.UNKNOWN
 
     try:
-        return MacLookup().lookup(mac)
+        return device_vendor.normalize(MacLookup().lookup(mac))
     except Exception:
-        return '(unknown)'
+        return device_vendor.UNKNOWN
 
 #===============================================================================
 # SCAN NETWORK
@@ -1352,7 +1329,7 @@ def copy_pihole_network_five():
     # Copy Pi-hole Network table
     sql.execute ("""INSERT INTO PiHole_Network (PH_MAC, PH_Vendor, PH_LastQuery,
                         PH_Name, PH_IP)
-                    SELECT hwaddr, macVendor, lastQuery,
+                    SELECT hwaddr, normalize_vendor(macVendor), lastQuery,
                         (SELECT name FROM PH.network_addresses
                          WHERE network_id = id ORDER BY lastseen DESC, ip),
                         (SELECT ip FROM PH.network_addresses
@@ -1501,7 +1478,7 @@ def copy_pihole_network_six():
             if not valid_scan_mac(hwaddr, 'Pi-hole', print_log):
                 continue
             lastQuery = device['lastQuery']
-            macVendor = device['macVendor']
+            macVendor = device_vendor.normalize(device['macVendor'])
 
             # skip lo interface
             if hwaddr == "00:00:00:00:00:00":
@@ -1673,7 +1650,9 @@ def read_unifi_clients():
             mac = row['mac'].lower()
             ip = row.get('ip','no IP')
             hostname = row.get('name') or row.get('hostname') or '(unknown)'
-            vendor = row.get('oui') or lookup_import_vendor(mac)
+            vendor = device_vendor.normalize(row.get('oui'))
+            if device_vendor.missing(vendor):
+                vendor = device_vendor.prefer(vendor, lookup_import_vendor(mac))
 
             sql.execute ("INSERT INTO Unifi_Network (UF_MAC, UF_IP, UF_Name, UF_Vendor) "+
                          "VALUES (?, ?, ?, ?) ", (mac, ip, hostname, vendor) )
@@ -1768,7 +1747,7 @@ def read_asuswrt_clients():
             hostname = client["name"] or "(unknown)"
             ip_address = client["ip_address"]
             mac = client["mac"]
-            vendor = client["vendor"]
+            vendor = device_vendor.normalize(client["vendor"])
             if vendor == "None" or vendor is None:
                 vendor = "(unknown)"
             ip_method = client["ip_method"]
@@ -2734,7 +2713,8 @@ def process_satellites(satellite_list):
                         if not valid_scan_mac(mac, f'Satellite row {index}', print_log):
                             continue
                         mac = mac.lower()
-                        hostname, vendor = result['cur_hostname'], result['cur_Vendor']
+                        hostname = result['cur_hostname']
+                        vendor = device_vendor.normalize(result['cur_Vendor'])
                     sql.execute("""INSERT INTO Satellites_Network
                                    (Sat_MAC, Sat_IP, Sat_Name, Sat_Vendor, Sat_ScanMethod, Sat_Token)
                                    SELECT ?, ?, ?, ?, ?, ? WHERE NOT EXISTS
@@ -3025,6 +3005,10 @@ def save_scanned_devices(p_arpscan_devices, p_cycle_interval):
     # Only missing devices need a validation placeholder. Include both
     # the WAN result and this host before deciding which devices are missing.
     update_scan_validation()
+    # Apply the same spelling to every scan source before creating events.
+    sql.execute("""UPDATE CurrentScan SET cur_Vendor = normalize_vendor(cur_Vendor)
+                   WHERE cur_ScanCycle = ? AND cur_Vendor IS NOT normalize_vendor(cur_Vendor)""",
+                (cycle,))
 
 #-------------------------------------------------------------------------------
 # def insert_ext_sources(sql, cycle, network_table, mac_column, ip_column, vendor_column, scan_method):
@@ -3731,13 +3715,10 @@ def update_devices_data_from_scan():
                    SET dev_LastIP = (SELECT cur_IP FROM CurrentScan
                                      WHERE dev_MAC = cur_MAC
                                        AND dev_ScanCycle = cur_ScanCycle),
-                       dev_Vendor = CASE
-                                      WHEN dev_Vendor IS NULL OR dev_Vendor = ''
-                                      THEN (SELECT cur_Vendor FROM CurrentScan
-                                            WHERE dev_MAC = cur_MAC
-                                              AND dev_ScanCycle = cur_ScanCycle)
-                                      ELSE dev_Vendor
-                                    END
+                       dev_Vendor = prefer_vendor(dev_Vendor,
+                                     (SELECT cur_Vendor FROM CurrentScan
+                                       WHERE dev_MAC = cur_MAC
+                                         AND dev_ScanCycle = cur_ScanCycle))
                    WHERE dev_ScanCycle = ?
                      AND EXISTS (SELECT 1 FROM CurrentScan
                                  WHERE dev_MAC = cur_MAC
@@ -3880,29 +3861,8 @@ def update_devices_data_from_scan():
                                     AND Sat_NAME IS NOT NULL
                                     AND Sat_NAME <> '') """)
 
-    # DHCP Leases - Vendor
-    print_log ('Update devices - 5 Vendor')
-
-    recordsToUpdate = []
-    query = """SELECT * FROM Devices
-               WHERE (
-                   dev_Vendor = '(unknown)' OR
-                   dev_Vendor = '' OR
-                   dev_Vendor = '(Unknown: locally administered)' OR
-                   dev_Vendor IS NULL
-               )
-               AND dev_ScanSource = 'local'"""
-
-    for device in sql.execute (query) :
-        vendor = query_MAC_vendor (device['dev_MAC'])
-        if vendor != -1 and vendor != -2 :
-            recordsToUpdate.append ([vendor, device['dev_MAC']])
-
-    sql.executemany ("UPDATE Devices SET dev_Vendor = ? WHERE dev_MAC = ? ",
-        recordsToUpdate )
-
-    # Update inter-satellite movements
-    print_log ('Update devices - 6 inter-satellite movements')
+    # Assign the current source before choosing devices for the local lookup.
+    print_log ('Update devices - 5 inter-satellite movements')
     sql.execute("""UPDATE Devices 
                    SET dev_ScanSource = (SELECT cur_ScanSource 
                                          FROM CurrentScan 
@@ -3910,6 +3870,9 @@ def update_devices_data_from_scan():
                    WHERE EXISTS (SELECT 1 
                                  FROM CurrentScan 
                                  WHERE cur_MAC = dev_MAC)""")
+
+    print_log ('Update devices - 6 Vendor')
+    device_vendor.refresh(sql, query_MAC_vendor, local_only=True)
 
     # Remove * as device name
     sql.execute ("""UPDATE Devices
@@ -5937,6 +5900,7 @@ def openDB():
     sql_connection.execute('pragma journal_mode=wal') #
     sql_connection.text_factory = str
     sql_connection.row_factory = sqlite3.Row
+    device_vendor.register(sql_connection)
     sql_connection.create_function('valid_device_id', 1, valid_device_id)
     sql_connection.create_function('valid_scan_mac', 2, lambda mac, source: valid_scan_mac(mac, source, print_log))
     sql = sql_connection.cursor()

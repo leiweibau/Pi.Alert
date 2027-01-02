@@ -8,6 +8,7 @@ import sqlite3
 import unittest
 from unittest.mock import Mock, patch
 
+import device_vendor
 from device_mac import valid_device_id, valid_scan_mac
 
 
@@ -36,6 +37,7 @@ class OfflineEventTests(unittest.TestCase):
         sqlite3.register_adapter(datetime.datetime, str)
         self.db = sqlite3.connect(':memory:', isolation_level=None)
         self.addCleanup(self.db.close)
+        device_vendor.register(self.db)
         self.db.create_function('valid_device_id', 1, valid_device_id)
         self.db.create_function('valid_scan_mac', 2, lambda mac, source: valid_scan_mac(mac, source, print))
         self.db.executescript("""
@@ -59,6 +61,7 @@ class OfflineEventTests(unittest.TestCase):
         self.db.executemany('INSERT INTO Devices(dev_MAC, dev_LastIP, dev_ScanSource) VALUES (?,?,?)',
                             [('Internet', '192.0.2.1', 'local'), (LOCAL, '192.0.2.2', 'local')])
         self.env = dict(sql=self.db.cursor(), sql_connection=self.db, cycle='1',
+                        device_vendor=device_vendor, query_MAC_vendor=Mock(return_value=-1),
                         startTime=datetime.datetime(2026, 1, 1), print_log=Mock(), PRINT_LOG=False,
                         OPNSENSE_ACTIVE=False, SCAN_SUBNETS='--localnet', OFFLINE_MODE=False,
                         local_interface=Mock(return_value=(LOCAL, '192.0.2.2')),
@@ -87,6 +90,42 @@ class OfflineEventTests(unittest.TestCase):
 
     def validation_state(self, mac):
         return self.db.execute('SELECT dev_Scan_Validation_State FROM Devices WHERE dev_MAC=?', (mac,)).fetchone()[0]
+
+    def test_vendor_resolution_and_scan_source_changes(self):
+        self.db.execute("UPDATE Devices SET dev_Vendor='(Unknown)' WHERE dev_MAC=?", (LOCAL,))
+        self.env['local_interface'].return_value = None
+        self.db.execute("""INSERT INTO Satellites_Network(Sat_MAC,Sat_IP,Sat_Token,Sat_ScanMethod,Sat_Vendor)
+                           VALUES (?, '192.0.2.2', 'test-sat', 'arp-scan', '(UNKNOWN)')""", (LOCAL,))
+        read = "SELECT dev_ScanSource,dev_Vendor FROM Devices WHERE dev_MAC=?"
+        self.scan()
+        self.assertEqual(self.db.execute(read, (LOCAL,)).fetchone(), ('test-sat', '(unknown)'))
+        self.env['query_MAC_vendor'].assert_not_called()
+        self.db.execute('DELETE FROM Satellites_Network')
+        self.env['query_MAC_vendor'].return_value = 'Local mapping'
+        self.env['local_interface'].return_value = (LOCAL, '192.0.2.2')
+        self.scan()
+        self.env['query_MAC_vendor'].assert_called_once_with(LOCAL)
+        self.assertEqual(self.db.execute(read, (LOCAL,)).fetchone(), ('local', 'Local mapping'))
+
+    def test_arp_vendor_replaces_only_placeholders(self):
+        self.env['local_interface'].return_value = None
+        for saved, incoming, expected in (
+                (None, '(Unknown)', '(unknown)'),
+                ('(Unknown)', 'ACME', 'ACME'),
+                ('(uNkNoWn)', 'ACME', 'ACME'),
+                ('(unknown: locally administered)', '(Unknown)', device_vendor.LOCAL),
+                ('(unknown)', '(UNKNOWN: LOCALLY ADMINISTERED)', device_vendor.LOCAL),
+                (device_vendor.LOCAL, 'ACME', 'ACME'),
+                ('My Vendor', 'ACME', 'My Vendor'),
+                ('My Vendor', '(Unknown)', 'My Vendor')):
+            with self.subTest(saved=saved, incoming=incoming):
+                self.db.execute('UPDATE Devices SET dev_Vendor=? WHERE dev_MAC=?', (saved, LOCAL))
+                self.env['save_scanned_devices']([dict(mac=LOCAL, hw=incoming, ip='192.0.2.2')], 5)
+                self.env['update_devices_data_from_scan']()
+                self.assertEqual(self.db.execute('SELECT dev_Vendor FROM Devices WHERE dev_MAC=?',
+                                                 (LOCAL,)).fetchone()[0], expected)
+                self.assertEqual(self.db.execute('SELECT cur_Vendor FROM CurrentScan WHERE cur_MAC=?',
+                                                 (LOCAL,)).fetchone()[0], device_vendor.normalize(incoming))
 
     def test_scan_first_and_cron_first(self):
         for cron_first in (True, False):
